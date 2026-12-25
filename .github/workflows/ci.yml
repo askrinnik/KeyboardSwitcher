@@ -26,6 +26,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+      - name: Test the guard hooks
+        run: pwsh -NoProfile -File .claude/hooks/Test-Guard.ps1
       - run: dotnet restore src/KeyboardSwitcher.slnx
       - run: dotnet build src/KeyboardSwitcher.slnx --no-restore -c Release
       - run: dotnet format src/KeyboardSwitcher.slnx --no-restore --verify-no-changes

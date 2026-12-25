@@ -1,0 +1,21 @@
+{
+  "commands": {
+    "build": "dotnet build src/KeyboardSwitcher.slnx -clp:ErrorsOnly",
+    "testFull": "dotnet test --solution src/KeyboardSwitcher.slnx --no-build",
+    "testProject": "dotnet test --project src/{project}/{project}.csproj --no-build",
+    "format": "dotnet format src/KeyboardSwitcher.slnx --no-restore --verify-no-changes"
+  },
+  "prd": {
+    "path": "doc/PRD.md",
+    "idPattern": "(?:FR|NFR|AL|SEC|CFG|LOG|TEL|DEP|TST|CI)-\\d+"
+  },
+  "plans": {
+    "dir": "doc/plans"
+  },
+  "ordering": {
+    "titleCodePattern": "^P(\\d+)\\.(\\d+)"
+  },
+  "commentReview": {
+    "globs": ["*.cs", "*.xaml"]
+  }
+}
