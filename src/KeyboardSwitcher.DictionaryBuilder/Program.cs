@@ -1,27 +1,60 @@
 using System.Text;
 using KeyboardSwitcher.DictionaryBuilder;
 
+const int SampleSize = 6_000;
+const int MaxPerAuthor = 120;
+
 var dataFolder = "data";
 var cacheFolder = Path.Combine(Path.GetTempPath(), "KeyboardSwitcher.DictionaryBuilder");
-for (var i = 0; i < args.Length; i += 2)
+var (russianExport, englishExport) = ("", "");
+for (var i = 0; i < args.Length;)
 {
   switch (args.AsSpan(i))
   {
     case ["--data", var folder, ..]:
       dataFolder = folder;
+      i += 2;
       break;
 
     case ["--cache", var folder, ..]:
       cacheFolder = folder;
+      i += 2;
+      break;
+
+    case ["--samples", var russian, var english, ..]:
+      (russianExport, englishExport) = (russian, english);
+      i += 3;
       break;
 
     default:
-      Console.Error.WriteLine("Usage: KeyboardSwitcher.DictionaryBuilder [--data <folder>] [--cache <folder>]");
+      Console.Error.WriteLine(
+        """
+        Usage: KeyboardSwitcher.DictionaryBuilder [--data <folder>] [--cache <folder>]
+               KeyboardSwitcher.DictionaryBuilder --samples <Russian export> <English export> [--data <folder>]
+        """);
       return 1;
   }
 }
 
 Console.OutputEncoding = Encoding.UTF8;
+if (russianExport.Length > 0)
+{
+  string[] names = ["tuning", "final"];
+  var sampler = new SentenceSampler(SampleSize, MaxPerAuthor);
+  foreach (var (code, export) in new[] { ("ru", russianExport), ("en", englishExport) })
+  {
+    var samples = sampler.Draw(SentenceSampler.ReadExport(File.ReadLines(export)), names.Length);
+    foreach (var (name, sample) in names.Zip(samples))
+    {
+      File.WriteAllLines(
+        Path.Combine(dataFolder, $"sentences.{code}.{name}.tsv"),
+        sample.Select(sentence => $"{sentence.Id}\t{sentence.Author}\t{sentence.Text}"));
+    }
+  }
+
+  return 0;
+}
+
 using var client = new HttpClient();
 await new DataBuilder(new SourceCache(cacheFolder, client.GetByteArrayAsync), dataFolder, Console.Out).BuildAsync(LanguageSources.All);
 

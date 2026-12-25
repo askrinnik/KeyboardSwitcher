@@ -1,9 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <!-- No tests yet: accept exit code 8 (zero tests). Remove this property together with the first test. -->
-    <TestingPlatformCommandLineArguments>--ignore-exit-code 8</TestingPlatformCommandLineArguments>
-  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\KeyboardSwitcher.Core\KeyboardSwitcher.Core.csproj" />
+    <Compile Include="..\KeyboardSwitcher.Core.Tests\Layouts\StandardLayouts.cs" Link="StandardLayouts.cs" />
+    <None Include="..\..\data\*.dat;..\..\data\*.tsv" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="thresholds.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
