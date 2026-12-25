@@ -4,5 +4,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\KeyboardSwitcher.Core\KeyboardSwitcher.Core.csproj" />
+    <InternalsVisibleTo Include="KeyboardSwitcher.DictionaryBuilder.Tests" />
   </ItemGroup>
 </Project>

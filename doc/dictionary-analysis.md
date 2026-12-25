@@ -116,6 +116,42 @@ Four letters are a good start for FR-10.
 About 1.6 million forms. Sorted 64-bit hashes with one byte for the frequency need about 14 MB of memory. Stage 1
 measures this against a compact word graph.
 
+## Data files
+
+Measured on 2026-12-25 with the files that `DictionaryBuilder` wrote. The word files use a compact word graph.
+
+| | Word graph, Russian | Hashes, Russian | Word graph, English | Hashes, English |
+|---|---|---|---|---|
+| Words | 1,404,490 | 1,404,490 | 224,129 | 224,129 |
+| File | 2.67 MB | 12.64 MB | 1.30 MB | 2.02 MB |
+| Memory | 5.3 MB | 12.6 MB | 3.5 MB | 2.0 MB |
+| Lookup, known word | 229 ns | 226 ns | 153 ns | 115 ns |
+| Lookup, unknown word | 57 ns | 144 ns | 69 ns | 101 ns |
+| Does a word start with these letters | Included | One more table | Included | One more table |
+
+"Hashes" means sorted 64-bit hashes with one byte for the frequency. The times are from one run and vary by a factor of
+two. Reasons for the graph:
+
+- All data files together are 4.0 MB instead of about 14.7 MB. Hashes would also need a table for about 936,000 prefixes
+  of 3 to 8 letters.
+- The graph is exact. With 64-bit hashes an unknown word looks known with a probability of about 8e-14, which is
+  harmless. Shorter hashes would save memory, but with 32 bits the probability is 0.033% for Russian. That is a third
+  of the target for false corrections.
+
+Rules for the words:
+
+- Words are in lower case, `ё` is stored as `е`. The 1,436,553 Russian forms become 1,366,410 words.
+- English has 121,272 forms, not 121,361: the prototype also combined prefixes with the suffixes for which the affix
+  file forbids it.
+- From FrequencyWords come the first 200,000 entries if they have at least three letters, only letters of the language,
+  no apostrophe and no text in a wrong encoding. An entry is left out if the same keys type a dictionary word or a
+  technical term of the other language. Typing errors that stay in the list are harmless: they only prevent a
+  correction of text in its own language.
+- Technical terms have a mark, so that the score can give them a minimum. A term that shares its keys with a more
+  frequent word of the other language gets no mark and is not added. If another source has it, it stays an ordinary
+  word. Examples are `vtx`/`меч` and `vs`/`мы`: such a term needs a word rule. A word counts as frequent from one use
+  per million words.
+
 ## Limits of this analysis
 
 - Tatoeba sentences are clean and simple. Chats, names, code and typing errors will give worse numbers.
