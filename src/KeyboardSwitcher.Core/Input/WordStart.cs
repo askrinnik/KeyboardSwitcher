@@ -1,0 +1,20 @@
+namespace KeyboardSwitcher.Core.Input;
+
+/// <summary>What the buffer knows about the place where a word begins.</summary>
+public enum WordStart
+{
+  /// <summary>
+  /// The word is the first input after a reset. It is usually a whole word, for example in a new field, and the PRD
+  /// treats it as one (section 3). It can also continue a word that the user clicked into.
+  /// </summary>
+  Unknown,
+
+  /// <summary>A boundary was typed directly before the word, so the word is whole.</summary>
+  AfterBoundary,
+
+  /// <summary>
+  /// Backspace deleted text that the buffer did not know. The keys probably continue the word that is left, so they
+  /// should not be corrected automatically (AL-4).
+  /// </summary>
+  InsideText,
+}
