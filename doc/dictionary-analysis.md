@@ -1,6 +1,6 @@
 # Dictionary analysis
 
-Status: proposed, waits for the owner's approval. Requirement ids refer to [PRD.md](PRD.md).
+Status: Approved (2026-12-25). Requirement ids refer to [PRD.md](PRD.md).
 
 ## Result
 
