@@ -336,6 +336,23 @@ public class WordRuleSetTests
   }
 
   [Fact]
+  [Trait("Requirement", "FR-58")]
+  public void CreateFromCompatible_ConflictingRules_KeepsTheEarlierOnesAndReportsTheRest()
+  {
+    WordRule[] rules = [Keep("one"), Always("VS"), Keep("МЫ"), Keep("one"), Keep("two")];
+
+    var set = WordRuleSet.CreateFromCompatible(rules, StandardLayouts.Both, out var conflicts);
+
+    Assert.Equal([rules[0], rules[1], rules[4]], set.Rules);
+    Assert.Equal(
+      [
+        new WordRuleConflict(WordRuleConflictKind.Contradiction, 1, 2),
+        new WordRuleConflict(WordRuleConflictKind.Duplicate, 0, 3),
+      ],
+      conflicts);
+  }
+
+  [Fact]
   [Trait("Requirement", "FR-16")]
   public void WriteReplacement_DecisionWithoutReplacement_Throws() =>
     Assert.Throws<InvalidOperationException>(() => default(WordRuleDecision).WriteReplacement("МЫ", "VS", new char[2]));

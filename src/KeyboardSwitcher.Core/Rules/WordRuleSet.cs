@@ -50,26 +50,48 @@ public sealed class WordRuleSet
     [NotNullWhen(true)] out WordRuleSet? set,
     [NotNullWhen(false)] out WordRuleConflict? conflict)
   {
+    var compatible = CreateFromCompatible(rules, layouts, out var conflicts);
+    conflict = conflicts.Count > 0 ? conflicts[0] : null;
+    set = conflict is null ? compatible : null;
+    return set is not null;
+  }
+
+  /// <summary>
+  /// Creates a set from the rules that can be together, for rules that nobody can correct now, for example at the start of
+  /// the program. The earlier rule of a conflict stays.
+  /// </summary>
+  /// <param name="rules">The rules.</param>
+  /// <param name="layouts">The working layouts, see <see cref="TryCreate"/>.</param>
+  /// <param name="conflicts">One conflict for each rule that is left out. It is the second rule of the conflict.</param>
+  public static WordRuleSet CreateFromCompatible(
+    IEnumerable<WordRule> rules,
+    WorkingLayouts layouts,
+    out IReadOnlyList<WordRuleConflict> conflicts)
+  {
     ArgumentNullException.ThrowIfNull(rules);
     ArgumentNullException.ThrowIfNull(layouts);
 
-    var list = rules.ToArray();
-    for (var second = 1; second < list.Length; second++)
+    var kept = new List<(WordRule Rule, int Index)>();
+    var found = new List<WordRuleConflict>();
+    foreach (var (index, rule) in rules.Index())
     {
-      for (var first = 0; first < second; first++)
+      var conflict = kept
+        .Select(earlier => FindConflict(earlier.Rule, rule, layouts) is { } kind
+          ? new WordRuleConflict(kind, earlier.Index, index)
+          : null)
+        .FirstOrDefault(candidate => candidate is not null);
+      if (conflict is null)
       {
-        if (FindConflict(list[first], list[second], layouts) is { } kind)
-        {
-          set = null;
-          conflict = new WordRuleConflict(kind, first, second);
-          return false;
-        }
+        kept.Add((rule, index));
+      }
+      else
+      {
+        found.Add(conflict);
       }
     }
 
-    set = new WordRuleSet(list);
-    conflict = null;
-    return true;
+    conflicts = found;
+    return new WordRuleSet([.. kept.Select(item => item.Rule)]);
   }
 
   /// <summary>Tells what the rules say about a word.</summary>
