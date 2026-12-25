@@ -1,29 +1,31 @@
+using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Detection;
 using KeyboardSwitcher.Core.Layouts;
+using KeyboardSwitcher.Core.Rules;
 
 namespace KeyboardSwitcher.QualityTests;
 
-/// <summary>The part of <see cref="LanguageDetector"/> that the simulation needs. Tests replace it with fixed answers.</summary>
-internal delegate LanguageDecision Decide(ReadOnlySpan<KeyStroke> word, WordSituation situation);
+/// <summary>The part of <see cref="WordCorrector"/> that the simulation needs. Tests replace it with fixed answers.</summary>
+internal delegate Verdict Decide(ReadOnlySpan<KeyStroke> word, CorrectionSituation situation, Span<char> destination);
 
 /// <summary>
 /// Types text key by key, as the program will see it: a check after each key inside a word, the full decision at a
 /// boundary of the layout that is on, and a change of the layout with every correction.
 /// </summary>
-internal sealed class TypingSimulator(WorkingLayouts layouts, Decide decide, DetectionStrictness strictness)
+internal sealed class TypingSimulator(WorkingLayouts layouts, Decide decide, ApplicationMode mode)
 {
-  /// <summary>Finds the layout that types a piece of text without white space, first the one of the sentence.</summary>
+  /// <summary>Finds the layout that types a piece of text without white space, first the preferred one.</summary>
   /// <returns>False if no layout has all characters, for example "naïve" or a word with letters of both languages.</returns>
-  public bool TryGetKeys(string text, Language sentence, out KeyStroke[] keys, out Language language)
+  public bool TryGetKeys(string text, Language preferred, out KeyStroke[] keys, out Language language)
   {
     keys = new KeyStroke[text.Length];
-    language = sentence;
-    if (layouts[sentence].TryGetStrokes(text, keys))
+    language = preferred;
+    if (layouts[preferred].TryGetStrokes(text, keys))
     {
       return true;
     }
 
-    language = OtherThan(sentence);
+    language = OtherThan(preferred);
     return layouts[language].TryGetStrokes(text, keys);
   }
 
@@ -35,37 +37,49 @@ internal sealed class TypingSimulator(WorkingLayouts layouts, Decide decide, Det
   /// <returns>The state after the space.</returns>
   public TypingState Type(KeyStroke[] keys, Language language, TypingState state, List<WordOutcome> outcomes)
   {
+    var surroundings = default(WordSurroundings);
     for (var position = 0; position < keys.Length; position++)
     {
-      if (!layouts.IsWordBoundary(keys[position], GetActive(language, state)))
+      if (layouts.IsWordBoundary(keys[position], GetActive(language, state)))
       {
-        // The key at the new position is the boundary.
-        (state, position) = TypeWord(keys, position, language, state, outcomes);
+        surroundings = surroundings with { Before = layouts[GetActive(language, state)].GetCharacter(keys[position]) };
+        continue;
       }
+
+      // The key at the new position is the boundary. Its character stays also if the word is corrected (FR-13).
+      (state, position, var endMark) = TypeWord(keys, position, language, state, surroundings, outcomes);
+      surroundings = new WordSurroundings(Before: endMark, JoinedLayout: GetActive(language, state));
     }
 
     return state;
   }
 
-  private (TypingState State, int End) TypeWord(
-    KeyStroke[] keys, int start, Language language, TypingState state, List<WordOutcome> outcomes)
+  private (TypingState State, int End, char EndMark) TypeWord(
+    KeyStroke[] keys,
+    int start,
+    Language language,
+    TypingState state,
+    WordSurroundings surroundings,
+    List<WordOutcome> outcomes)
   {
     var active = GetActive(language, state);
     var screen = "";
     int? firstCorrection = null;
+    var isLetterCaseCorrected = false;
     var end = start;
 
     // A correction inside the word changes the layout, and with it the keys that end the word.
     for (; end < keys.Length && !layouts.IsWordBoundary(keys[end], active); end++)
     {
       screen += layouts[active].GetCharacter(keys[end]);
-      CorrectIfJustified(keys.AsSpan(start..(end + 1)), WordMoment.InsideWord);
+      Correct(keys.AsSpan(start..(end + 1)), WordMoment.InsideWord);
     }
 
-    var isEndMarkRight = end == keys.Length
-      || layouts[active].GetCharacter(keys[end]) == layouts[language].GetCharacter(keys[end]);
+    var endMark = end == keys.Length ? KeyboardLayout.NoCharacter : layouts[active].GetCharacter(keys[end]);
+    var isEndMarkRight = end == keys.Length || endMark == layouts[language].GetCharacter(keys[end]);
     var word = keys.AsSpan(start..end);
-    var decision = CorrectIfJustified(word, WordMoment.EndOfWord);
+    surroundings = surroundings with { After = endMark };
+    var phrase = Correct(word, WordMoment.EndOfWord);
 
     var meant = Read(word, language);
     if (meant.Any(char.IsLetter))
@@ -73,10 +87,11 @@ internal sealed class TypingSimulator(WorkingLayouts layouts, Decide decide, Det
       outcomes.Add(new WordOutcome(
         meant,
         language,
-        HasContext: state.PhraseLanguage is not null,
+        HasContext: state.Phrase.Language is not null,
         StartedWrong: state.IsLayoutWrong,
         IsCorrected: firstCorrection is not null,
         IsCorrectedInside: firstCorrection < word.Length,
+        isLetterCaseCorrected,
         IsRight: screen == meant,
         isEndMarkRight,
         HasMarkKeyAtEdge: IsMarkKey(word[0]) || IsMarkKey(word[^1])));
@@ -84,20 +99,21 @@ internal sealed class TypingSimulator(WorkingLayouts layouts, Decide decide, Det
 
     // A user who typed correctly sees a false correction and takes it back.
     var isLayoutWrong = state.IsLayoutWrong && active != language;
-    return (new TypingState(isLayoutWrong, decision.Language ?? state.PhraseLanguage), end);
+    return (new TypingState(isLayoutWrong, phrase), end, endMark);
 
-    LanguageDecision CorrectIfJustified(ReadOnlySpan<KeyStroke> typed, WordMoment moment)
+    PhraseContext Correct(ReadOnlySpan<KeyStroke> typed, WordMoment moment)
     {
-      var result = decide(typed, new WordSituation(active, state.PhraseLanguage, moment, strictness));
-      if (result.IsCorrectionJustified)
+      Span<char> text = stackalloc char[typed.Length];
+      var verdict = decide(typed, new CorrectionSituation(active, state.Phrase, moment, surroundings, mode), text);
+      if (verdict.CorrectedTo is { } corrected)
       {
-        // Not read from the keys again, because the program changes the text that is on the screen.
-        screen = layouts.Convert(screen, active).Text;
-        active = OtherThan(active);
+        screen = new string(text);
+        isLetterCaseCorrected |= corrected == active;
+        active = corrected;
         firstCorrection ??= moment == WordMoment.InsideWord ? typed.Length : int.MaxValue;
       }
 
-      return result;
+      return verdict.Phrase;
     }
   }
 

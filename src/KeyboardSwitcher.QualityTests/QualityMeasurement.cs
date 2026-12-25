@@ -30,7 +30,7 @@ internal sealed class QualityMeasurement
 
   /// <summary>
   /// Every word once in the wrong layout, while all words before it were typed correctly. The context is what the
-  /// detector made of those words.
+  /// program made of those words.
   /// </summary>
   public IReadOnlyList<WordOutcome> SingleWrong => _singleWrong;
 
@@ -48,7 +48,10 @@ internal sealed class QualityMeasurement
 
   /// <summary>Types the sentences.</summary>
   /// <param name="sentences">The sentences of one language.</param>
-  /// <param name="language">The language. Words of the other language inside a sentence are typed in their own layout.</param>
+  /// <param name="language">
+  /// The language of the first word. Words of the other language are typed in their own layout, and text without letters
+  /// in the one that is on.
+  /// </param>
   /// <param name="simulator">The user and the program.</param>
   public static QualityMeasurement Run(IEnumerable<string> sentences, Language language, TypingSimulator simulator)
   {
@@ -61,20 +64,21 @@ internal sealed class QualityMeasurement
     return result;
   }
 
-  private void Add(string sentence, Language sentenceLanguage, TypingSimulator simulator)
+  private void Add(string sentence, Language language, TypingSimulator simulator)
   {
     var correct = default(TypingState);
-    var wrongStart = new TypingState(IsLayoutWrong: true, PhraseLanguage: null);
+    var wrongStart = new TypingState(IsLayoutWrong: true, Phrase: default);
     var wrongStartWords = new List<WordOutcome>();
     var typed = string.Concat(sentence.Select(character => TypedMarks.GetValueOrDefault(character) ?? character.ToString()));
     foreach (var text in typed.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
     {
-      if (!simulator.TryGetKeys(text, sentenceLanguage, out var keys, out var language))
+      if (!simulator.TryGetKeys(text, language, out var keys, out var typedLanguage))
       {
         SkippedWords += text.Any(char.IsLetter) ? 1 : 0;
         continue;
       }
 
+      language = typedLanguage;
       var words = new List<WordOutcome>();
       simulator.Type(keys, language, correct with { IsLayoutWrong = true }, words);
 
