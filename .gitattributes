@@ -5,3 +5,7 @@
 *.wav binary
 *.ico binary
 *.png binary
+*.dat binary
+
+# Licence notices keep the bytes of their source.
+data/licenses/* -text

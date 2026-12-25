@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\KeyboardSwitcher.DictionaryBuilder\KeyboardSwitcher.DictionaryBuilder.csproj" />
+    <None Include="..\..\data\*" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
