@@ -1,0 +1,81 @@
+# KeyboardSwitcher user guide
+
+> **Not released yet.** This guide describes the planned behaviour of version 1.0. It is checked against the
+> application before the release.
+
+## Install and start
+
+1. Download one of the two archives from the releases page:
+   - **self-contained:** larger, needs nothing else;
+   - **framework-dependent:** smaller, needs the .NET Desktop Runtime 11.
+2. Unpack it to a folder where you can write files. Settings and logs are kept in the same folder.
+3. Start `KeyboardSwitcher.exe`. An icon with the current layout appears in the tray.
+
+Close Punto Switcher first. Two such programs correct each other's text.
+
+To remove the application, turn off autostart in the settings, exit the application and delete the folder.
+
+## Automatic correction
+
+Type as usual. If a word makes sense only in the other layout, the application replaces it, switches the layout and
+plays a sound. Very clear cases are corrected inside the word, the others after a space, a punctuation mark, Enter or
+Tab. In terminals, Enter never triggers a correction, so that a command does not change at the moment you run it.
+
+## Hotkeys
+
+| Key | Action |
+|---|---|
+| `Pause` | Undo the last correction, or convert the last word. Press again to go back |
+| `Ctrl+Pause` | Convert the selected text. Not intercepted in terminals, where it stops the running command |
+
+`Pause` works until you move the cursor, click, or change the window. After that, select the text and press
+`Ctrl+Pause`. You can change both keys in the settings.
+
+## Tray icon
+
+The icon shows the layout of the active window. A **grey** background means that automatic correction does not work
+now; the tooltip gives the reason:
+
+- you turned it off in the menu;
+- the active layout is not one of your two layouts;
+- the mode of the application is "Manual only" or "Off";
+- the window belongs to a program that runs as administrator.
+
+The right-click menu turns automatic correction and sounds on or off, opens the settings and exits the application.
+When automatic correction is off, the hotkeys still work.
+
+## Settings
+
+| Section | What you can change |
+|---|---|
+| General | Interface language, autostart, Caps Lock correction |
+| Layouts | Which installed layouts stand for Russian and English |
+| Hotkeys | Keys for the last word and for the selected text |
+| Applications | Mode of each application |
+| Rules | Words with special treatment |
+| Sounds | Each sound and its WAV file |
+| Diagnostics | Log level, log retention, telemetry |
+
+### Application modes
+
+| Mode | Automatic correction | Hotkeys |
+|---|---|---|
+| Normal | Inside a word and at its end | Yes |
+| Careful | Only at the end of a word and only when the error is very clear | Yes |
+| Manual only | No | Yes |
+| Off | No | No |
+
+### Word rules
+
+- **Do not correct:** the word stays as you typed it, both layout and letter case.
+- **Always this variant:** the word is always written as in the rule. With the rule `VS`, both `VS` and `МЫ` give
+  `VS`, but `мы` and `Мы` stay.
+
+If you undo the same correction twice, the application offers to add a rule.
+
+## Limits
+
+- The application does not work in windows of programs that run as administrator.
+- Some games and programs with their own input handling may not be compatible. Set the mode "Off" for them.
+- `Ctrl+Pause` uses the clipboard and restores it. Complex formats may not be restored completely.
+- Some programs do not mark their password fields, so the application cannot recognise them.
