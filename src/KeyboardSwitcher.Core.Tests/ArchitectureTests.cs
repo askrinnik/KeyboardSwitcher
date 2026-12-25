@@ -2,9 +2,9 @@ namespace KeyboardSwitcher.Core.Tests;
 
 public class ArchitectureTests
 {
-    private static readonly string[] ForbiddenPrefixes =
-    [
-        "KeyboardSwitcher.",
+  private static readonly string[] ForbiddenPrefixes =
+  [
+      "KeyboardSwitcher.",
         "Microsoft.Win32",
         "Microsoft.Windows",
         "PresentationCore",
@@ -15,13 +15,13 @@ public class ArchitectureTests
         "WindowsBase",
     ];
 
-    [Fact]
-    public void Core_ReferencesNoWindowsNetworkOrProjectAssemblies()
-    {
-        var forbidden = CoreAssembly.Instance.GetReferencedAssemblies()
-            .Select(reference => reference.Name!)
-            .Where(name => ForbiddenPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal)));
+  [Fact]
+  public void Core_ReferencesNoWindowsNetworkOrProjectAssemblies()
+  {
+    var forbidden = CoreAssembly.Instance.GetReferencedAssemblies()
+        .Select(reference => reference.Name!)
+        .Where(name => ForbiddenPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal)));
 
-        Assert.Empty(forbidden);
-    }
+    Assert.Empty(forbidden);
+  }
 }
