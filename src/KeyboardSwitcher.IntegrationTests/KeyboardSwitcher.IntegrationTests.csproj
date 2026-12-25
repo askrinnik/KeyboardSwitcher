@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>$(WindowsTargetFramework)</TargetFramework>
     <UseWPF>true</UseWPF>
-    <UseWindowsForms>true</UseWindowsForms>
+    <StartupObject>KeyboardSwitcher.IntegrationTests.ProbeProgram</StartupObject>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- No tests yet: accept exit code 8 (zero tests). Remove this property together with the first test. -->
     <TestingPlatformCommandLineArguments>--ignore-exit-code 8</TestingPlatformCommandLineArguments>

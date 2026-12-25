@@ -9,21 +9,22 @@ namespace KeyboardSwitcher.IntegrationTests;
 internal abstract class ProbeTarget(string name) : IDisposable
 {
   protected const string Prefix = "x ";
-  protected const string Typed = "ghbdtn";
+  public const string Typed = "ghbdtn";
 
   public string Name { get; } = name;
 
   public nint Top { get; protected set; }
 
-  /// <summary>The number of characters that a replacement deletes.</summary>
-  public static int TypedLength => Typed.Length;
+  /// <summary>Puts text into the field after a short prefix, with the caret at the end.</summary>
+  public abstract void Reset(string typed);
 
-  /// <summary>Puts the wrongly typed word into the field, with the caret at the end.</summary>
-  public abstract void Reset();
+  /// <summary>The keyboard events since the last reset, if the target records them.</summary>
+  public virtual string Log() => string.Empty;
 
   public abstract string Read();
 
-  public virtual string Expected(string replacement) => Prefix + replacement;
+  /// <summary>The result of a replacement. A console also reports the keys that were deleted.</summary>
+  public virtual string Expected(string replacement, bool wordIsTyped) => Prefix + replacement;
 
   public abstract void Dispose();
 
@@ -44,9 +45,9 @@ internal abstract class ProbeTarget(string name) : IDisposable
     return NativeMethods.GetGUIThreadInfo(thread, ref info) != 0 && info.Focus != 0 ? info.Focus : Top;
   }
 
-  protected static string ReadWindow(nint window)
+  protected static string ReadWindow(nint window, int size = 4000)
   {
-    var buffer = new ushort[1024];
+    var buffer = new ushort[size];
     NativeMethods.ReadText(window, 0x000D, buffer.Length, buffer, 2, 1000, out var length);
 
     return new string(MemoryMarshal.Cast<ushort, char>(buffer.AsSpan(0, (int)length)));
@@ -85,7 +86,7 @@ internal abstract class ProbeTarget(string name) : IDisposable
     thread.Start();
   }
 
-  protected static void End(Process process)
+  public static void End(Process process)
   {
     try
     {
@@ -135,7 +136,7 @@ internal sealed class Win32Target : ProbeTarget
     ready.Wait(5000);
   }
 
-  public override void Reset() => WriteWindow(Top, Prefix + Typed);
+  public override void Reset(string typed) => WriteWindow(Top, Prefix + typed);
 
   public override string Read() => ReadWindow(Top);
 
@@ -143,87 +144,51 @@ internal sealed class Win32Target : ProbeTarget
     _ = NativeMethods.PostThreadMessageW(NativeMethods.GetWindowThreadProcessId(Top, out _), 0x0012, 0, 0);
 }
 
-internal sealed class FormsTarget : ProbeTarget
+/// <summary>A window in a helper process that this test assembly runs itself.</summary>
+internal class ProcessTarget : ProbeTarget
 {
-  private nint _box;
+  private readonly Process _process;
 
-  public FormsTarget()
-    : base("Windows Forms")
+  public ProcessTarget(string name, string mode)
+    : base(name)
   {
-    using var ready = new ManualResetEventSlim();
-    RunThread(() =>
+    _process = StartSelf(mode);
+    var line = _process.StandardOutput.ReadLineAsync();
+    if (line.Wait(10_000) && nint.TryParse(line.Result, out var window))
     {
-      using var box = new System.Windows.Forms.TextBox
-      {
-        Multiline = true,
-        Dock = System.Windows.Forms.DockStyle.Fill,
-      };
-      using var form = new System.Windows.Forms.Form { Text = "probe" };
-      form.Controls.Add(box);
-      form.Shown += (_, _) =>
-      {
-        _box = box.Handle;
-        Top = form.Handle;
-        ready.Set();
-      };
-      System.Windows.Forms.Application.Run(form);
-    });
-    ready.Wait(5000);
+      Top = window;
+    }
   }
 
-  public override void Reset() => WriteWindow(_box, Prefix + Typed);
+  public static Process StartSelf(params string[] arguments)
+  {
+    var program = Environment.ProcessPath ?? throw new InvalidOperationException("The path of the process is unknown.");
+    var start = new ProcessStartInfo(program, arguments)
+    {
+      UseShellExecute = false,
+      CreateNoWindow = true,
+      RedirectStandardInput = true,
+      RedirectStandardOutput = true,
+    };
 
-  public override string Read() => ReadWindow(_box);
+    return Process.Start(start) ?? throw new InvalidOperationException("The helper process did not start.");
+  }
 
-  public override void Dispose() => _ = NativeMethods.PostMessageW(Top, 0x0010, 0, 0);
+  public override void Reset(string typed) => WriteWindow(Top, Prefix + typed);
+
+  public override string Read() => ReadWindow(Top);
+
+  public override void Dispose() => End(_process);
 }
 
-internal sealed class WpfTarget : ProbeTarget
+internal sealed class WpfProcessTarget() : ProcessTarget("WPF process", ProbeProgram.WpfMode)
 {
-  private static readonly TimeSpan Limit = TimeSpan.FromSeconds(1);
+  public const int LogSize = 4001;
 
-  private System.Windows.Window? _window;
-  private System.Windows.Controls.TextBox? _box;
+  public override void Reset(string typed) =>
+    NativeMethods.SendText(Top, 0x000C, 0, Prefix + typed, 2, 1000, out _);
 
-  public WpfTarget()
-    : base("WPF")
-  {
-    using var ready = new ManualResetEventSlim();
-    RunThread(() =>
-    {
-      _box = new System.Windows.Controls.TextBox();
-      _window = new System.Windows.Window { Title = "probe", Width = 500, Height = 250, Content = _box };
-      _window.Loaded += (_, _) =>
-      {
-        _box.Focus();
-        Top = new System.Windows.Interop.WindowInteropHelper(_window).Handle;
-        ready.Set();
-      };
-      _window.Closed += (_, _) => _window.Dispatcher.InvokeShutdown();
-      _window.Show();
-      System.Windows.Threading.Dispatcher.Run();
-    });
-    ready.Wait(5000);
-  }
-
-  public override void Reset() => _box?.Dispatcher.Invoke(
-    () =>
-    {
-      _box.Text = Prefix + Typed;
-      _box.CaretIndex = _box.Text.Length;
-      _box.Focus();
-    },
-    Limit);
-
-  public override string Read()
-  {
-    var text = string.Empty;
-    _box?.Dispatcher.Invoke(() => text = _box.Text, Limit);
-
-    return text;
-  }
-
-  public override void Dispose() => _window?.Dispatcher.BeginInvoke(_window.Close);
+  public override string Log() => ReadWindow(Top, LogSize);
 }
 
 /// <summary>A console whose program writes the code of every key to a file.</summary>
@@ -256,7 +221,7 @@ internal sealed class ConsoleTarget : ProbeTarget
     Thread.Sleep(300);
   }
 
-  public override void Reset()
+  public override void Reset(string typed)
   {
     Thread.Sleep(2);
     _start = ReadAll().Length;
@@ -264,7 +229,8 @@ internal sealed class ConsoleTarget : ProbeTarget
 
   public override string Read() => ReadAll()[_start..];
 
-  public override string Expected(string replacement) => new string('\b', Typed.Length) + replacement;
+  public override string Expected(string replacement, bool wordIsTyped) =>
+    (wordIsTyped ? Typed : string.Empty) + new string('\b', Typed.Length) + replacement;
 
   public override void Dispose()
   {
@@ -295,30 +261,34 @@ internal sealed class ConsoleTarget : ProbeTarget
   }
 }
 
-/// <summary>Edge with a temporary profile. The page shows the text of its field in the window title.</summary>
+/// <summary>Edge with a temporary profile. F8 starts a series, F9 ends a round: the page checks the text itself, because a
+/// new window title is visible only after about 200 ms. The title holds the counters and the wrong results.</summary>
 internal sealed class EdgeTarget : ProbeTarget
 {
   private const string Page = """
-    <meta charset="utf-8"><title>[]</title><textarea id="t" autofocus rows="9" cols="40"></textarea><script>
+    <meta charset="utf-8"><title>[start]</title><textarea id="t" autofocus rows="9" cols="40"></textarea><script>
     const t = document.getElementById('t');
-    const show = () => { document.title = '[' + t.value + ']'; };
-    t.addEventListener('input', show);
+    let n = 0, bad = 0, list = [], log = '';
+    const reset = () => { t.value = 'x ghbdtn'; t.setSelectionRange(8, 8); t.focus(); log = ''; };
+    const show = () => { document.title = '[' + n + ';' + bad + ';' + list.join(' ~ ') + ']'; };
+    t.addEventListener('input', e => { log += e.inputType === 'insertText' ? e.data : '<'; });
     document.addEventListener('keydown', e => {
-      if (e.key === 'F8') { e.preventDefault(); t.value = 'x ghbdtn'; t.focus(); show(); }
+      if (e.key === 'F8') { e.preventDefault(); n = bad = 0; list = []; reset(); show(); }
+      if (e.key === 'F9') {
+        e.preventDefault(); n++;
+        if (t.value !== 'x привет ') { bad++; if (list.length < 5) list.push(t.value + '|' + log); }
+        reset(); show();
+      }
     });
     </script>
     """;
 
   private readonly string _folder = Directory.CreateTempSubdirectory("probe").FullName;
   private readonly Process _process;
-  private readonly Action<EdgeTarget> _pressReset;
 
-  /// <summary>Starts Edge.</summary>
-  /// <param name="pressReset">Presses F8 in the window, after the check of the foreground window.</param>
-  public EdgeTarget(Action<EdgeTarget> pressReset)
+  public EdgeTarget()
     : base("Edge")
   {
-    _pressReset = pressReset;
     var page = Path.Combine(_folder, "page.html");
     File.WriteAllText(page, Page);
     var program = Path.Combine(
@@ -343,14 +313,7 @@ internal sealed class EdgeTarget : ProbeTarget
     }
   }
 
-  public override void Reset()
-  {
-    _pressReset(this);
-    for (var i = 0; i < 500 && Read() != Prefix + Typed; i++)
-    {
-      Thread.Sleep(2);
-    }
-  }
+  public override void Reset(string typed) => throw new NotSupportedException();
 
   public override string Read()
   {

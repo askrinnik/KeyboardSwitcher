@@ -15,7 +15,8 @@ internal sealed class InputProbe : IDisposable
   private const ushort Space = 0x20;
   private const string Russian = "привет";
   private const string English = "hello";
-  private const string Digits = "12345";
+  private const string Following = "ABCDEFGHIJKLMNOPQRST";
+  private const ushort Slash = 0xBF;
   private const nint EnglishLayout = 0x04090409;
   private const int TotalLimitMilliseconds = 165_000;
 
@@ -25,6 +26,7 @@ internal sealed class InputProbe : IDisposable
   private readonly StringBuilder _report = new();
   private readonly Stopwatch _total = Stopwatch.StartNew();
   private readonly List<ProbeTarget> _targets = [];
+  private readonly List<Process> _typists = [];
   private InputMonitor? _monitor;
   private nint _loadedLayout;
   private long _stepEnd;
@@ -45,52 +47,64 @@ internal sealed class InputProbe : IDisposable
 
   public void Run()
   {
-    var edit = Add(() => new Win32Target("Win32 edit"));
-    var control = Add(() => new Win32Target("control"));
-    if (edit is null || control is null || !Step("0. desktop", 15, () => CheckDesktop(edit)))
+    var own = Add(() => new Win32Target("Win32 edit, own process"));
+    var edit = Add(() => new ProcessTarget("Win32 edit process", ProbeProgram.EditMode));
+    var wpf = Add(() => new WpfProcessTarget());
+    if (own is null || edit is null || wpf is null)
+    {
+      return;
+    }
+
+    foreach (var target in new ProbeTarget[] { edit, wpf })
+    {
+      target.Reset(ProbeTarget.Typed);
+      Line($"{target.Name}: text can be set and read: {target.Read() == "x " + ProbeTarget.Typed}");
+    }
+
+    if (!Step("0. desktop", 15, () => CheckDesktop(own)))
     {
       Line($"NOT INTERACTIVE: input was not measured.");
       return;
     }
 
-    Step("1a. one call, no hook, Win32 edit", 10, () => Replace(edit, 300, SendWhole(Russian), Russian));
-    var forms = Add(() => new FormsTarget());
-    var wpf = Add(() => new WpfTarget());
+    foreach (var target in new ProbeTarget[] { own, edit })
+    {
+      foreach (var useRawInput in new[] { true, false })
+      {
+        Step($"1. hook and Raw Input, {target.Name}, Raw Input registered {useRawInput}", 4, () =>
+          WithMonitor(() => CheckSources(target), useRawInput));
+      }
+    }
+
     var console = Add(() => new ConsoleTarget());
-    ProbeTarget?[] simple = [edit, forms, wpf, console];
-    foreach (var target in simple.OfType<ProbeTarget>())
+    MeasureSequences(edit, wpf, console);
+
+    var whole = Replacement(Russian).SelectMany(pair => pair).ToArray();
+    var codes = KeyCodeReplacement();
+    var word = Russian + " ";
+    Step("3a. WPF, one call, text read all the time", 11, () => WithMonitor(() =>
+      Replace(wpf, 800, target => CheckedSend(target, whole), word, quiet: 0)));
+    Step("3b. WPF, one call, text read once after 40 ms", 11, () => WithMonitor(() =>
+      Replace(wpf, 250, target => CheckedSend(target, whole), word, quiet: 40)));
+    Step("3c. WPF, one call, no hook, text read once after 40 ms", 11, () =>
+      Replace(wpf, 250, target => CheckedSend(target, whole), word, quiet: 40));
+    Step("3d. WPF, 20 ms between Backspaces and text", 9, () => WithMonitor(() =>
+      Replace(wpf, 250, target => SendWithPause(target, whole, 20), word, quiet: 0)));
+    Step("3e. WPF, key codes", 6, () => WithMonitor(() =>
+      Replace(wpf, 600, target => CheckedSend(target, codes), English + " ", quiet: 0)));
+
+    var edge = Add(() => new EdgeTarget());
+    if (edge is null)
     {
-      Step($"1b. one call, Unicode, {target.Name}", 10, () => WithMonitor(() =>
-        Replace(target, 300, SendWhole(Russian), Russian)));
-      Step($"1c. separate calls, Unicode, {target.Name}", 8, () => WithMonitor(() =>
-        Replace(target, 200, SendSeparately(Russian), Russian)));
-      Step($"1d. one call, key codes, {target.Name}", 8, () => WithMonitor(() =>
-        Replace(target, 200, SendKeyCodes, English)));
+      return;
     }
 
-    Step("2a. second thread types during one call", 8, () => WithMonitor(() => Interfere(edit, 100, whole: true, hold: false)));
-    Step("2b. second thread types during separate calls", 8, () =>
-      WithMonitor(() => Interfere(edit, 100, whole: false, hold: false)));
-    Step("2c. second thread types, hook holds and replays", 8, () =>
-      WithMonitor(() => Interfere(edit, 100, whole: true, hold: true)));
-    Step("3. hook and Raw Input", 10, () => WithMonitor(() => CheckSources(edit)));
-
-    foreach (var target in simple.OfType<ProbeTarget>())
+    (string Name, int Pause, int Gap)[] variants =
+      [("one call", 0, 30), ("one call, next round after 5 ms", 0, 5), ("20 ms between Backspaces and text", 20, 30)];
+    foreach (var (name, pause, gap) in variants)
     {
-      Step($"4a. layout request in the foreground, {target.Name}", 6, () => ChangeLayout(target, control, console));
+      Step($"4. Edge, {name}", 12, () => WithMonitor(() => ReplaceInEdge(edge, whole, 300, pause, gap)));
     }
-
-    Step("4b. order of keys and the layout request", 8, () => RaceLayout(edit));
-    var edge = Add(() => new EdgeTarget(target => Press(target, 0x77)));
-    if (edge is not null)
-    {
-      Step("5a. one call, Unicode, Edge", 15, () => WithMonitor(() => Replace(edge, 150, SendWhole(Russian), Russian)));
-      Step("5b. separate calls, Unicode, Edge", 10, () =>
-        WithMonitor(() => Replace(edge, 100, SendSeparately(Russian), Russian)));
-      Step("5c. layout request in the foreground, Edge", 6, () => ChangeLayout(edge, control, console));
-    }
-
-    Step("6. system shortcuts for the layout", 15, () => PressShortcuts(edit));
   }
 
   /// <summary>Ends the probe, also when its thread hangs.</summary>
@@ -98,6 +112,11 @@ internal sealed class InputProbe : IDisposable
   {
     _stop = true;
     _monitor?.Dispose();
+    foreach (var typist in _typists.ToArray())
+    {
+      ProbeTarget.End(typist);
+    }
+
     foreach (var target in _targets.ToArray())
     {
       target.Dispose();
@@ -130,7 +149,7 @@ internal sealed class InputProbe : IDisposable
     KeyExtra = marker,
   };
 
-  private static NativeInput[] Pair(ushort key, nuint marker = Marker) => [Key(key, up: false, marker), Key(key, up: true, marker)];
+  public static NativeInput[] Pair(ushort key, nuint marker = Marker) => [Key(key, up: false, marker), Key(key, up: true, marker)];
 
   private static NativeInput[] CharacterPair(char character) =>
   [
@@ -141,10 +160,33 @@ internal sealed class InputProbe : IDisposable
   /// <summary>Deletes the typed word, writes the new one and ends with a space, one entry per key.</summary>
   private static List<NativeInput[]> Replacement(string text) =>
   [
-    .. Enumerable.Repeat(0, ProbeTarget.TypedLength).Select(_ => Pair(Back)),
+    .. Enumerable.Repeat(0, ProbeTarget.Typed.Length).Select(_ => Pair(Back)),
     .. text.Select(CharacterPair),
     Pair(Space),
   ];
+
+  private static NativeInput[] KeyCodeReplacement() =>
+  [
+    .. Enumerable.Repeat(0, ProbeTarget.Typed.Length).SelectMany(_ => Pair(Back)),
+    .. English.ToUpperInvariant().SelectMany(letter => Pair(letter)),
+    .. Pair(Space),
+  ];
+
+  private static char Character(uint key, nint layout)
+  {
+    var text = new ushort[8];
+    var scanCode = NativeMethods.MapVirtualKeyExW(key, 0, layout);
+
+    return NativeMethods.ToUnicodeEx(key, scanCode, new byte[256], text, text.Length, 4, layout) > 0
+      ? (char)text[0]
+      : '?';
+  }
+
+  private static void SetLayout(ProbeTarget target, nint layout)
+  {
+    _ = NativeMethods.PostMessageW(target.Focused(), 0x0050, 0, layout);
+    WaitForLayout(target.LayoutThread(), layout, 500);
+  }
 
   private static string Statistics(List<double> values)
   {
@@ -183,20 +225,6 @@ internal sealed class InputProbe : IDisposable
     {
       Thread.Sleep(0);
       text = target.Read();
-    }
-
-    return text;
-  }
-
-  private static string WaitForStableText(ProbeTarget target)
-  {
-    var text = target.Read();
-    for (var same = 0; same < 4;)
-    {
-      Thread.Sleep(10);
-      var next = target.Read();
-      same = next == text ? same + 1 : 0;
-      text = next;
     }
 
     return text;
@@ -301,9 +329,9 @@ internal sealed class InputProbe : IDisposable
     return true;
   });
 
-  private void WithMonitor(Action action)
+  private void WithMonitor(Action action, bool useRawInput = true)
   {
-    using var monitor = new InputMonitor(Marker);
+    using var monitor = new InputMonitor(Marker, useRawInput);
     _monitor = monitor;
     try
     {
@@ -371,7 +399,7 @@ internal sealed class InputProbe : IDisposable
       return false;
     }
 
-    edit.Reset();
+    edit.Reset(ProbeTarget.Typed);
     var before = edit.Read();
     var watch = Stopwatch.StartNew();
     var sent = Send(edit, Pair('A'));
@@ -397,35 +425,23 @@ internal sealed class InputProbe : IDisposable
     // KLF_SUBSTITUTE_OK | KLF_NOTELLSHELL. Only on a CI server: the call can affect the whole system.
     _loadedLayout = NativeMethods.LoadKeyboardLayoutW("00000419", 0x82);
     var error = Marshal.GetLastPInvokeError();
-    var text = new ushort[8];
-    var count = _loadedLayout == 0
-      ? 0
-      : NativeMethods.ToUnicodeEx(0x46, 0x21, new byte[256], text, text.Length, 4, _loadedLayout);
-    Line($"  LoadKeyboardLayout(00000419): {Hex(_loadedLayout)}, error {(_loadedLayout == 0 ? error : 0)}; key F gives U+{(count > 0 ? text[0] : 0):X4} (expected U+0430)");
+    Line($"  LoadKeyboardLayout(00000419): {Hex(_loadedLayout)}, error {(_loadedLayout == 0 ? error : 0)}");
     Line($"  layouts after: {string.Join(", ", Layouts().Select(Hex))}");
   }
 
-  private Action<ProbeTarget> SendWhole(string text)
+  private void SendWithPause(ProbeTarget target, NativeInput[] inputs, int pause)
   {
-    var inputs = Replacement(text).SelectMany(pair => pair).ToArray();
+    if (pause == 0)
+    {
+      CheckedSend(target, inputs);
+      return;
+    }
 
-    return target => CheckedSend(target, inputs);
+    var deleting = ProbeTarget.Typed.Length * 2;
+    CheckedSend(target, inputs[..deleting]);
+    Thread.Sleep(pause);
+    CheckedSend(target, inputs[deleting..]);
   }
-
-  private Action<ProbeTarget> SendSeparately(string text)
-  {
-    var pairs = Replacement(text);
-
-    return target => pairs.ForEach(pair => CheckedSend(target, pair));
-  }
-
-  private void SendKeyCodes(ProbeTarget target) => CheckedSend(
-    target,
-    [
-      .. Enumerable.Repeat(0, ProbeTarget.TypedLength).SelectMany(_ => Pair(Back)),
-      .. English.ToUpperInvariant().SelectMany(letter => Pair(letter)),
-      .. Pair(Space),
-    ]);
 
   private void CheckedSend(ProbeTarget target, NativeInput[] inputs)
   {
@@ -436,7 +452,7 @@ internal sealed class InputProbe : IDisposable
     }
   }
 
-  private void Replace(ProbeTarget target, int repetitions, Action<ProbeTarget> send, string word)
+  private void Replace(ProbeTarget target, int repetitions, Action<ProbeTarget> send, string word, int quiet)
   {
     if (!Activate(target))
     {
@@ -444,140 +460,190 @@ internal sealed class InputProbe : IDisposable
       return;
     }
 
-    if (word == English)
+    SetLayout(target, EnglishLayout);
+    var expected = target.Expected(word, wordIsTyped: false);
+    var results = new Results();
+    List<double> arrivals = [];
+    while (results.Total < repetitions && !TimeIsUp)
     {
-      _ = NativeMethods.PostMessageW(target.Focused(), 0x0050, 0, EnglishLayout);
-      WaitForLayout(target.LayoutThread(), EnglishLayout, 500);
-    }
-
-    var expected = target.Expected(word + " ");
-    int done = 0, correct = 0, lost = 0, reordered = 0, other = 0;
-    List<double> calls = [], arrivals = [];
-    while (done < repetitions && !TimeIsUp)
-    {
-      target.Reset();
+      target.Reset(ProbeTarget.Typed);
       var watch = Stopwatch.StartNew();
       send(target);
-      calls.Add(watch.Elapsed.TotalMilliseconds);
-      var text = WaitForText(target, expected, 700);
-      done++;
-      if (text == expected)
+      Thread.Sleep(quiet);
+      var text = WaitForText(target, expected, 500);
+      if (results.Add(expected, text, target.Log))
       {
-        correct++;
         arrivals.Add(watch.Elapsed.TotalMilliseconds);
-      }
-      else if (text.Length < expected.Length)
-      {
-        lost++;
-      }
-      else if (text.Order().SequenceEqual(expected.Order()))
-      {
-        reordered++;
-      }
-      else
-      {
-        other++;
       }
     }
 
-    Line($"  correct {correct} of {done}; shorter {lost}, reordered {reordered}, other {other}");
-    Line($"  duration of sending: {Statistics(calls)}");
+    Print(results);
     Line($"  until the text is complete: {Statistics(arrivals)}");
-    if (_monitor is { } monitor)
+  }
+
+  private void ReplaceInEdge(EdgeTarget target, NativeInput[] inputs, int rounds, int pause, int gap)
+  {
+    if (!Activate(target))
     {
-      Line($"  hook saw: marked {monitor.Marked}, marked without injected flag {monitor.MarkedNotInjected}, unmarked {monitor.Unmarked}, Unicode packets {monitor.UnicodePackets}");
+      Line($"  not in the foreground, left out");
+      return;
+    }
+
+    Press(target, 0x77);
+    if (WaitForText(target, "0;0;", 3000) != "0;0;")
+    {
+      Line($"  the page does not get keys, left out");
+      return;
+    }
+
+    var done = 0;
+    for (; done < rounds && !TimeIsUp; done++)
+    {
+      SendWithPause(target, inputs, pause);
+      Press(target, 0x78);
+      Thread.Sleep(gap);
+    }
+
+    var start = done.ToString(CultureInfo.InvariantCulture) + ";";
+    var watch = Stopwatch.StartNew();
+    while (!target.Read().StartsWith(start, StringComparison.Ordinal) && watch.ElapsedMilliseconds < 2000)
+    {
+      Thread.Sleep(20);
+    }
+
+    Line($"  rounds sent {done}; the page reports (rounds;wrong;text|events): {target.Read()}");
+  }
+
+  /// <summary>The planned way of a correction while a second process types.</summary>
+  private void MeasureSequences(ProbeTarget edit, ProbeTarget wpf, ProbeTarget? console)
+  {
+    if (RussianLayout() == 0)
+    {
+      Line($"2. no Russian layout, left out.");
+      return;
+    }
+
+    (string Name, ProbeTarget? Target, double Interval, int Runs, int Limit, Boundary Boundary, bool Loop)[] variants =
+    [
+      ("burst, replay until nothing is held", edit, 0, 150, 7, Boundary.Space, true),
+      ("burst, one replay after the release", edit, 0, 150, 7, Boundary.Space, false),
+      ("key every 1 ms, replay until nothing is held", edit, 1, 100, 7, Boundary.Space, true),
+      ("key every 1 ms, one replay after the release", edit, 1, 100, 7, Boundary.Space, false),
+      ("key every 30 ms, replay until nothing is held", edit, 30, 8, 9, Boundary.Space, true),
+      ("key every 1 ms, slash as a key code", edit, 1, 60, 5, Boundary.SlashKey, true),
+      ("key every 1 ms, slash as Unicode", edit, 1, 60, 5, Boundary.SlashUnicode, true),
+      ("key every 1 ms, replay until nothing is held", wpf, 1, 100, 8, Boundary.Space, true),
+      ("key every 1 ms, replay until nothing is held", console, 1, 100, 8, Boundary.Space, true),
+    ];
+    foreach (var (name, target, interval, runs, limit, boundary, loop) in variants)
+    {
+      if (target is not null)
+      {
+        Step($"2. complete sequence, {target.Name}: {name}", limit, () =>
+          WithMonitor(() => Correct(target, interval, runs, boundary, loop)));
+      }
     }
   }
 
-  private void Interfere(ProbeTarget target, int repetitions, bool whole, bool hold)
+  private void Correct(ProbeTarget target, double interval, int runs, Boundary boundary, bool loop)
   {
+    var russian = RussianLayout();
     if (!Activate(target) || _monitor is not { } monitor)
     {
       Line($"  not in the foreground, left out");
       return;
     }
 
-    var send = whole ? SendWhole(Russian) : SendSeparately(Russian);
-    var expected = target.Expected(Russian + " ");
-    int done = 0, after = 0, afterDisordered = 0, before = 0, broken = 0;
+    var typist = ProcessTarget.StartSelf(ProbeProgram.TypistMode, target.Top.ToString(CultureInfo.InvariantCulture));
+    _typists.Add(typist);
+    var thread = target.LayoutThread();
+    var original = NativeMethods.GetKeyboardLayout(thread);
+    var boundaryKey = boundary == Boundary.Space ? Space : Slash;
+    var boundaryCharacter = boundary == Boundary.Space ? ' ' : '/';
+    var keys = ProbeTarget.Typed.ToUpperInvariant().Select(letter => (ushort)letter).Append(boundaryKey)
+      .Concat(Following.Select(letter => (ushort)letter));
+    var command = string.Create(CultureInfo.InvariantCulture, $"{interval} {string.Join(' ', keys)}");
+    var expected = target.Expected(
+      Russian + boundaryCharacter + string.Concat(Following.Select(letter => Character(letter, russian))),
+      wordIsTyped: true);
+    NativeInput[] replacement =
+    [
+      .. Enumerable.Repeat(0, ProbeTarget.Typed.Length).SelectMany(_ => Pair(Back)),
+      .. Russian.SelectMany(CharacterPair),
+      .. boundary == Boundary.SlashUnicode ? CharacterPair(boundaryCharacter) : Pair(boundaryKey),
+    ];
+    var results = new Results();
     List<double> durations = [];
-    while (done < repetitions && !TimeIsUp)
+    int held = 0, batches = 0, lateBatches = 0, unconfirmed = 0;
+    try
     {
-      target.Reset();
-      if (hold)
+      while (results.Total < runs && !TimeIsUp)
       {
-        monitor.SetMode(HookMode.Hold);
-      }
-
-      using var start = new Barrier(2);
-      var failed = false;
-      var typist = new Thread(() =>
-      {
-        try
+        SetLayout(target, EnglishLayout);
+        target.Reset(string.Empty);
+        monitor.WaitForBoundary(boundaryKey);
+        if (_stop || monitor.SawDeviceInput || !IsForeground(target))
         {
-          start.SignalAndWait(1000);
-          foreach (var digit in Digits)
+          throw new InputRefusedException("the own window is not in the foreground or somebody uses the computer");
+        }
+
+        typist.StandardInput.WriteLine(command);
+        if (!monitor.BoundaryArrived.Wait(2000))
+        {
+          throw new InputRefusedException("the boundary key did not arrive in the hook");
+        }
+
+        CheckedSend(target, replacement);
+        _ = NativeMethods.PostMessageW(target.Focused(), 0x0050, 0, russian);
+        unconfirmed += WaitForLayout(thread, russian, 500) < 0 ? 1 : 0;
+        if (loop)
+        {
+          var round = 0;
+          for (var batch = monitor.TakeHeldOrRelease(); batch.Length > 0; batch = monitor.TakeHeldOrRelease())
           {
-            Send(target, Pair(digit, marker: 0));
-            Thread.SpinWait(500);
+            CheckedSend(target, batch);
+            batches++;
+            lateBatches += round++ > 0 ? 1 : 0;
           }
         }
-        catch (InputRefusedException)
+        else if (monitor.TakeHeldAndRelease() is { Length: > 0 } batch)
         {
-          failed = true;
+          CheckedSend(target, batch);
+          batches++;
         }
-      })
-      { IsBackground = true };
-      typist.Start();
-      start.SignalAndWait(1000);
-      var watch = Stopwatch.StartNew();
-      try
-      {
-        send(target);
-        if (hold)
+
+        durations.Add(Stopwatch.GetElapsedTime(monitor.BoundaryTime).TotalMilliseconds);
+        var answer = typist.StandardOutput.ReadLineAsync();
+        if (!answer.Wait(3000) || answer.Result != "done")
         {
-          // Keep the hold for a while, as during a layout change, then replay in order.
-          typist.Join(1000);
-          for (var held = monitor.TakeHeldOrRelease(); held.Length > 0; held = monitor.TakeHeldOrRelease())
-          {
-            CheckedSend(target, held);
-          }
+          throw new InputRefusedException("the typing process lost the foreground window");
         }
-      }
-      finally
-      {
-        monitor.SetMode(HookMode.Pass);
-        typist.Join(1000);
-      }
 
-      durations.Add(watch.Elapsed.TotalMilliseconds);
-      if (failed)
-      {
-        throw new InputRefusedException("the second thread lost the foreground window");
-      }
-
-      var text = WaitForStableText(target);
-      done++;
-      if (text == expected + Digits)
-      {
-        after++;
-      }
-      else if (text.StartsWith(expected, StringComparison.Ordinal))
-      {
-        afterDisordered++;
-      }
-      else if (text.Contains(Russian + " ", StringComparison.Ordinal))
-      {
-        before++;
-      }
-      else
-      {
-        broken++;
+        held += monitor.HeldTotal;
+        WaitForText(target, expected, 500);
+        Thread.Sleep(10);
+        results.Add(expected, target.Read(), target.Log);
       }
     }
+    finally
+    {
+      monitor.SetMode(HookMode.Pass);
+      typist.StandardInput.Close();
+      SetLayout(target, original);
+    }
 
-    Line($"  runs {done}: all 5 keys after the word in order {after}; word correct but keys lost or disordered {afterDisordered}; keys before the Backspaces {before}; keys inside the new text {broken}");
-    Line($"  duration: {Statistics(durations)}");
+    Print(results);
+    Line($"  held key events {held}, replay calls {batches}, of them for keys that arrived during a replay {lateBatches}; layout not confirmed {unconfirmed}");
+    Line($"  from the boundary key to the end of the hold: {Statistics(durations)}");
+  }
+
+  private void Print(Results results)
+  {
+    Line($"  correct {results.Correct} of {results.Total}; characters lost {results.Lost}, doubled or left over {results.Extra}, same characters in another order {results.Reordered}, other {results.Other}");
+    foreach (var example in results.Examples)
+    {
+      Line($"    {example}");
+    }
   }
 
   private void CheckSources(ProbeTarget target)
@@ -591,7 +657,7 @@ internal sealed class InputProbe : IDisposable
     Line($"  Raw Input registered: {monitor.RawRegistered}");
     foreach (var mode in new[] { HookMode.Pass, HookMode.Swallow })
     {
-      target.Reset();
+      target.Reset(ProbeTarget.Typed);
       var length = target.Read().Length;
       monitor.ResetCounters();
       monitor.SetMode(mode);
@@ -606,7 +672,10 @@ internal sealed class InputProbe : IDisposable
       Line($"  {mode}: 100 events sent; hook {monitor.Marked}; Raw Input {monitor.RawKeys}, with marker {monitor.RawKeysMarked}, with a device {monitor.RawKeysWithDevice}; characters in the window {target.Read().Length - length}");
     }
 
-    Click(target, monitor);
+    if (monitor.RawRegistered)
+    {
+      Click(target, monitor);
+    }
   }
 
   private void Click(ProbeTarget target, InputMonitor monitor)
@@ -639,150 +708,65 @@ internal sealed class InputProbe : IDisposable
     Line($"  clicks: {sent} button events sent, Raw Input {monitor.RawButtons}");
   }
 
-  private void ChangeLayout(ProbeTarget target, ProbeTarget control, ProbeTarget? console)
+  /// <summary>Counts results and keeps the first wrong ones. All texts are test words of the probe.</summary>
+  private sealed class Results
   {
-    var russian = RussianLayout();
-    if (russian == 0 || !Activate(target))
-    {
-      Line($"  no Russian layout or not in the foreground, left out");
-      return;
-    }
+    public List<string> Examples { get; } = [];
 
-    var thread = target.LayoutThread();
-    var original = NativeMethods.GetKeyboardLayout(thread);
-    var controlBefore = NativeMethods.GetKeyboardLayout(control.LayoutThread());
-    List<double> times = [];
-    int done = 0, controlFollowed = 0, consoleFollowed = 0;
-    try
+    public int Total { get; private set; }
+
+    public int Correct { get; private set; }
+
+    public int Lost { get; private set; }
+
+    public int Extra { get; private set; }
+
+    public int Reordered { get; private set; }
+
+    public int Other { get; private set; }
+
+    public bool Add(string expected, string text, Func<string> log)
     {
-      while (done < 100 && !TimeIsUp && IsForeground(target))
+      Total++;
+      if (text == expected)
       {
-        var layout = done % 2 == 0 ? russian : EnglishLayout;
-        _ = NativeMethods.PostMessageW(target.Focused(), 0x0050, 0, layout);
-        var time = WaitForLayout(thread, layout, 700);
-        if (time >= 0)
-        {
-          times.Add(time);
-        }
-
-        done++;
-        Thread.Sleep(5);
-        controlFollowed += NativeMethods.GetKeyboardLayout(control.LayoutThread()) == layout ? 1 : 0;
-        consoleFollowed += console is not null && console != target
-          && NativeMethods.GetKeyboardLayout(console.LayoutThread()) == layout ? 1 : 0;
+        Correct++;
+        return true;
       }
 
-      Line($"  changed {times.Count} of {done}: {Statistics(times)}");
-      Line($"  a background window had the same layout: own process {controlFollowed}, conhost {consoleFollowed} of {done} (50 % = does not follow)");
-      _ = NativeMethods.PostMessageW(target.Focused(), 0x0050, 0, russian);
-      WaitForLayout(thread, russian, 700);
-      if (Activate(control))
+      var missing = expected.Except(text).Any();
+      if (text.Order().SequenceEqual(expected.Order()))
       {
-        Thread.Sleep(100);
-        Line($"  target Russian, then the other window activated: it has {Hex(NativeMethods.GetKeyboardLayout(control.LayoutThread()))} (before {Hex(controlBefore)})");
+        Reordered++;
       }
-    }
-    finally
-    {
-      _ = NativeMethods.PostMessageW(target.Focused(), 0x0050, 0, original);
-      _ = NativeMethods.PostMessageW(control.Focused(), 0x0050, 0, controlBefore);
-      WaitForLayout(thread, original, 700);
+      else if (text.Length > expected.Length && !missing)
+      {
+        Extra++;
+      }
+      else if (text.Length < expected.Length && !text.Except(expected).Any())
+      {
+        Lost++;
+      }
+      else
+      {
+        Other++;
+      }
+
+      if (Examples.Count < 5)
+      {
+        var visible = text.Replace('\b', '<');
+        Examples.Add($"run {Total}: '{visible}' instead of '{expected.Replace('\b', '<')}'; events: {log()}");
+      }
+
+      return false;
     }
   }
 
-  private void RaceLayout(ProbeTarget target)
+  private enum Boundary
   {
-    var russian = RussianLayout();
-    if (russian == 0 || !Activate(target))
-    {
-      Line($"  no Russian layout or not in the foreground, left out");
-      return;
-    }
-
-    var thread = target.LayoutThread();
-    var original = NativeMethods.GetKeyboardLayout(thread);
-    try
-    {
-      foreach (var keyFirst in new[] { false, true })
-      {
-        int done = 0, old = 0, changed = 0;
-        while (done < 100 && !TimeIsUp)
-        {
-          _ = NativeMethods.PostMessageW(target.Focused(), 0x0050, 0, EnglishLayout);
-          WaitForLayout(thread, EnglishLayout, 700);
-          target.Reset();
-          if (keyFirst)
-          {
-            Press(target, 'F');
-            _ = NativeMethods.PostMessageW(target.Focused(), 0x0050, 0, russian);
-          }
-          else
-          {
-            _ = NativeMethods.PostMessageW(target.Focused(), 0x0050, 0, russian);
-            Press(target, 'F');
-          }
-
-          WaitForLayout(thread, russian, 700);
-          var last = WaitForStableText(target)[^1];
-          old += last == 'f' ? 1 : 0;
-          changed += last == 'а' ? 1 : 0;
-          done++;
-        }
-
-        Line($"  {(keyFirst ? "key, then request" : "request, then key without a wait")}: old layout {old}, new layout {changed} of {done}");
-      }
-    }
-    finally
-    {
-      _ = NativeMethods.PostMessageW(target.Focused(), 0x0050, 0, original);
-      WaitForLayout(thread, original, 700);
-    }
-  }
-
-  private void PressShortcuts(ProbeTarget target)
-  {
-    var toggle = Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Keyboard Layout\Toggle", "Language Hotkey", null);
-    Line($"  language hotkey setting: {toggle ?? "not set"} (1 Alt+Shift, 2 Ctrl+Shift, 3 none)");
-    var thread = target.LayoutThread();
-    var original = NativeMethods.GetKeyboardLayout(thread);
-    (string Name, ushort First, ushort Second)[] shortcuts =
-      [("Alt+Shift", 0xA4, 0xA0), ("Ctrl+Shift", 0xA2, 0xA0), ("Win+Space", 0x5B, Space)];
-    try
-    {
-      foreach (var (name, first, second) in shortcuts)
-      {
-        List<double> times = [];
-        int done = 0, lostForeground = 0;
-        while (done < 6 && !TimeIsUp && Activate(target))
-        {
-          var before = NativeMethods.GetKeyboardLayout(thread);
-          var watch = Stopwatch.StartNew();
-          Send(
-            target,
-            [Key(first, up: false), Key(second, up: false), Key(second, up: true), Key(first, up: true)]);
-          while (NativeMethods.GetKeyboardLayout(thread) == before && watch.ElapsedMilliseconds < 600)
-          {
-            Thread.Sleep(1);
-          }
-
-          if (NativeMethods.GetKeyboardLayout(thread) != before)
-          {
-            times.Add(watch.Elapsed.TotalMilliseconds);
-          }
-
-          lostForeground += IsForeground(target) ? 0 : 1;
-          done++;
-          Thread.Sleep(200);
-        }
-
-        Line($"  {name}: layout changed {times.Count} of {done}, foreground lost {lostForeground}; {Statistics(times)}");
-      }
-    }
-    finally
-    {
-      _ = NativeMethods.PostMessageW(target.Focused(), 0x0050, 0, original);
-      WaitForLayout(thread, original, 700);
-    }
+    Space,
+    SlashKey,
+    SlashUnicode,
   }
 
   private sealed class InputRefusedException(string message) : Exception(message);
