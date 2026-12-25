@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\KeyboardSwitcher.Core\KeyboardSwitcher.Core.csproj" />
+    <None Include="..\..\data\*.dat" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -33,8 +33,8 @@ public class LetterCaseCorrectorTests
   [Trait("Requirement", "AL-4")]
   public void Correct_CapsLockOnlyForAPartOfTheWord_IsUnchanged()
   {
-    var withCapsLock = ToStrokes("iOS", isCapsLockOn: true);
-    var withoutCapsLock = ToStrokes("iOS", isCapsLockOn: false);
+    var withCapsLock = TypedKeys.Of("iOS", isCapsLockOn: true);
+    var withoutCapsLock = TypedKeys.Of("iOS", isCapsLockOn: false);
 
     AssertUnchanged("iOS", [withoutCapsLock[0], .. withCapsLock[1..]]);
     AssertUnchanged("iOS", [.. withCapsLock[..2], withoutCapsLock[2]]);
@@ -141,7 +141,7 @@ public class LetterCaseCorrectorTests
   [Trait("Requirement", "FR-20")]
   public void Correct_SameKeysInBothReadings_UsesTheReadingOfTheCaller()
   {
-    var strokes = ToStrokes("жЕЛЕЗО", isCapsLockOn: true);
+    var strokes = TypedKeys.Of("жЕЛЕЗО", isCapsLockOn: true);
     var english = new char[strokes.Length];
     StandardLayouts.English.Read(strokes, english);
 
@@ -171,7 +171,7 @@ public class LetterCaseCorrectorTests
   [Trait("Requirement", "AL-4")]
   public void Correct_KeyWithoutACharacter_IsUnchanged()
   {
-    var strokes = ToStrokes("пРИВЕТ", isCapsLockOn: true);
+    var strokes = TypedKeys.Of("пРИВЕТ", isCapsLockOn: true);
 
     AssertUnchanged("пРИ" + KeyboardLayout.NoCharacter + "ЕТ", strokes);
     AssertUnchanged("пРИВЕ" + KeyboardLayout.NoCharacter, strokes);
@@ -183,7 +183,7 @@ public class LetterCaseCorrectorTests
   {
     var word = "пРИВЕТ".ToCharArray();
 
-    Assert.Equal(CapsLock, LetterCaseCorrector.Correct(word, ToStrokes("пРИВЕТ", isCapsLockOn: true), word));
+    Assert.Equal(CapsLock, LetterCaseCorrector.Correct(word, TypedKeys.Of("пРИВЕТ", isCapsLockOn: true), word));
     Assert.Equal("Привет", new string(word));
   }
 
@@ -191,7 +191,7 @@ public class LetterCaseCorrectorTests
   [Trait("Requirement", "SEC-2")]
   public void Correct_WrongLengths_ThrowsWithoutTheText()
   {
-    var strokes = ToStrokes("ПРивет", isCapsLockOn: false);
+    var strokes = TypedKeys.Of("ПРивет", isCapsLockOn: false);
 
     var noKey = Assert.Throws<ArgumentException>(
       () => LetterCaseCorrector.Correct("ПРивет", strokes.AsSpan(1), new char[6]));
@@ -207,25 +207,10 @@ public class LetterCaseCorrectorTests
   [Trait("Requirement", "NFR-1")]
   public void Correct_AnyShape_AllocatesNothing()
   {
-    var capsLockStrokes = ToStrokes("пРИВЕТ", isCapsLockOn: true);
-    var shiftStrokes = ToStrokes("ПРивет", isCapsLockOn: false);
+    var capsLockStrokes = TypedKeys.Of("пРИВЕТ", isCapsLockOn: true);
+    var shiftStrokes = TypedKeys.Of("ПРивет", isCapsLockOn: false);
     var destination = new char[6];
-    CorrectAll();
-
-    // The runtime can change the counter once, for example when a parallel test causes a garbage collection. An
-    // allocation of the code itself would appear in every round.
-    Assert.Contains(Enumerable.Range(0, 5).Select(_ => MeasureRound()).ToArray(), allocated => allocated == 0);
-
-    long MeasureRound()
-    {
-      var before = GC.GetAllocatedBytesForCurrentThread();
-      for (var i = 0; i < 100; i++)
-      {
-        CorrectAll();
-      }
-
-      return GC.GetAllocatedBytesForCurrentThread() - before;
-    }
+    Allocations.AssertNone(CorrectAll);
 
     void CorrectAll()
     {
@@ -240,7 +225,7 @@ public class LetterCaseCorrectorTests
     string expected,
     string word,
     bool isCapsLockOn = false) =>
-    AssertCorrected(correction, expected, word, ToStrokes(word, isCapsLockOn));
+    AssertCorrected(correction, expected, word, TypedKeys.Of(word, isCapsLockOn));
 
   private static void AssertCorrected(
     LetterCaseCorrection correction,
@@ -255,7 +240,7 @@ public class LetterCaseCorrectorTests
   }
 
   private static void AssertUnchanged(string word, bool isCapsLockOn = false) =>
-    AssertUnchanged(word, ToStrokes(word, isCapsLockOn));
+    AssertUnchanged(word, TypedKeys.Of(word, isCapsLockOn));
 
   private static void AssertUnchanged(string word, KeyStroke[] strokes)
   {
@@ -263,32 +248,5 @@ public class LetterCaseCorrectorTests
 
     Assert.Equal(None, LetterCaseCorrector.Correct(word, strokes, destination));
     Assert.All(destination, character => Assert.Equal('\0', character));
-  }
-
-  /// <summary>Finds the keys that type the word, with Shift inverted for letters if Caps Lock is on.</summary>
-  private static KeyStroke[] ToStrokes(string word, bool isCapsLockOn)
-  {
-    var layout = word.Any(character => character is (>= 'А' and <= 'я') or 'ё' or 'Ё')
-      ? StandardLayouts.Russian
-      : StandardLayouts.English;
-    var strokes = new KeyStroke[word.Length];
-    Assert.True(layout.TryGetStrokes(word, strokes));
-    if (isCapsLockOn)
-    {
-      for (var i = 0; i < strokes.Length; i++)
-      {
-        var modifiers = strokes[i].Modifiers | KeyModifiers.CapsLock;
-        strokes[i] = strokes[i] with
-        {
-          Modifiers = char.IsLetter(word[i]) ? modifiers ^ KeyModifiers.Shift : modifiers,
-        };
-      }
-    }
-
-    // The test data has to be what the layout really types.
-    var reading = new char[word.Length];
-    Assert.True(layout.Read(strokes, reading));
-    Assert.Equal(word, new string(reading));
-    return strokes;
   }
 }

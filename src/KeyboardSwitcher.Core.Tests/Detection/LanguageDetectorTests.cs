@@ -352,15 +352,8 @@ public class LanguageDetectorTests
     [
       Keys("ghbdtn", Language.English), Keys("k.,k.", Language.English), Keys("skrinnik", Language.English), Keys("2024", Language.English),
     ];
-    DecideAll(words);
 
-    var before = GC.GetAllocatedBytesForCurrentThread();
-    for (var i = 0; i < 100; i++)
-    {
-      DecideAll(words);
-    }
-
-    Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+    Allocations.AssertNone(() => DecideAll(words));
   }
 
   [Fact]

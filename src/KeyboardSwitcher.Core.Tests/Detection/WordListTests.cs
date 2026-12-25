@@ -53,18 +53,13 @@ public class WordListTests
   public void Lookups_KnownAndUnknownWords_AllocateNothing()
   {
     var words = Read(Write(Words));
-    words.TryGetWord("рука", out _);
-    words.HasPrefix("рук");
 
-    var before = GC.GetAllocatedBytesForCurrentThread();
-    for (var i = 0; i < 100; i++)
+    Allocations.AssertNone(() =>
     {
       words.TryGetWord("рука", out _);
       words.TryGetWord("hand", out _);
       words.HasPrefix("рук");
-    }
-
-    Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+    });
   }
 
   [Fact]

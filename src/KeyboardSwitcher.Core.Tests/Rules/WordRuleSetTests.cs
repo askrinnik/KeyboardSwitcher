@@ -371,15 +371,7 @@ public class WordRuleSetTests
       .. Enumerable.Range(0, 100).Select(i => Keep($"Part{i}", WordRuleMatch.AnyPart, isCaseSensitive: false)),
     ]);
     var destination = new char[8];
-    DecideAll();
-
-    var before = GC.GetAllocatedBytesForCurrentThread();
-    for (var i = 0; i < 100; i++)
-    {
-      DecideAll();
-    }
-
-    Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+    Allocations.AssertNone(DecideAll);
 
     void DecideAll()
     {

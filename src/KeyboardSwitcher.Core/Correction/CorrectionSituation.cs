@@ -1,0 +1,22 @@
+using KeyboardSwitcher.Core.Detection;
+using KeyboardSwitcher.Core.Layouts;
+using KeyboardSwitcher.Core.Rules;
+
+namespace KeyboardSwitcher.Core.Correction;
+
+/// <summary>What a <see cref="WordCorrector"/> needs to know about a word besides its keys.</summary>
+/// <param name="ActiveLayout">The language whose layout is on, or null if another layout is on (FR-5).</param>
+/// <param name="Phrase">The context that the decision about the previous word returned.</param>
+/// <param name="Moment">The end of the word or the middle of it (FR-10).</param>
+/// <param name="Surroundings">What touches the word (FR-17).</param>
+/// <param name="Mode">The mode of the application (FR-40).</param>
+/// <param name="IsLetterCaseCorrectionOn">Whether the user wants the correction of the letter case (FR-23).</param>
+/// <param name="IsCapsLockOn">Whether Caps Lock is on now. The keys of the word have their own state.</param>
+public readonly record struct CorrectionSituation(
+  Language? ActiveLayout,
+  PhraseContext Phrase = default,
+  WordMoment Moment = WordMoment.EndOfWord,
+  WordSurroundings Surroundings = default,
+  ApplicationMode Mode = ApplicationMode.Normal,
+  bool IsLetterCaseCorrectionOn = true,
+  bool IsCapsLockOn = false);
