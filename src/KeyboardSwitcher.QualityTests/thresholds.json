@@ -1,0 +1,5 @@
+{
+  "maxFalseCorrectionsPercent": 0.1,
+  "minFixedLongWordsPercent": 98,
+  "minFixedShortWordsWithContextPercent": 85
+}

@@ -68,6 +68,23 @@ public class ShippedDataTests
   public void TermList_InvalidLine_Throws(string text) =>
     Assert.Throws<InvalidDataException>(() => TermList.Read(text.Split('\n'), Language.English));
 
+  [Theory]
+  [InlineData("ru")]
+  [InlineData("en")]
+  [Trait("Requirement", "AL-8")]
+  public void SentenceSamples_BothFiles_AreDisjointAndNameTheAuthors(string code)
+  {
+    string[] names = ["tuning", "final"];
+    var samples = names
+      .Select(name => File.ReadLines(PathOf($"sentences.{code}.{name}.tsv")).Select(line => line.Split('\t')).ToList())
+      .ToList();
+
+    Assert.All(samples, sample => Assert.Equal(6_000, sample.Count));
+    Assert.All(samples.SelectMany(sample => sample), columns =>
+      Assert.True(columns is [var id, { Length: > 0 }, { Length: > 0 }] && int.TryParse(id, out _)));
+    Assert.Empty(samples[0].Select(columns => columns[0]).Intersect(samples[1].Select(columns => columns[0])));
+  }
+
   private static FileStream Open(string name) => File.OpenRead(PathOf(name));
 
   private static string PathOf(string name) => Path.Combine(AppContext.BaseDirectory, "data", name);
