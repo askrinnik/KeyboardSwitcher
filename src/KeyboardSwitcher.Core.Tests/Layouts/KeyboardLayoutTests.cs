@@ -85,16 +85,9 @@ public class KeyboardLayoutTests
   public void Read_CallerSuppliedSpans_DoesNotAllocate()
   {
     var strokes = StrokesOf("ghbdtn");
-    Span<char> result = stackalloc char[strokes.Length];
-    StandardLayouts.Russian.Read(strokes, result);
+    var result = new char[strokes.Length];
 
-    var before = GC.GetAllocatedBytesForCurrentThread();
-    for (var i = 0; i < 1000; i++)
-    {
-      StandardLayouts.Russian.Read(strokes, result);
-    }
-
-    Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+    Allocations.AssertNone(() => StandardLayouts.Russian.Read(strokes, result));
   }
 
   [Theory]

@@ -21,7 +21,7 @@ public sealed class LanguageDetector
   internal const int MaxShortWordLetters = 2;
 
   // Longer input is not a word. The limit keeps the readings on the stack.
-  private const int MaxKeys = 64;
+  internal const int MaxKeys = 64;
 
   private readonly LanguageModel _russian;
   private readonly LanguageModel _english;
@@ -46,6 +46,9 @@ public sealed class LanguageDetector
     _options = options ?? DetectionOptions.Default;
     _options.Validate();
   }
+
+  /// <summary>The tuning, for decisions that build on the margin.</summary>
+  internal DetectionOptions Options => _options;
 
   /// <summary>Decides which language is meant by the keys of one word.</summary>
   /// <param name="word">
@@ -95,6 +98,9 @@ public sealed class LanguageDetector
 
     return new LanguageDecision(language, margin, isJustified);
   }
+
+  /// <summary>Returns the data of a language.</summary>
+  internal LanguageModel ModelOf(Language language) => language == Language.Russian ? _russian : _english;
 
   private bool IsJustified(Reading result, Reading typed, double margin, Language language, WordSituation situation)
   {
@@ -237,7 +243,7 @@ public sealed class LanguageDetector
   }
 
   /// <summary>Returns the number of characters of the word at the beginning of the text, or zero.</summary>
-  private static int GetWordLength(ReadOnlySpan<char> text)
+  internal static int GetWordLength(ReadOnlySpan<char> text)
   {
     var end = 0;
     while (end < text.Length
