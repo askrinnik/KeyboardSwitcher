@@ -1,0 +1,11 @@
+<Solution>
+  <Project Path="KeyboardSwitcher.App.Tests/KeyboardSwitcher.App.Tests.csproj" />
+  <Project Path="KeyboardSwitcher.App/KeyboardSwitcher.App.csproj" />
+  <Project Path="KeyboardSwitcher.Core.Tests/KeyboardSwitcher.Core.Tests.csproj" />
+  <Project Path="KeyboardSwitcher.Core/KeyboardSwitcher.Core.csproj" />
+  <Project Path="KeyboardSwitcher.DictionaryBuilder/KeyboardSwitcher.DictionaryBuilder.csproj" />
+  <Project Path="KeyboardSwitcher.IntegrationTests/KeyboardSwitcher.IntegrationTests.csproj" />
+  <Project Path="KeyboardSwitcher.QualityTests/KeyboardSwitcher.QualityTests.csproj" />
+  <Project Path="KeyboardSwitcher.Windows.Tests/KeyboardSwitcher.Windows.Tests.csproj" />
+  <Project Path="KeyboardSwitcher.Windows/KeyboardSwitcher.Windows.csproj" />
+</Solution>

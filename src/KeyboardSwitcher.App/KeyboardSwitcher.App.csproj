@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(WindowsTargetFramework)</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>KeyboardSwitcher</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\KeyboardSwitcher.Core\KeyboardSwitcher.Core.csproj" />
+    <ProjectReference Include="..\KeyboardSwitcher.Windows\KeyboardSwitcher.Windows.csproj" />
+  </ItemGroup>
+</Project>

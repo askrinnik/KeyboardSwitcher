@@ -1,0 +1,8 @@
+N:System.Net.Http;The application must not use the network (PRD SEC-1)
+N:System.Net.Sockets;The application must not use the network (PRD SEC-1)
+N:System.Net.WebSockets;The application must not use the network (PRD SEC-1)
+N:System.Net.Mail;The application must not use the network (PRD SEC-1)
+T:System.Net.WebClient;The application must not use the network (PRD SEC-1)
+T:System.Net.WebRequest;The application must not use the network (PRD SEC-1)
+T:System.Net.HttpListener;The application must not use the network (PRD SEC-1)
+T:System.Net.Dns;The application must not use the network (PRD SEC-1)
