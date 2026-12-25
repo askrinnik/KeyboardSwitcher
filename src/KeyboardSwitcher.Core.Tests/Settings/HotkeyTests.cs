@@ -1,0 +1,108 @@
+using KeyboardSwitcher.Core.Settings;
+
+namespace KeyboardSwitcher.Core.Tests.Settings;
+
+public class HotkeyTests
+{
+  [Fact]
+  [Trait("Requirement", "FR-30")]
+  [Trait("Requirement", "FR-33")]
+  public void Default_Hotkeys_ArePauseAndCtrlPause()
+  {
+    Assert.Equal("Pause", HotkeySettings.Default.ConvertWord.ToText());
+    Assert.Equal("Ctrl+Pause", HotkeySettings.Default.ConvertSelection.ToText());
+  }
+
+  [Theory]
+  [InlineData("Pause", "Pause")]
+  [InlineData("F12", "F12")]
+  [InlineData("Shift+F1", "Shift+F1")]
+  [InlineData("ScrollLock", "ScrollLock")]
+  [InlineData("ctrl+PAUSE", "Ctrl+Pause")]
+  [InlineData("Win + Shift + Alt + Ctrl + K", "Ctrl+Alt+Shift+Win+K")]
+  [InlineData("Ctrl+Digit1", "Ctrl+Digit1")]
+  [InlineData("Alt+Backspace", "Alt+Backspace")]
+  [Trait("Requirement", "FR-36")]
+  public void TryParse_UsableCombination_GivesTheStableText(string text, string expected)
+  {
+    Assert.True(Hotkey.TryParse(text, out var hotkey, out var error));
+    Assert.Null(error);
+    Assert.Equal(expected, hotkey.ToText());
+  }
+
+  [Theory]
+  [InlineData(null, HotkeyError.NoKey)]
+  [InlineData(" ", HotkeyError.NoKey)]
+  [InlineData("Ctrl", HotkeyError.NoKey)]
+  [InlineData("Ctrl+Shift", HotkeyError.NoKey)]
+  [InlineData("None", HotkeyError.UnknownKey)]
+  [InlineData("Ctrl+", HotkeyError.UnknownKey)]
+  [InlineData("Ctrl+19", HotkeyError.UnknownKey)]
+  [InlineData("Ctrl+K+L", HotkeyError.UnknownKey)]
+  [InlineData("Ctrl+Ж", HotkeyError.UnknownKey)]
+  [InlineData("A", HotkeyError.NeedsModifier)]
+  [InlineData("Shift+A", HotkeyError.NeedsModifier)]
+  [InlineData("Digit7", HotkeyError.NeedsModifier)]
+  [InlineData("Numpad7", HotkeyError.NeedsModifier)]
+  [InlineData("Enter", HotkeyError.NeedsModifier)]
+  [InlineData("Space", HotkeyError.NeedsModifier)]
+  [InlineData("Tab", HotkeyError.NeedsModifier)]
+  [InlineData("Shift+Tab", HotkeyError.NeedsModifier)]
+  [InlineData("Backspace", HotkeyError.NeedsModifier)]
+  [InlineData("Delete", HotkeyError.NeedsModifier)]
+  [InlineData("Escape", HotkeyError.NeedsModifier)]
+  [InlineData("Left", HotkeyError.NeedsModifier)]
+  [InlineData("Ctrl+Alt+Delete", HotkeyError.Reserved)]
+  [InlineData("Win+L", HotkeyError.Reserved)]
+  [InlineData("Alt+Tab", HotkeyError.Reserved)]
+  [InlineData("Ctrl+C", HotkeyError.Reserved)]
+  [Trait("Requirement", "FR-36")]
+  public void TryParse_UnusableCombination_TellsTheReason(string? text, HotkeyError expected)
+  {
+    Assert.False(Hotkey.TryParse(text, out var hotkey, out var error));
+    Assert.Null(hotkey);
+    Assert.Equal(expected, error);
+  }
+
+  [Theory]
+  [InlineData((HotkeyKey)0x03, HotkeyModifiers.Ctrl)]
+  [InlineData(HotkeyKey.Pause, (HotkeyModifiers)16)]
+  [Trait("Requirement", "FR-36")]
+  public void TryCreate_UndefinedValue_IsAnUnknownKey(HotkeyKey key, HotkeyModifiers modifiers)
+  {
+    Assert.False(Hotkey.TryCreate(key, modifiers, out _, out var error));
+    Assert.Equal(HotkeyError.UnknownKey, error);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-36")]
+  public void TryParse_TextOfEveryKey_GivesTheSameKey()
+  {
+    foreach (var key in Enum.GetValues<HotkeyKey>().Where(key => key != HotkeyKey.None))
+    {
+      Assert.True(Hotkey.TryCreate(key, HotkeyModifiers.Ctrl | HotkeyModifiers.Win, out var hotkey, out _));
+      Assert.True(Hotkey.TryParse(hotkey.ToText(), out var parsed, out _));
+      Assert.Equal(hotkey, parsed);
+    }
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-36")]
+  public void TryCreate_SameCombinationTwice_IsAConflict()
+  {
+    Assert.True(Hotkey.TryParse("Ctrl+Pause", out var first, out _));
+    Assert.True(Hotkey.TryParse("ctrl+pause", out var second, out _));
+
+    Assert.False(HotkeySettings.TryCreate(first, second, out var settings, out var error));
+    Assert.Null(settings);
+    Assert.Equal(HotkeyError.UsedTwice, error);
+  }
+
+  [Fact]
+  [Trait("Requirement", "SEC-2")]
+  public void ToString_Hotkey_HidesTheKeys()
+  {
+    Assert.Equal(nameof(Hotkey), HotkeySettings.Default.ConvertWord.ToString());
+    Assert.DoesNotContain("Pause", AppSettings.Default.ToString(), StringComparison.Ordinal);
+  }
+}
