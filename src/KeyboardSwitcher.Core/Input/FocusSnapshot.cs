@@ -1,0 +1,23 @@
+using KeyboardSwitcher.Core.Layouts;
+
+namespace KeyboardSwitcher.Core.Input;
+
+/// <summary>
+/// Where the text goes. After every change of the focus a snapshot with <see cref="FieldState.Unknown"/> has to come at
+/// once, and the complete one of the same field when the slow questions are answered.
+/// </summary>
+/// <param name="Field">The field.</param>
+/// <param name="State">Whether the program may work there.</param>
+/// <param name="ProcessName">The name for the application profile, or null if it is unknown.</param>
+/// <param name="Layout">The layout that is on in the window.</param>
+/// <param name="IsSnippingWindow">Whether this is the window in which the user selects a screenshot (FR-67).</param>
+public sealed record FocusSnapshot(
+  FieldIdentity Field,
+  FieldState State,
+  string? ProcessName = null,
+  ActiveLayout Layout = default,
+  bool IsSnippingWindow = false)
+{
+  /// <summary>Nothing is known, as at the start.</summary>
+  public static FocusSnapshot Unknown { get; } = new(default, FieldState.Unknown);
+}

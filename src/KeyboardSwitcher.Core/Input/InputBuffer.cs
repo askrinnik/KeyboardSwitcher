@@ -217,7 +217,11 @@ public sealed class InputBuffer
   /// <param name="reason">
   /// The reason. Report another field with <see cref="ChangeFocus"/>, which knows when the content can stay.
   /// </param>
-  public BufferResetReason? Reset(BufferResetReason reason)
+  /// <param name="start">
+  /// What is known about the next key. Give <see cref="WordStart.InsideText"/> if keys were typed that the buffer did
+  /// not get.
+  /// </param>
+  public BufferResetReason? Reset(BufferResetReason reason, WordStart start = WordStart.Unknown)
   {
     if (IsWaitingForReturn && IsInput(reason))
     {
@@ -226,7 +230,7 @@ public sealed class InputBuffer
 
     _isSnippingExpected = false;
     var wasEmpty = IsEmpty;
-    Forget(WordStart.Unknown);
+    Forget(start);
     return wasEmpty ? null : reason;
   }
 

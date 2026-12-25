@@ -117,6 +117,18 @@ public class InputBufferTests
   }
 
   [Fact]
+  [Trait("Requirement", "SEC-4")]
+  public void Reset_KeysAreMissing_MarksTheNextWordAsAPart()
+  {
+    Assert.Null(_buffer.Reset(BufferResetReason.OtherKey, WordStart.InsideText));
+    Type("one");
+    Assert.Equal(WordStart.InsideText, _buffer.CurrentWord.Start);
+
+    _buffer.TypeBoundary(' ', English);
+    Assert.Equal(WordStart.AfterBoundary, _buffer.CurrentWord.Start);
+  }
+
+  [Fact]
   [Trait("Requirement", "FR-13")]
   public void TypeBoundary_NoCharacter_Throws() =>
     Assert.Throws<ArgumentException>(() => _buffer.TypeBoundary(KeyboardLayout.NoCharacter, default));
