@@ -1,3 +1,4 @@
+using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Layouts;
 
 namespace KeyboardSwitcher.QualityTests;
@@ -136,16 +137,67 @@ public class QualityMeasurementTests
     Assert.Equal(2, measurement.SkippedWords);
   }
 
+  [Theory]
+  [InlineData("one", Language.English, "---")]
+  [InlineData("a/b", Language.English, "-/- /-E")]
+  [InlineData("(see x_y)", Language.English, "(-- -_- _)E")]
+  [InlineData("привет-мир", Language.Russian, "--- --R")]
+  [Trait("Requirement", "FR-17")]
+  public void Run_MarksAroundAWord_AreGivenToTheDecision(string sentence, Language language, string expected)
+  {
+    var detector = new ScriptedDetector("привет");
+
+    var correct = new TypingState(IsLayoutWrong: false, Phrase: default);
+    foreach (var text in sentence.Split(' '))
+    {
+      var simulator = detector.CreateSimulator();
+      Assert.True(simulator.TryGetKeys(text, language, out var keys, out _));
+      simulator.Type(keys, language, correct, []);
+    }
+
+    Assert.Equal(expected, string.Join(' ', detector.Surroundings.Select(Describe)));
+
+    static string Describe(WordSurroundings surroundings) =>
+      $"{Show(surroundings.Before)}{Show(surroundings.After)}{surroundings.JoinedLayout?.ToString()[..1] ?? "-"}";
+
+    static char Show(char character) => character == KeyboardLayout.NoCharacter ? '-' : character;
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-13")]
+  public void Run_CorrectedWordBeforeAMark_JoinsTheNextWordInItsNewLayout()
+  {
+    var detector = new ScriptedDetector("ghbdtn");
+
+    var simulator = detector.CreateSimulator();
+    Assert.True(simulator.TryGetKeys("привет-мир", Language.Russian, out var keys, out _));
+    simulator.Type(keys, Language.Russian, new TypingState(IsLayoutWrong: true, Phrase: default), []);
+
+    Assert.Equal(new WordSurroundings(Before: '-', JoinedLayout: Language.Russian), detector.Surroundings[1]);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-12")]
+  [Trait("Requirement", "FR-22")]
+  public void Run_ChangedLetterCase_IsAFalseCorrection()
+  {
+    var measurement = Run("one two", Language.English, new ScriptedDetector { Capitalized = ["two"] });
+
+    Assert.Equal([false, true], measurement.Correct.Select(word => word.IsCorrected));
+    Assert.Equal([false, true], measurement.Correct.Select(word => word.IsLetterCaseCorrected));
+    Assert.Equal([true, false], measurement.Correct.Select(word => word.IsRight));
+    Assert.Equal(new Rate(1, 2), QualityMetric.FalseCorrections.Measure(measurement));
+  }
+
   [Fact]
   [Trait("Requirement", "CI-4")]
   public void Metrics_KnownOutcomes_GiveTheirShares()
   {
     var english = Run("no one two four, seven", Language.English, new ScriptedDetector("one", "ещщ", "ащгкб"));
-    var sample = new SampleMeasurement(english, english);
 
-    Assert.Equal(new Rate(1, 5), QualityMetric.FalseCorrections.Measure(sample));
-    Assert.Equal(new Rate(0, 2), QualityMetric.ShortWordsWithContext.Measure(sample));
-    Assert.Equal(new Rate(1, 2), QualityMetric.LongWords.Measure(sample));
+    Assert.Equal(new Rate(1, 5), QualityMetric.FalseCorrections.Measure(english));
+    Assert.Equal(new Rate(0, 2), QualityMetric.ShortWordsWithContext.Measure(english));
+    Assert.Equal(new Rate(1, 2), QualityMetric.LongWords.Measure(english));
   }
 
   [Fact]

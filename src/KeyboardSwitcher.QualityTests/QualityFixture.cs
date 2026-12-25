@@ -1,20 +1,43 @@
-using KeyboardSwitcher.Core.Detection;
 using KeyboardSwitcher.Core.Layouts;
 
 namespace KeyboardSwitcher.QualityTests;
 
-/// <summary>Measures once for all tests of a class.</summary>
-public sealed class QualityFixture
+/// <summary>Measures each text once for all tests of a class.</summary>
+public sealed class QualityFixture(ShippedCore core)
 {
-  private readonly Dictionary<(string Sample, Language Language), SampleMeasurement> _measurements =
-    (from sample in new[] { "tuning", "final" }
-     from language in Enum.GetValues<Language>()
-     select (sample, language)).ToDictionary(
-       key => key,
-       key => SampleMeasurement.Run(key.sample, key.language, DetectionOptions.Default));
+  private readonly Dictionary<(string Part, Language Language), SampleMeasurement> _sentences = [];
+  private readonly Dictionary<string, IReadOnlyDictionary<string, SampleMeasurement>> _technicalText = [];
 
-  internal SampleMeasurement this[string sample, Language language] => _measurements[(sample, language)];
+  /// <summary>The sentences of one language.</summary>
+  internal SampleMeasurement this[string part, Language language]
+  {
+    get
+    {
+      if (!_sentences.TryGetValue((part, language), out var measurement))
+      {
+        measurement = SampleMeasurement.Run(TestData.ReadSentences(part, language), language, core);
+        _sentences.Add((part, language), measurement);
+      }
 
-  internal string CreateReport(string sample) =>
-    QualityReport.Create(sample, this[sample, Language.Russian], this[sample, Language.English]);
+      return measurement;
+    }
+  }
+
+  /// <summary>The technical text by its kind.</summary>
+  internal IReadOnlyDictionary<string, SampleMeasurement> GetTechnicalText(string part)
+  {
+    if (!_technicalText.TryGetValue(part, out var measurements))
+    {
+      // The first word is mostly a Latin one. Russian words are typed in their own layout.
+      measurements = TestData.ReadTechnicalText(part).ToDictionary(
+        lines => lines.Key,
+        lines => SampleMeasurement.Run([.. lines], Language.English, core));
+      _technicalText.Add(part, measurements);
+    }
+
+    return measurements;
+  }
+
+  internal string CreateReport(string part) =>
+    QualityReport.Create(part, this[part, Language.Russian], this[part, Language.English]);
 }

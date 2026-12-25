@@ -1,13 +1,14 @@
 # Data files
 
-Data for the language detection of KeyboardSwitcher. The MIT licence of the repository covers the code and our own term
-lists. All other files here have their own licences.
+Data for the language detection of KeyboardSwitcher. The MIT licence of the repository covers the code, our own term
+lists and our own technical text. All other files here have their own licences.
 
 | File | Content | Licence |
 |---|---|---|
 | `words.ru.dat`, `words.en.dat` | Known words with a rounded logarithmic frequency | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `trigrams.ru.dat`, `trigrams.en.dat` | Probability of a letter after two other letters | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `technical-terms.ru.txt`, `technical-terms.en.txt` | Our own list of technical terms and abbreviations | MIT, see [LICENSE](../LICENSE) |
+| `technical-text.tsv` | Our own technical text for the quality tests, not part of the application. Each line has the part (`tuning` or `final`), the kind and the text, divided by tabs. Names and addresses are invented | MIT, see [LICENSE](../LICENSE) |
 | `sentences.ru.*.tsv`, `sentences.en.*.tsv` | Sentences for the quality tests, not part of the application | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
 | `licenses/hunspell-ru.txt`, `licenses/hunspell-en_US.txt` | Unchanged notices of the Hunspell dictionaries | - |
 
