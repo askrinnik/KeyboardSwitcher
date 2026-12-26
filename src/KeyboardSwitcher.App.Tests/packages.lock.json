@@ -64,6 +64,11 @@
         "resolved": "5.0.0",
         "contentHash": "dDoKi0PnDz31yAyETfRntsLArTlVAVzUzCIvvEDsDsucrl33Dl8pIJG06ePTJTI3tGpeyHS9Cq7Foc/s4EeKcg=="
       },
+      "Serilog": {
+        "type": "Transitive",
+        "resolved": "4.4.2",
+        "contentHash": "EHiwlKBDv4JwehMjA9PAFyWVLAuWaxQIwj22mDsBuNC4CQlSWNld7G4b/zI945Im/sgcW+IcBzljCGg8D9kkng=="
+      },
       "System.Security.AccessControl": {
         "type": "Transitive",
         "resolved": "6.0.1",
@@ -131,7 +136,8 @@
         "type": "Project",
         "dependencies": {
           "KeyboardSwitcher.Core": "[1.0.0, )",
-          "KeyboardSwitcher.Windows": "[1.0.0, )"
+          "KeyboardSwitcher.Windows": "[1.0.0, )",
+          "Serilog.Sinks.File": "[8.0.0, )"
         }
       },
       "keyboardswitcher.core": {
@@ -141,6 +147,15 @@
         "type": "Project",
         "dependencies": {
           "KeyboardSwitcher.Core": "[1.0.0, )"
+        }
+      },
+      "Serilog.Sinks.File": {
+        "type": "CentralTransitive",
+        "requested": "[8.0.0, )",
+        "resolved": "8.0.0",
+        "contentHash": "qqLAP6BHLoOLsrwC/zsAFu/D60EyCUNyeYKtXkfF1nP6wVcJIlWRrE8hSZhpjeRrHgpL53lB+BSd1iKgITJ6AA==",
+        "dependencies": {
+          "Serilog": "4.4.2"
         }
       }
     }

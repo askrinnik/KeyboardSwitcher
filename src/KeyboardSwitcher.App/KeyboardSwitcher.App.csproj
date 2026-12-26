@@ -7,6 +7,12 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="KeyboardSwitcher.App.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Serilog.Sinks.File" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\KeyboardSwitcher.Core\KeyboardSwitcher.Core.csproj" />
     <ProjectReference Include="..\KeyboardSwitcher.Windows\KeyboardSwitcher.Windows.csproj" />
   </ItemGroup>

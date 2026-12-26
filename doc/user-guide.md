@@ -73,6 +73,22 @@ When automatic correction is off, the hotkeys still work.
 
 If you undo the same correction twice, the application offers to add a rule.
 
+## Log
+
+The log is in the folder `logs` next to the program. Each day has its own file, for example
+`keyboardswitcher-2026-12-25.log`. When a file reaches the size limit, the day goes on in
+`keyboardswitcher-2026-12-25-2.log`, up to ten files. Files older than 14 days are deleted. You can turn the log off and
+change the level, the number of days and the size; this works at once.
+
+| Level | What is written |
+|---|---|
+| Error | Unexpected errors, failures that stop a function or lose keys, settings that were not saved |
+| Warning | The above, other problems, corrections without the expected result, damaged settings |
+| Info (default) | The above, start and stop, names of changed settings, every correction with its direction and duration |
+
+The log never has the text that you type, key codes, clipboard content, window titles or names of programs. Typing
+without a correction makes no entries.
+
 ## Limits
 
 - The application does not work in windows of programs that run as administrator.
