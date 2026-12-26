@@ -47,7 +47,11 @@ public sealed class LogFiles : ILoggerProvider
     _target = target;
     _settings = settings;
     _time = time;
-    _queue = Channel.CreateBounded<Item>(new BoundedChannelOptions(capacity) { SingleReader = true });
+
+    // Without the synchronous continuation, a thread of the pool would have to wake the log thread. On a busy computer none
+    // can be free before the limit of the end, and the last entries would be lost. It runs no code of the log thread.
+    _queue = Channel.CreateBounded<Item>(
+      new BoundedChannelOptions(capacity) { SingleReader = true, AllowSynchronousContinuations = true });
     _thread = new Thread(Run) { IsBackground = true, Name = "Log" };
     _thread.Start();
     Wake();

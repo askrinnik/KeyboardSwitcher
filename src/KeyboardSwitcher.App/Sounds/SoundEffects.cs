@@ -13,7 +13,7 @@ namespace KeyboardSwitcher.App.Sounds;
 /// </code>
 /// No method waits: files are read by tasks, and a thread of its own calls Windows, because a hanging audio service must not
 /// hold the icon. Only the newest sound waits for this thread. Until a file of the user is read, and if it cannot be used,
-/// the own sound of the program is played.
+/// the own sound of the program is played. The settings window plays a sound with <see cref="TryAsync"/>, also if it is off.
 /// </remarks>
 internal sealed class SoundEffects : IDisposable
 {
@@ -33,6 +33,8 @@ internal sealed class SoundEffects : IDisposable
   // The thread can hang in Windows for ever, so nobody waits for it and the signal is never disposed.
   private readonly AutoResetEvent _signal = new(initialState: false);
   private Request? _next;
+  private Task _ownSounds = Task.CompletedTask;
+  private int _trials;
   private volatile bool _isClosed;
 
   /// <summary>Creates the sounds. They are silent before <see cref="ChangeSettings"/>.</summary>
@@ -66,26 +68,28 @@ internal sealed class SoundEffects : IDisposable
 
       var isFirst = _settings is null;
       _settings = settings;
-      return Task.WhenAll(
-        Change(_autoCorrection, settings.AutoCorrection, "auto-correction.wav"),
-        Change(_hotkey, settings.Hotkey, "hotkey.wav"));
+      if (isFirst)
+      {
+        _ownSounds = Task.WhenAll(LoadOwnAsync(_autoCorrection, "auto-correction.wav"), LoadOwnAsync(_hotkey, "hotkey.wav"));
+      }
 
-      Task Change(Slot slot, SoundEventSettings change, string ownName)
+      return Task.WhenAll(_ownSounds, Change(_autoCorrection, settings.AutoCorrection), Change(_hotkey, settings.Hotkey));
+
+      Task LoadOwnAsync(Slot slot, string name) =>
+        Task.Run(() => LoadOwn(slot, Path.Combine(_programFolder, "data", "sounds", name)));
+
+      Task Change(Slot slot, SoundEventSettings change)
       {
         slot.IsOn = settings.IsOn && change.IsOn;
-        var own = isFirst
-          ? Task.Run(() => LoadOwn(slot, Path.Combine(_programFolder, "data", "sounds", ownName)))
-          : Task.CompletedTask;
-
         var file = slot.IsOn ? change.File : null;
         if (file == slot.File)
         {
-          return own;
+          return Task.CompletedTask;
         }
 
         slot.File = file;
         slot.UserSound = null;
-        return file is null ? own : Task.WhenAll(own, Task.Run(() => LoadOfUser(slot, file)));
+        return file is null ? Task.CompletedTask : Task.Run(() => LoadOfUser(slot, file));
       }
     }
   }
@@ -101,9 +105,43 @@ internal sealed class SoundEffects : IDisposable
     var slot = report.Kind == CorrectionKind.Automatic ? _autoCorrection : _hotkey;
     if (slot.IsOn)
     {
-      Interlocked.Exchange(ref _next, new(slot, _time.GetTimestamp()));
-      _signal.Set();
+      Enqueue(new(slot, null, null, _time.GetTimestamp()));
     }
+  }
+
+  /// <summary>
+  /// Reads a file of the user again. If the sound is in use, it plays what is in the file now, so the window and the
+  /// loudspeaker never tell different things. The log gets nothing, because the user sees the answer.
+  /// </summary>
+  /// <returns>Why the file cannot be used, or null.</returns>
+  public async Task<SoundProblem?> CheckAsync(SoundEvent sound, SoundFile file) =>
+    (await ReadAgainAsync(SlotOf(sound), file).ConfigureAwait(false)).Problem;
+
+  /// <summary>Plays the sound of an event for the user, also if it is off. The newest sound replaces the older ones.</summary>
+  /// <param name="sound">The event.</param>
+  /// <param name="file">The file of the user, or null for the sound of the program.</param>
+  /// <returns>The result as soon as the sound has started.</returns>
+  public async Task<SoundTrial> TryAsync(SoundEvent sound, SoundFile? file)
+  {
+    var trial = Interlocked.Increment(ref _trials);
+    var slot = SlotOf(sound);
+    var (content, problem) = file is null ? default : await ReadAgainAsync(slot, file).ConfigureAwait(false);
+    await _ownSounds.ConfigureAwait(false);
+    content ??= slot.OwnSound;
+    if (content is null)
+    {
+      return new(problem, IsOwnMissing: true);
+    }
+
+    if (trial != Volatile.Read(ref _trials))
+    {
+      // A disk that starts slowly: the user has already pressed another button.
+      return new(problem);
+    }
+
+    var isPlayed = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+    Enqueue(new(slot, content, isPlayed, _time.GetTimestamp()));
+    return new(problem, IsNotPlayed: !await isPlayed.Task.ConfigureAwait(false));
   }
 
   /// <summary>Stops the sound and the thread. It does not wait for them.</summary>
@@ -112,6 +150,29 @@ internal sealed class SoundEffects : IDisposable
     _isClosed = true;
     _signal.Set();
   }
+
+  private Slot SlotOf(SoundEvent sound) => sound == SoundEvent.AutoCorrection ? _autoCorrection : _hotkey;
+
+  private void Enqueue(Request request)
+  {
+    // The replaced one is no problem: the user hears the newer sound.
+    Interlocked.Exchange(ref _next, request)?.IsPlayed?.TrySetResult(true);
+    _signal.Set();
+  }
+
+  private Task<(WaveSound? Sound, SoundProblem? Problem)> ReadAgainAsync(Slot slot, SoundFile file) => Task.Run(() =>
+  {
+    var sound = SoundFileReader.TryRead(Path.Combine(_programFolder, file.Path), out var problem);
+    lock (_lock)
+    {
+      if (slot.File == file)
+      {
+        slot.UserSound = sound;
+      }
+    }
+
+    return (sound, sound is null ? problem : (SoundProblem?)null);
+  });
 
   private void LoadOwn(Slot slot, string path)
   {
@@ -158,15 +219,21 @@ internal sealed class SoundEffects : IDisposable
         return;
       }
 
-      if (Interlocked.Exchange(ref _next, null) is not { } request
-        || _time.GetElapsedTime(request.Time) > MaxDelay
-        || (request.Slot.UserSound ?? request.Slot.OwnSound) is not { } sound)
+      if (Interlocked.Exchange(ref _next, null) is not { } request)
       {
+        continue;
+      }
+
+      if (_time.GetElapsedTime(request.Time) > MaxDelay
+        || (request.Sound ?? request.Slot.UserSound ?? request.Slot.OwnSound) is not { } sound)
+      {
+        request.IsPlayed?.TrySetResult(false);
         continue;
       }
 
       var wasWorking = isWorking;
       isWorking = TryUse(() => _player.Play(sound));
+      request.IsPlayed?.TrySetResult(isWorking);
       if (wasWorking && !isWorking)
       {
         _onProblem(request.Slot.Event, SoundProblem.NotPlayed);
@@ -187,7 +254,11 @@ internal sealed class SoundEffects : IDisposable
     }
   }
 
-  private sealed record Request(Slot Slot, long Time);
+  /// <param name="Slot">The event.</param>
+  /// <param name="Sound">The sound that the user tries, or null for the one of the event.</param>
+  /// <param name="IsPlayed">Gets whether Windows accepted the sound, or null if nobody asks.</param>
+  /// <param name="Time">The time of the request.</param>
+  private sealed record Request(Slot Slot, WaveSound? Sound, TaskCompletionSource<bool>? IsPlayed, long Time);
 
   /// <summary>The sound of one event. The settings write it, and the thread of the sounds reads it.</summary>
   private sealed class Slot(SoundEvent soundEvent)

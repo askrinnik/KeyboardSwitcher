@@ -71,10 +71,19 @@ Two short, quiet sounds tell that the application changed text:
 There is no sound if the text did not change or if you only switch the layout. If corrections follow quickly, the new
 sound replaces the old one. The volume is the one of the application in the volume mixer of Windows.
 
-You can turn off all sounds in the menu, and each sound in the settings. There you can also choose your own WAV file for
-each sound: at most 5 seconds and 4 MB, uncompressed, one or two channels, on a disk of this computer. A path without a
-drive starts at the program folder. The application reads the file at the start and when you choose it or turn the sound
-on. If it cannot use the file, it plays its own sound and writes the reason to the log, without the path.
+You can turn off all sounds in the menu, and each sound in the section "Sounds" of the settings. For each sound, there are
+these buttons:
+
+| Button | What it does |
+|---|---|
+| Play | Plays the sound, also if it is off. A second click starts it again |
+| Choose a WAV file | Uses your own file: at most 5 seconds and 4 MB, uncompressed, one or two channels, on a disk of this computer |
+| Reset to the built-in sound | Forgets your file. The file itself stays |
+
+A file that cannot be used is not saved, and the section tells why. If a file disappears later, the section shows that, and
+the application plays the built-in sound until the file is back. It looks for the file at the start, when you change the
+sound and when you come to the settings window. The section shows only the name of the file; the full path is in its tooltip.
+The log gets the reason but never the path. In the settings file, a path without a drive starts at the program folder.
 
 ## Settings
 
@@ -224,29 +233,33 @@ the application. When the offer ends without your consent, the application forge
 
 The log is in the folder `logs` next to the program. Each day has its own file, for example
 `keyboardswitcher-2026-12-25.log`. When a file reaches the size limit, the day goes on in
-`keyboardswitcher-2026-12-25-2.log`, up to ten files. Files older than 14 days are deleted. You can turn the log off and
-change the level, the number of days and the size; this works at once.
+`keyboardswitcher-2026-12-25-2.log`, up to ten files. Files older than 14 days are deleted. In the section "Diagnostics" you
+can turn the log off and change what is written, the number of days (1 to 365) and the size (1 to 100 MB); this works at
+once. A button there opens the folder.
 
-| Level | What is written |
+| What to write | Entries |
 |---|---|
-| Error | Unexpected errors, failures that stop a function or lose keys, settings that were not saved |
-| Warning | The above, other problems, corrections without the expected result, damaged settings |
-| Info (default) | The above, start and stop, names of changed settings, every correction with its direction and duration |
+| Only errors | Unexpected errors, failures that stop a function or lose keys, settings that were not saved |
+| Errors and warnings | The above, other problems, corrections without the expected result, damaged settings |
+| Everything (default) | The above, start and stop, names of changed settings, every correction with its direction and duration |
 
 The log never has the text that you type, key codes, clipboard content, window titles or names of programs. Typing
 without a correction makes no entries.
 
 ## Telemetry
 
-Telemetry is for developers and is off by default. When you turn it on, the application sends durations, counters, traces
-of corrections and the log entries of the level Info to a receiver on this computer, for example the Aspire Dashboard. It
-uses OTLP over gRPC; the default address is `http://localhost:4317`. Only `localhost`, `127.0.0.1` and `[::1]` are
-accepted. `localhost` tries IPv4 first and then IPv6. With `https`, Windows must trust the certificate of the receiver,
-and the certificate must be valid for the host in the address. The application does not download missing issuer
-certificates, so the receiver must send them. Changes work at once.
+Telemetry is for developers and is off by default. When you turn it on in the section "Diagnostics", the application
+sends durations, counters, traces of corrections and all log entries to a receiver on this computer, for example the
+Aspire Dashboard. It uses OTLP over gRPC; the default address is `http://localhost:4317`. Only `localhost`, `127.0.0.1`
+and `[::1]` are accepted; the section refuses another address with a message and keeps the old one. A new address is
+saved when you press `Enter` or leave the field, `Esc` brings the old one back. `localhost` tries IPv4 first and then
+IPv6. With `https`, Windows must trust the certificate of the receiver, and the certificate must be valid for the host
+in the address. The application does not download missing issuer certificates, so the receiver must send them. Changes
+work at once.
 
-The data never has typed text, key codes, the length of a word, clipboard content or window titles. The names of programs
-are sent only if you allow it. If the receiver does not answer, the data is dropped.
+The data never has typed text, key codes, the length of a word, clipboard content or window titles. The names of
+programs are sent only if you turn on "Also send the names of programs", because they show which programs you use. If
+the receiver does not answer, the data is dropped.
 
 ## Limits
 

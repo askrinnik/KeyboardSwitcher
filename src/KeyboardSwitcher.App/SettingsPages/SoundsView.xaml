@@ -1,0 +1,22 @@
+<UserControl x:Class="KeyboardSwitcher.App.SettingsPages.SoundsView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="clr-namespace:KeyboardSwitcher.App.SettingsPages">
+  <UserControl.Resources>
+    <ResourceDictionary Source="SettingsStyles.xaml" />
+  </UserControl.Resources>
+  <StackPanel>
+    <Border Style="{StaticResource Card}">
+      <pages:SettingCheckBox Content="{Binding Texts.MenuSounds}"
+                             Hint="{Binding Texts.SoundsHint}"
+                             IsChecked="{Binding IsOn}" />
+    </Border>
+    <Border Style="{StaticResource Card}">
+      <pages:SoundFieldView DataContext="{Binding AutoCorrection, Mode=OneTime}" />
+    </Border>
+    <Border Style="{StaticResource Card}">
+      <pages:SoundFieldView DataContext="{Binding Hotkey, Mode=OneTime}" />
+    </Border>
+  </StackPanel>
+</UserControl>

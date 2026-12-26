@@ -462,6 +462,159 @@
   <data name="RulesCannotMatch" xml:space="preserve">
     <value>Такое правило никогда не сработает. В тексте есть символ, которого нет в вашей раскладке, или символ, который заканчивает слово, например дефис. Введите только одну часть слова.</value>
   </data>
+  <data name="SoundsName" xml:space="preserve">
+    <value>Звуки</value>
+  </data>
+  <data name="SoundsHint" xml:space="preserve">
+    <value>Это тот же переключатель, что и в меню значка. Прослушать звуки ниже можно и тогда, когда он выключен. Громкость настраивается в микшере громкости Windows.</value>
+  </data>
+  <data name="SoundsAutoCorrection" xml:space="preserve">
+    <value>Звук автоисправления</value>
+  </data>
+  <data name="SoundsAutoCorrectionHint" xml:space="preserve">
+    <value>Приложение само исправило раскладку или регистр.</value>
+  </data>
+  <data name="SoundsHotkey" xml:space="preserve">
+    <value>Звук горячих клавиш</value>
+  </data>
+  <data name="SoundsHotkeyHint" xml:space="preserve">
+    <value>Горячая клавиша изменила последнее слово или выделенный текст.</value>
+  </data>
+  <data name="SoundsOwn" xml:space="preserve">
+    <value>Встроенный звук</value>
+  </data>
+  <data name="SoundsFile" xml:space="preserve">
+    <value>Файл: {0}</value>
+  </data>
+  <data name="SoundsTry" xml:space="preserve">
+    <value>Прослушать</value>
+  </data>
+  <data name="SoundsChoose" xml:space="preserve">
+    <value>Выбрать файл WAV…</value>
+  </data>
+  <data name="SoundsReset" xml:space="preserve">
+    <value>Вернуть встроенный звук</value>
+  </data>
+  <data name="SoundsFileType" xml:space="preserve">
+    <value>Звуки WAV</value>
+  </data>
+  <data name="SoundsRefused" xml:space="preserve">
+    <value>Файл «{0}» не выбран. {1} Прежний выбор остаётся.</value>
+  </data>
+  <data name="SoundsFallback" xml:space="preserve">
+    <value>{0} Пока это не исправлено, приложение играет встроенный звук.</value>
+  </data>
+  <data name="SoundsNotFound" xml:space="preserve">
+    <value>Файла нет: он перемещён, переименован или удалён, или его диск не подключён.</value>
+  </data>
+  <data name="SoundsNotReadable" xml:space="preserve">
+    <value>Файл не читается. Проверьте, что вам разрешено его открывать.</value>
+  </data>
+  <data name="SoundsOnNetwork" xml:space="preserve">
+    <value>Файл находится на другом компьютере. Скопируйте его на диск этого компьютера.</value>
+  </data>
+  <data name="SoundsTooLarge" xml:space="preserve">
+    <value>Файл больше {0} МБ.</value>
+  </data>
+  <data name="SoundsTooLong" xml:space="preserve">
+    <value>Звук длиннее {0} с.</value>
+  </data>
+  <data name="SoundsDamaged" xml:space="preserve">
+    <value>Это не файл WAV, или он повреждён.</value>
+  </data>
+  <data name="SoundsUnknownFormat" xml:space="preserve">
+    <value>Такой формат не поддерживается. Сохраните звук как несжатый файл WAV с одним или двумя каналами.</value>
+  </data>
+  <data name="SoundsNotPlayed" xml:space="preserve">
+    <value>Windows не воспроизвела звук. Проверьте, что подключено звуковое устройство.</value>
+  </data>
+  <data name="SoundsOwnMissing" xml:space="preserve">
+    <value>Встроенного звука нет. Распакуйте приложение заново или выберите свой файл.</value>
+  </data>
+  <data name="DiagnosticsName" xml:space="preserve">
+    <value>Диагностика</value>
+  </data>
+  <data name="DiagnosticsLog" xml:space="preserve">
+    <value>Вести журнал</value>
+  </data>
+  <data name="DiagnosticsLogHint" xml:space="preserve">
+    <value>Журнал помогает найти причину сбоя. Он остаётся на этом компьютере. В нём никогда нет набранного текста, содержимого буфера обмена, заголовков окон и имён программ.</value>
+  </data>
+  <data name="DiagnosticsLevel" xml:space="preserve">
+    <value>Что записывать</value>
+  </data>
+  <data name="DiagnosticsErrors" xml:space="preserve">
+    <value>Только ошибки</value>
+  </data>
+  <data name="DiagnosticsErrorsHint" xml:space="preserve">
+    <value>Сбои, из-за которых функция приложения не работает. Журнал очень маленький.</value>
+  </data>
+  <data name="DiagnosticsWarnings" xml:space="preserve">
+    <value>Ошибки и предупреждения</value>
+  </data>
+  <data name="DiagnosticsWarningsHint" xml:space="preserve">
+    <value>Также исправления, которые прошли не так, как ожидалось, и другие проблемы.</value>
+  </data>
+  <data name="DiagnosticsEverything" xml:space="preserve">
+    <value>Всё</value>
+  </data>
+  <data name="DiagnosticsEverythingHint" xml:space="preserve">
+    <value>Также запуск и выход, изменения настроек и каждое исправление без его текста. Так проще всего найти причину сбоя, но журнал становится больше.</value>
+  </data>
+  <data name="DiagnosticsDays" xml:space="preserve">
+    <value>Сколько дней хранить журнал</value>
+  </data>
+  <data name="DiagnosticsDaysHint" xml:space="preserve">
+    <value>Более старые файлы удаляются.</value>
+  </data>
+  <data name="DiagnosticsSize" xml:space="preserve">
+    <value>Наибольший размер файла, МБ</value>
+  </data>
+  <data name="DiagnosticsSizeHint" xml:space="preserve">
+    <value>Когда файл заполнен, журнал продолжается в следующем. После {0} полных файлов запись прекращается до следующего дня.</value>
+  </data>
+  <data name="DiagnosticsOpenFolder" xml:space="preserve">
+    <value>Открыть папку с журналом</value>
+  </data>
+  <data name="DiagnosticsNoFolder" xml:space="preserve">
+    <value>Журнала ещё нет, потому что он выключен.</value>
+  </data>
+  <data name="DiagnosticsFolderFailed" xml:space="preserve">
+    <value>Не удалось открыть папку с журналом. Это папка logs рядом с приложением. Проверьте, что приложению разрешено писать в свою папку.</value>
+  </data>
+  <data name="DiagnosticsTelemetry" xml:space="preserve">
+    <value>Отправлять телеметрию программе на этом компьютере</value>
+  </data>
+  <data name="DiagnosticsTelemetryHint" xml:space="preserve">
+    <value>Для разработчиков. Программа, например Aspire Dashboard, получает длительности, счётчики, ход исправлений и записи журнала. За пределы компьютера ничего не передаётся, набранный текст не отправляется никогда.</value>
+  </data>
+  <data name="DiagnosticsAddress" xml:space="preserve">
+    <value>Адрес приёмника</value>
+  </data>
+  <data name="DiagnosticsAddressHint" xml:space="preserve">
+    <value>Только этот компьютер: localhost, 127.0.0.1 или [::1]. Чтобы сохранить адрес, нажмите Enter или перейдите к другому полю.</value>
+  </data>
+  <data name="DiagnosticsAddressScheme" xml:space="preserve">
+    <value>Адрес должен начинаться с http:// или https://.</value>
+  </data>
+  <data name="DiagnosticsAddressNotLocal" xml:space="preserve">
+    <value>Телеметрия отправляется только на этот компьютер. Укажите в адресе localhost, 127.0.0.1 или [::1].</value>
+  </data>
+  <data name="DiagnosticsAddressPort" xml:space="preserve">
+    <value>После имени компьютера может стоять только порт от 1 до 65535, например :4317.</value>
+  </data>
+  <data name="DiagnosticsAddressStays" xml:space="preserve">
+    <value>Изменение не сохранено, действует адрес {0}.</value>
+  </data>
+  <data name="DiagnosticsAddressRestore" xml:space="preserve">
+    <value>Вернуть {0}</value>
+  </data>
+  <data name="DiagnosticsProcessNames" xml:space="preserve">
+    <value>Отправлять и имена программ</value>
+  </data>
+  <data name="DiagnosticsProcessNamesHint" xml:space="preserve">
+    <value>Тогда приёмник видит, в какой программе было каждое исправление, например winword, а значит, и какими программами вы пользуетесь. Имена попадают только в телеметрию, но не в журнал.</value>
+  </data>
   <data name="OfferTitle" xml:space="preserve">
     <value>Больше не исправлять «{0}»?</value>
   </data>

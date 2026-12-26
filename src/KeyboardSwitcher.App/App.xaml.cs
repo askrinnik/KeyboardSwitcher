@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using KeyboardSwitcher.App.Logging;
 using KeyboardSwitcher.App.Offers;
 using KeyboardSwitcher.App.Running;
 using KeyboardSwitcher.App.Settings;
@@ -130,6 +131,9 @@ public partial class App : Application
           new ProgramsSection(
             changes, Path.GetFileName(Environment.ProcessPath), new RunningPrograms().Read, program.OnInterfaceError),
           new RulesSection(changes),
+          new SoundFieldsSection(changes, sounds, AppContext.BaseDirectory, SoundFileDialog.Choose, program.OnInterfaceError),
+          new DiagnosticsSection(
+            changes, Path.Combine(AppContext.BaseDirectory, LogFiles.FolderName), OpenPage, program.OnInterfaceError),
         ]),
       foreground.Remember);
 

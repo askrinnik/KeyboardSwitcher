@@ -1,0 +1,80 @@
+<UserControl x:Class="KeyboardSwitcher.App.SettingsPages.DiagnosticsView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="clr-namespace:KeyboardSwitcher.App.SettingsPages">
+  <UserControl.Resources>
+    <ResourceDictionary Source="SettingsStyles.xaml" />
+  </UserControl.Resources>
+  <StackPanel>
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <pages:SettingCheckBox Content="{Binding Texts.DiagnosticsLog}"
+                               Hint="{Binding Texts.DiagnosticsLogHint}"
+                               IsChecked="{Binding IsLogOn}" />
+        <TextBlock Margin="0,12,0,6" Text="{Binding Texts.DiagnosticsLevel}" TextWrapping="Wrap" />
+        <ComboBox MinWidth="200"
+                  MaxWidth="400"
+                  HorizontalAlignment="Left"
+                  AutomationProperties.HelpText="{Binding Level.Hint}"
+                  AutomationProperties.Name="{Binding Texts.DiagnosticsLevel}"
+                  DisplayMemberPath="Name"
+                  ItemsSource="{Binding Levels, Mode=OneTime}"
+                  SelectedItem="{Binding Level}" />
+        <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding Level.Hint}" />
+        <TextBlock Margin="0,12,0,6" Text="{Binding Texts.DiagnosticsDays}" TextWrapping="Wrap" />
+        <ComboBox MinWidth="100"
+                  HorizontalAlignment="Left"
+                  AutomationProperties.HelpText="{Binding Texts.DiagnosticsDaysHint}"
+                  AutomationProperties.Name="{Binding Texts.DiagnosticsDays}"
+                  DisplayMemberPath="Name"
+                  ItemsSource="{Binding DayChoices}"
+                  SelectedItem="{Binding Days}" />
+        <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding Texts.DiagnosticsDaysHint}" />
+        <TextBlock Margin="0,12,0,6" Text="{Binding Texts.DiagnosticsSize}" TextWrapping="Wrap" />
+        <ComboBox MinWidth="100"
+                  HorizontalAlignment="Left"
+                  AutomationProperties.HelpText="{Binding SizeHint}"
+                  AutomationProperties.Name="{Binding Texts.DiagnosticsSize}"
+                  DisplayMemberPath="Name"
+                  ItemsSource="{Binding SizeChoices}"
+                  SelectedItem="{Binding Size}" />
+        <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding SizeHint}" />
+        <Button Margin="0,12,0,0" Command="{Binding OpenLogFolder}" Content="{Binding Texts.DiagnosticsOpenFolder}" />
+        <pages:MessageText Margin="0,8,0,0"
+                           Text="{Binding FolderMessage}"
+                           Visibility="{Binding HasFolderMessage, Converter={StaticResource ToVisibility}}" />
+      </StackPanel>
+    </Border>
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <pages:SettingCheckBox Content="{Binding Texts.DiagnosticsTelemetry}"
+                               Hint="{Binding Texts.DiagnosticsTelemetryHint}"
+                               IsChecked="{Binding IsTelemetryOn}" />
+        <TextBlock Margin="0,12,0,6" Text="{Binding Texts.DiagnosticsAddress}" TextWrapping="Wrap" />
+        <TextBox x:Name="AddressBox"
+                 AutomationProperties.HelpText="{Binding Texts.DiagnosticsAddressHint}"
+                 AutomationProperties.Name="{Binding Texts.DiagnosticsAddress}"
+                 KeyDown="OnAddressKeyDown"
+                 LostFocus="OnAddressLostFocus"
+                 Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding Texts.DiagnosticsAddressHint}" />
+        <pages:MessageText Margin="0,8,0,0"
+                           Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                           Text="{Binding AddressError}"
+                           Visibility="{Binding HasAddressError, Converter={StaticResource ToVisibility}}" />
+        <Button x:Name="RestoreButton"
+                Margin="0,8,0,0"
+                Click="OnRestoreClick"
+                Command="{Binding RestoreAddress}"
+                Visibility="{Binding HasAddressError, Converter={StaticResource ToVisibility}}">
+          <TextBlock Text="{Binding RestoreAddressName}" TextWrapping="Wrap" />
+        </Button>
+        <pages:SettingCheckBox Margin="0,12,0,0"
+                               Content="{Binding Texts.DiagnosticsProcessNames}"
+                               Hint="{Binding Texts.DiagnosticsProcessNamesHint}"
+                               IsChecked="{Binding AreProcessNamesAllowed}" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

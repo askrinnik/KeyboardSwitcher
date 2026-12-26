@@ -37,8 +37,8 @@ internal sealed class LogDirectory : IDisposable
   public string ReadAll() => string.Concat(FileNames().Select(Read));
 
   /// <summary>
-  /// Ends something that writes a log and checks that the log is complete then. The end of the log has a limit, so on a
-  /// very slow computer the last entries can come later.
+  /// Ends something that wrote at least one entry and checks that the log is complete then. The end of the log has a limit,
+  /// so on a very slow computer the last entries, and even the file, can come later.
   /// </summary>
   public void End(IDisposable program) => End(program.Dispose);
 
@@ -49,10 +49,12 @@ internal sealed class LogDirectory : IDisposable
     end();
     if (Stopwatch.GetElapsedTime(start) < LogFiles.CloseTimeout)
     {
-      Assert.True(IsClosed(), "The end did not wait for the log.");
+      Assert.True(IsComplete(), "The end did not wait for the log.");
     }
 
-    Guard.WaitFor(IsClosed);
+    Guard.WaitFor(IsComplete);
+
+    bool IsComplete() => FileNames().Length > 0 && IsClosed();
   }
 
   /// <summary>Takes the right to create files here and in subfolders, or gives it back.</summary>

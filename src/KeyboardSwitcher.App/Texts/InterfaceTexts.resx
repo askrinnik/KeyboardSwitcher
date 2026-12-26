@@ -465,6 +465,159 @@
   <data name="RulesCannotMatch" xml:space="preserve">
     <value>This rule would never work. The text has a character that is not in your layout, or one that ends a word, such as a hyphen. Enter only one part of the word.</value>
   </data>
+  <data name="SoundsName" xml:space="preserve">
+    <value>Sounds</value>
+  </data>
+  <data name="SoundsHint" xml:space="preserve">
+    <value>This is the same switch as in the menu of the tray icon. You can also play the sounds below when it is off. You set the volume in the volume mixer of Windows.</value>
+  </data>
+  <data name="SoundsAutoCorrection" xml:space="preserve">
+    <value>Sound of the automatic correction</value>
+  </data>
+  <data name="SoundsAutoCorrectionHint" xml:space="preserve">
+    <value>The application corrected the layout or the letter case itself.</value>
+  </data>
+  <data name="SoundsHotkey" xml:space="preserve">
+    <value>Sound of the hotkeys</value>
+  </data>
+  <data name="SoundsHotkeyHint" xml:space="preserve">
+    <value>A hotkey changed the last word or the selected text.</value>
+  </data>
+  <data name="SoundsOwn" xml:space="preserve">
+    <value>Built-in sound</value>
+  </data>
+  <data name="SoundsFile" xml:space="preserve">
+    <value>File: {0}</value>
+  </data>
+  <data name="SoundsTry" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="SoundsChoose" xml:space="preserve">
+    <value>Choose a WAV file…</value>
+  </data>
+  <data name="SoundsReset" xml:space="preserve">
+    <value>Reset to the built-in sound</value>
+  </data>
+  <data name="SoundsFileType" xml:space="preserve">
+    <value>WAV sounds</value>
+  </data>
+  <data name="SoundsRefused" xml:space="preserve">
+    <value>“{0}” is not used. {1} Your choice stays as it was.</value>
+  </data>
+  <data name="SoundsFallback" xml:space="preserve">
+    <value>{0} Until this is solved, the application plays the built-in sound.</value>
+  </data>
+  <data name="SoundsNotFound" xml:space="preserve">
+    <value>The file is missing. It was moved, renamed or deleted, or its disk is not connected.</value>
+  </data>
+  <data name="SoundsNotReadable" xml:space="preserve">
+    <value>The file cannot be read. Check that you may open it.</value>
+  </data>
+  <data name="SoundsOnNetwork" xml:space="preserve">
+    <value>The file is on another computer. Copy it to a disk of this computer.</value>
+  </data>
+  <data name="SoundsTooLarge" xml:space="preserve">
+    <value>The file is larger than {0} MB.</value>
+  </data>
+  <data name="SoundsTooLong" xml:space="preserve">
+    <value>The sound is longer than {0} s.</value>
+  </data>
+  <data name="SoundsDamaged" xml:space="preserve">
+    <value>This is not a WAV file, or it is damaged.</value>
+  </data>
+  <data name="SoundsUnknownFormat" xml:space="preserve">
+    <value>The format is not supported. Save the sound as an uncompressed WAV file with one or two channels.</value>
+  </data>
+  <data name="SoundsNotPlayed" xml:space="preserve">
+    <value>Windows did not play the sound. Check that an audio device is connected.</value>
+  </data>
+  <data name="SoundsOwnMissing" xml:space="preserve">
+    <value>The built-in sound is missing. Unpack the application again, or choose your own file.</value>
+  </data>
+  <data name="DiagnosticsName" xml:space="preserve">
+    <value>Diagnostics</value>
+  </data>
+  <data name="DiagnosticsLog" xml:space="preserve">
+    <value>Write a log</value>
+  </data>
+  <data name="DiagnosticsLogHint" xml:space="preserve">
+    <value>The log helps to find the cause of a problem. It stays on this computer and never has the text that you type, clipboard content, window titles or names of programs.</value>
+  </data>
+  <data name="DiagnosticsLevel" xml:space="preserve">
+    <value>What to write</value>
+  </data>
+  <data name="DiagnosticsErrors" xml:space="preserve">
+    <value>Only errors</value>
+  </data>
+  <data name="DiagnosticsErrorsHint" xml:space="preserve">
+    <value>Failures that stop a function of the application. The log is very small.</value>
+  </data>
+  <data name="DiagnosticsWarnings" xml:space="preserve">
+    <value>Errors and warnings</value>
+  </data>
+  <data name="DiagnosticsWarningsHint" xml:space="preserve">
+    <value>Also corrections that did not work as expected, and other problems.</value>
+  </data>
+  <data name="DiagnosticsEverything" xml:space="preserve">
+    <value>Everything</value>
+  </data>
+  <data name="DiagnosticsEverythingHint" xml:space="preserve">
+    <value>Also start and stop, changed settings and each correction without its text. This helps most with a problem, but the log becomes larger.</value>
+  </data>
+  <data name="DiagnosticsDays" xml:space="preserve">
+    <value>Days to keep the log</value>
+  </data>
+  <data name="DiagnosticsDaysHint" xml:space="preserve">
+    <value>Older files are deleted.</value>
+  </data>
+  <data name="DiagnosticsSize" xml:space="preserve">
+    <value>Largest size of a file, MB</value>
+  </data>
+  <data name="DiagnosticsSizeHint" xml:space="preserve">
+    <value>When a file is full, the log goes on in the next one. After {0} full files it stops until the next day.</value>
+  </data>
+  <data name="DiagnosticsOpenFolder" xml:space="preserve">
+    <value>Open the folder with the log</value>
+  </data>
+  <data name="DiagnosticsNoFolder" xml:space="preserve">
+    <value>There is no log yet, because it is turned off.</value>
+  </data>
+  <data name="DiagnosticsFolderFailed" xml:space="preserve">
+    <value>The folder with the log cannot be opened. It is the folder logs next to the application. Check that the application may write to its own folder.</value>
+  </data>
+  <data name="DiagnosticsTelemetry" xml:space="preserve">
+    <value>Send telemetry to a program on this computer</value>
+  </data>
+  <data name="DiagnosticsTelemetryHint" xml:space="preserve">
+    <value>For developers. A program such as the Aspire Dashboard gets times, counters, the course of corrections and the entries of the log. Nothing leaves this computer, and typed text is never sent.</value>
+  </data>
+  <data name="DiagnosticsAddress" xml:space="preserve">
+    <value>Address of the receiver</value>
+  </data>
+  <data name="DiagnosticsAddressHint" xml:space="preserve">
+    <value>Only this computer: localhost, 127.0.0.1 or [::1]. Press Enter or leave the field to save the address.</value>
+  </data>
+  <data name="DiagnosticsAddressScheme" xml:space="preserve">
+    <value>The address must begin with http:// or https://.</value>
+  </data>
+  <data name="DiagnosticsAddressNotLocal" xml:space="preserve">
+    <value>Telemetry is sent only to this computer. Write the address with localhost, 127.0.0.1 or [::1].</value>
+  </data>
+  <data name="DiagnosticsAddressPort" xml:space="preserve">
+    <value>After the name of the computer only a port from 1 to 65535 is possible, for example :4317.</value>
+  </data>
+  <data name="DiagnosticsAddressStays" xml:space="preserve">
+    <value>The change is not saved, the address is still {0}.</value>
+  </data>
+  <data name="DiagnosticsAddressRestore" xml:space="preserve">
+    <value>Back to {0}</value>
+  </data>
+  <data name="DiagnosticsProcessNames" xml:space="preserve">
+    <value>Also send the names of programs</value>
+  </data>
+  <data name="DiagnosticsProcessNamesHint" xml:space="preserve">
+    <value>Then the receiver sees in which program each correction happened, for example winword, and so also which programs you use. The names are only in the telemetry, not in the log.</value>
+  </data>
   <data name="OfferTitle" xml:space="preserve">
     <value>Do not correct “{0}” any more?</value>
   </data>
