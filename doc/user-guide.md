@@ -94,8 +94,9 @@ without a correction makes no entries.
 Telemetry is for developers and is off by default. When you turn it on, the application sends durations, counters, traces
 of corrections and the log entries of the level Info to a receiver on this computer, for example the Aspire Dashboard. It
 uses OTLP over gRPC; the default address is `http://localhost:4317`. Only `localhost`, `127.0.0.1` and `[::1]` are
-accepted. `localhost` means `127.0.0.1`; use `[::1]` for a receiver that listens only on IPv6. With `https`, the
-certificate must be valid for the IP address. Changes work at once.
+accepted. `localhost` tries IPv4 first and then IPv6. With `https`, Windows must trust the certificate of the receiver,
+and the certificate must be valid for the host in the address. The application does not download missing issuer
+certificates, so the receiver must send them. Changes work at once.
 
 The data never has typed text, key codes, the length of a word, clipboard content or window titles. The names of programs
 are sent only if you allow it. If the receiver does not answer, the data is dropped.

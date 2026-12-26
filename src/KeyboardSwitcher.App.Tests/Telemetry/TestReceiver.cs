@@ -17,19 +17,29 @@ internal sealed class TestReceiver : IAsyncDisposable
 {
   private readonly WebApplication _server;
   private int _connections;
+  private int _openConnections;
 
-  private TestReceiver(HttpProtocols protocols, IPAddress address)
+  private TestReceiver(HttpProtocols protocols, IPAddress address, Action<ListenOptions>? configure)
   {
     var builder = WebApplication.CreateSlimBuilder();
     builder.Logging.ClearProviders();
     builder.WebHost.ConfigureKestrel(options => options.Listen(address, 0, listen =>
     {
       listen.Protocols = protocols;
-      listen.Use(next => connection =>
+      listen.Use(next => async connection =>
       {
         Interlocked.Increment(ref _connections);
-        return next(connection);
+        Interlocked.Increment(ref _openConnections);
+        try
+        {
+          await next(connection);
+        }
+        finally
+        {
+          Interlocked.Decrement(ref _openConnections);
+        }
       });
+      configure?.Invoke(listen);
     }));
     _server = builder.Build();
     _server.Run(HandleAsync);
@@ -37,7 +47,10 @@ internal sealed class TestReceiver : IAsyncDisposable
 
   public ConcurrentQueue<ReceivedRequest> Requests { get; } = [];
 
-  public int Connections => _connections;
+  /// <summary>All connections since the start.</summary>
+  public int Connections => Volatile.Read(ref _connections);
+
+  public int OpenConnections => Volatile.Read(ref _openConnections);
 
   public int Port => new Uri(_server.Urls.First()).Port;
 
@@ -51,10 +64,11 @@ internal sealed class TestReceiver : IAsyncDisposable
     await context.Response.Body.WriteAsync(new byte[5]);
   };
 
+  /// <summary>Starts a receiver. <paramref name="configure"/> can add steps before the requests, for example TLS.</summary>
   public static async Task<TestReceiver> StartAsync(
-    HttpProtocols protocols = HttpProtocols.Http2, IPAddress? address = null)
+    HttpProtocols protocols = HttpProtocols.Http2, IPAddress? address = null, Action<ListenOptions>? configure = null)
   {
-    var receiver = new TestReceiver(protocols, address ?? IPAddress.Loopback);
+    var receiver = new TestReceiver(protocols, address ?? IPAddress.Loopback, configure);
     await receiver._server.StartAsync(TestContext.Current.CancellationToken);
     return receiver;
   }

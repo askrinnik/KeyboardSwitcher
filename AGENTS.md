@@ -41,8 +41,8 @@ detection against the PRD targets.
 
 - **Privacy (SEC-2, SEC-3):** never log, trace, store or show in an exception message any typed text, key codes,
   clipboard content or window titles.
-- **No network (SEC-1):** the build bans network APIs. The only exception is the OpenTelemetry exporter package, off by
-  default and limited to loopback addresses.
+- **No network (SEC-1):** the build bans network APIs. The only exceptions are the OpenTelemetry exporter package and the
+  class `LoopbackConnections`, which gives it connections to this computer only. Telemetry is off by default.
 - **The keyboard hook is fast (NFR-1, NFR-2):** no disk access, locks held by slow code, or allocation-heavy work.
 - **When in doubt, do not change the user's text (AL-4).**
 - **Punto Switcher:** do not use its data, sounds or code. Do not copy code of GPL projects.

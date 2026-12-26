@@ -29,6 +29,11 @@ internal sealed class RecordingExporters : ITelemetryExporters
   public void AddTo(LoggerProviderBuilder logs, ExportDeadline deadline) =>
     logs.AddProcessor(new SimpleLogRecordExportProcessor(new Exporter<LogRecord>(this, Record)));
 
+  public void Dispose()
+  {
+    // The tests read the telemetry after the end.
+  }
+
   private static string Join(IEnumerable<KeyValuePair<string, object?>> tags) => string.Join(
     ", ", tags.Select(tag => $"{tag.Key.Replace("keyboardswitcher.", "", StringComparison.Ordinal)}={tag.Value}"));
 
