@@ -763,6 +763,36 @@ public class CorrectionEngineTests
   }
 
   [Fact]
+  [Trait("Requirement", "FR-65")]
+  public void ReceiveForeignText_AfterAWord_ForgetsItAndTrustsOnlyTheNextWord()
+  {
+    var desktop = new FakeDesktop();
+    desktop.Type("gh");
+
+    // The next keys can belong to the word of the other program.
+    desktop.Engine.ReceiveForeignText();
+    desktop.Type("ghbdtn ghbdtn ");
+
+    Assert.Equal([BufferResetReason.OtherKey], desktop.Resets);
+    Assert.Equal("ghghbdtn привет ", desktop.Screen);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-13")]
+  public void ReceiveForeignText_CorrectionIsWaiting_EndsItWithoutALostKey()
+  {
+    var desktop = new FakeDesktop { IsWorkerFast = false };
+    desktop.Type("ghbdtn ");
+    Assert.True(desktop.Engine.IsHolding);
+
+    desktop.Engine.ReceiveForeignText();
+    desktop.RunWorker();
+
+    Assert.Equal("ghbdtn ", desktop.Screen);
+    Assert.False(desktop.Engine.IsHolding);
+  }
+
+  [Fact]
   [Trait("Requirement", "TEL-4")]
   public void Events_CorrectionsAndDecisions_HaveNoTextAndNoLength()
   {

@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="KeyboardSwitcher.Windows.Tests" />
+    <InternalsVisibleTo Include="KeyboardSwitcher.IntegrationTests" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\KeyboardSwitcher.Core\KeyboardSwitcher.Core.csproj" />

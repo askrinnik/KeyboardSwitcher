@@ -1,0 +1,135 @@
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+
+namespace KeyboardSwitcher.IntegrationTests.Input;
+
+/// <summary>Sends real input to the foreground window. Only <see cref="InputDesktop"/> gives access to it.</summary>
+internal static partial class TestInput
+{
+  public const ushort Shift = 0x10;
+  public const ushort Ctrl = 0x11;
+  public const ushort CapsLock = 0x14;
+  public const ushort Pause = 0x13;
+
+  private const uint Keyboard = 1;
+  private const uint KeyUp = 0x2;
+  private const uint ByScanCode = 0x8;
+  private const uint Extended = 0x1;
+  private const uint LeftDown = 0x2;
+  private const uint LeftUp = 0x4;
+
+  /// <summary>Presses and releases the keys of Latin letters, digits and spaces.</summary>
+  public static void Type(string keys, uint marker = 0)
+  {
+    foreach (var key in keys)
+    {
+      Press(char.ToUpperInvariant(key), marker);
+    }
+  }
+
+  public static void Press(ushort virtualKey, uint marker = 0)
+  {
+    Send(virtualKey, isDown: true, marker);
+    Send(virtualKey, isDown: false, marker);
+  }
+
+  public static void Send(ushort virtualKey, bool isDown, uint marker = 0)
+  {
+    // MapVirtualKey has no plain scan code for Pause.
+    var scanCode = virtualKey == Pause ? (ushort)0x45 : (ushort)MapVirtualKey(virtualKey, 0);
+    Send(new KeyInput { VirtualKey = virtualKey, ScanCode = scanCode, Flags = isDown ? 0 : KeyUp, ExtraInfo = marker });
+  }
+
+  /// <summary>Sends what a keyboard sends for Ctrl+Pause. Windows itself chooses the virtual key.</summary>
+  public static void PressBreak()
+  {
+    Send(new KeyInput { ScanCode = 0x46, Flags = ByScanCode | Extended });
+    Send(new KeyInput { ScanCode = 0x46, Flags = ByScanCode | Extended | KeyUp });
+  }
+
+  /// <summary>Clicks into the middle of a window.</summary>
+  public static void Click(nint window)
+  {
+    Assert.True(GetWindowRect(window, out var area));
+    Assert.True(SetCursorPos((area.Left + area.Right) / 2, (area.Top + area.Bottom) / 2));
+    Send(new Input { Content = { Mouse = { Flags = LeftDown } } });
+    Send(new Input { Content = { Mouse = { Flags = LeftUp } } });
+  }
+
+  [LibraryImport("user32.dll", SetLastError = true)]
+  [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+  private static partial uint SendInput(uint count, in Input input, int size);
+
+  [LibraryImport("user32.dll", EntryPoint = "MapVirtualKeyW")]
+  [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+  private static partial uint MapVirtualKey(uint code, uint mapType);
+
+  [LibraryImport("user32.dll")]
+  [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+  [return: MarshalAs(UnmanagedType.Bool)]
+  private static partial bool SetCursorPos(int x, int y);
+
+  [LibraryImport("user32.dll")]
+  [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+  [return: MarshalAs(UnmanagedType.Bool)]
+  private static partial bool GetWindowRect(nint window, out Area area);
+
+  private static void Send(KeyInput key) => Send(new Input { Kind = Keyboard, Content = { Key = key } });
+
+  private static void Send(Input input)
+  {
+    InputDesktop.AssertAllowed();
+    if (SendInput(1, input, Unsafe.SizeOf<Input>()) != 1)
+    {
+      throw new Win32Exception(Marshal.GetLastPInvokeError());
+    }
+  }
+
+  [StructLayout(LayoutKind.Sequential)]
+  private struct Input
+  {
+    public uint Kind;
+    public InputContent Content;
+  }
+
+  [StructLayout(LayoutKind.Explicit)]
+  private struct InputContent
+  {
+    [FieldOffset(0)]
+    public MouseInput Mouse;
+
+    [FieldOffset(0)]
+    public KeyInput Key;
+  }
+
+  [StructLayout(LayoutKind.Sequential)]
+  private struct MouseInput
+  {
+    public int X;
+    public int Y;
+    public uint Data;
+    public uint Flags;
+    public uint Time;
+    public nuint ExtraInfo;
+  }
+
+  [StructLayout(LayoutKind.Sequential)]
+  private struct KeyInput
+  {
+    public ushort VirtualKey;
+    public ushort ScanCode;
+    public uint Flags;
+    public uint Time;
+    public nuint ExtraInfo;
+  }
+
+  [StructLayout(LayoutKind.Sequential)]
+  private struct Area
+  {
+    public int Left;
+    public int Top;
+    public int Right;
+    public int Bottom;
+  }
+}

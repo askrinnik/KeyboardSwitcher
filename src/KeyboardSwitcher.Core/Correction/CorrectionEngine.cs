@@ -115,7 +115,11 @@ public sealed class CorrectionEngine
     }
   }
 
-  private bool IsHolding => _request is not null || _isReleasing;
+  /// <summary>
+  /// Whether the next key event will be held, unless the time limit is over. Windows does not know about held keys, so
+  /// meanwhile its state of the keyboard is not the state of the user's fingers.
+  /// </summary>
+  public bool IsHolding => _request is not null || _isReleasing;
 
   // Without an answer about the field, keys are not even stored (SEC-4).
   private bool IsWatching =>
@@ -215,6 +219,20 @@ public sealed class CorrectionEngine
     if (!_buffer.IsWaitingForReturn)
     {
       Report(_buffer.Reset(BufferResetReason.Mouse));
+      Interrupt();
+    }
+  }
+
+  /// <summary>
+  /// Another program typed a character that belongs to no key. Such input cannot be held, because a key event has no
+  /// place for the character, so it has reached the program already.
+  /// </summary>
+  public void ReceiveForeignText()
+  {
+    if (!_buffer.IsWaitingForReturn)
+    {
+      // The next keys can continue the word of the other program (AL-4).
+      Report(_buffer.Reset(BufferResetReason.OtherKey, WordStart.InsideText));
       Interrupt();
     }
   }

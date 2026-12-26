@@ -6,5 +6,7 @@
   <ItemGroup>
     <ProjectReference Include="..\KeyboardSwitcher.Windows\KeyboardSwitcher.Windows.csproj" />
     <Compile Include="..\KeyboardSwitcher.Core.Tests\Layouts\StandardLayouts.cs" Link="StandardLayouts.cs" />
+    <Compile Include="..\KeyboardSwitcher.Core.Tests\Allocations.cs" Link="Allocations.cs" />
+    <Compile Include="..\KeyboardSwitcher.Core.Tests\Correction\FakeTime.cs" Link="FakeTime.cs" />
   </ItemGroup>
 </Project>

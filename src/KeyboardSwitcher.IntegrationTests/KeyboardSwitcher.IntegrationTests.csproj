@@ -1,11 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>$(WindowsTargetFramework)</TargetFramework>
-    <!-- No tests yet: accept exit code 8 (zero tests). Remove this property together with the first test. -->
-    <TestingPlatformCommandLineArguments>--ignore-exit-code 8</TestingPlatformCommandLineArguments>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!--
+      The tests type into the foreground window, so they run only on a CI runner, or on a computer whose owner sets
+      KEYBOARDSWITCHER_INPUT_TESTS to true. Everywhere else the filter leaves no test, which is exit code 8. On a runner
+      that code is an error. The tests are also explicit, so that an editor does not run them without the filter.
+    -->
+    <AreInputTestsOn Condition="'$(GITHUB_ACTIONS)' == 'true' Or '$(KEYBOARDSWITCHER_INPUT_TESTS)' == 'true'">true</AreInputTestsOn>
+    <TestingPlatformCommandLineArguments Condition="'$(AreInputTestsOn)' == 'true'">--explicit on</TestingPlatformCommandLineArguments>
+    <TestingPlatformCommandLineArguments Condition="'$(AreInputTestsOn)' != 'true'">--filter-not-trait Category=Input --ignore-exit-code 8</TestingPlatformCommandLineArguments>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\KeyboardSwitcher.Core\KeyboardSwitcher.Core.csproj" />
+    <ProjectReference Include="..\KeyboardSwitcher.TestWindow\KeyboardSwitcher.TestWindow.csproj" />
     <ProjectReference Include="..\KeyboardSwitcher.Windows\KeyboardSwitcher.Windows.csproj" />
+    <Compile Include="..\KeyboardSwitcher.Core.Tests\Layouts\StandardLayouts.cs" Link="StandardLayouts.cs" />
+    <Compile Include="..\KeyboardSwitcher.Windows.Tests\Input\Recorder.cs" Link="Recorder.cs" />
   </ItemGroup>
 </Project>
