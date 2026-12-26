@@ -66,4 +66,58 @@
   <data name="TrayForeignLayout" xml:space="preserve">
     <value>other layout</value>
   </data>
+  <data name="SettingsTitle" xml:space="preserve">
+    <value>KeyboardSwitcher settings</value>
+  </data>
+  <data name="SettingsSections" xml:space="preserve">
+    <value>Sections</value>
+  </data>
+  <data name="SettingsNoWriteAccess" xml:space="preserve">
+    <value>The change works now but is not saved: the application may not write to its folder. Exit the application, move its folder to a place where you can create files, for example to your documents, and start it there.</value>
+  </data>
+  <data name="SettingsWriteFailed" xml:space="preserve">
+    <value>The change works now but is not saved. Check that the disk has free space and that no other program has the file settings.json open. The next change saves all settings again.</value>
+  </data>
+  <data name="GeneralName" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="GeneralAutoCorrectionHint" xml:space="preserve">
+    <value>Corrects words that you typed in the wrong layout. The hotkeys also work when this is off.</value>
+  </data>
+  <data name="GeneralLetterCase" xml:space="preserve">
+    <value>Correct accidental Caps Lock</value>
+  </data>
+  <data name="GeneralLetterCaseHint" xml:space="preserve">
+    <value>“hELLO” becomes “Hello”, and Caps Lock turns off. This is a part of the automatic correction and works only in applications with the mode Normal.</value>
+  </data>
+  <data name="GeneralLanguage" xml:space="preserve">
+    <value>Language of the interface</value>
+  </data>
+  <data name="GeneralLanguageOfWindows" xml:space="preserve">
+    <value>Same as Windows</value>
+  </data>
+  <data name="GeneralAutostart" xml:space="preserve">
+    <value>Start with Windows</value>
+  </data>
+  <data name="GeneralAutostartHint" xml:space="preserve">
+    <value>The application starts when you sign in. Administrator rights are not needed.</value>
+  </data>
+  <data name="AutostartBlocked" xml:space="preserve">
+    <value>Windows does not start the application, because it is turned off in the Task Manager or in the settings of Windows. Turn it on there.</value>
+  </data>
+  <data name="AutostartOpenPage" xml:space="preserve">
+    <value>Open the startup apps of Windows</value>
+  </data>
+  <data name="AutostartRefused" xml:space="preserve">
+    <value>Windows did not accept the change. A security program or a rule of your organization can be the reason.</value>
+  </data>
+  <data name="AutostartTemporaryFolder" xml:space="preserve">
+    <value>The application runs from a temporary folder, which Windows can delete. Unpack it to a permanent folder first.</value>
+  </data>
+  <data name="AutostartOtherCopy" xml:space="preserve">
+    <value>Windows starts another copy of the application, in a different folder. Turn this on to start this copy instead.</value>
+  </data>
+  <data name="AutostartRemovableDisk" xml:space="preserve">
+    <value>The application is on a removable or network disk. It starts only if the disk is there when you sign in.</value>
+  </data>
 </root>

@@ -95,6 +95,46 @@ public sealed class TrayIconTests : IDisposable
     Assert.NotEqual(0, _taskbar.Picture!.Handle);
   }
 
+  /// <summary>Windows can refuse the icon while it is busy after the logon, and nobody hears about it.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-70")]
+  [Trait("Requirement", "FR-83")]
+  public void Show_First_AddsTheIconAgainForSomeMinutes()
+  {
+    var clock = new TimerClock();
+    using var icon = new TrayIcon(_taskbar, _posted.Enqueue, () => _size, clock);
+    Assert.False(clock.RunNext());
+
+    icon.Show(States.Create(FakeLayoutSystem.English));
+    RunPosted();
+    icon.Show(States.Create(FakeLayoutSystem.Russian));
+    RunPosted();
+    while (clock.RunNext())
+    {
+      RunPosted();
+    }
+
+    Assert.Equal(TrayIcon.RepeatPauses.Length, _taskbar.Repeats);
+    Assert.Equal(TrayIcon.RepeatPauses, clock.Pauses);
+    Assert.InRange(clock.Pauses.Sum(pause => pause.TotalMinutes), 3, 10);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-73")]
+  public void Hide_BeforeTheIconIsAddedAgain_KeepsItAway()
+  {
+    var clock = new TimerClock();
+    using var icon = new TrayIcon(_taskbar, _posted.Enqueue, () => _size, clock);
+    icon.Show(States.Create(FakeLayoutSystem.English));
+    RunPosted();
+
+    icon.Hide();
+    Assert.True(clock.RunNext());
+    RunPosted();
+
+    Assert.Equal((0, false), (_taskbar.Repeats, clock.RunNext()));
+  }
+
   /// <summary>Each round draws two new pictures. Windows allows a process 10,000 objects of each kind.</summary>
   [Fact]
   [Trait("Requirement", "FR-74")]

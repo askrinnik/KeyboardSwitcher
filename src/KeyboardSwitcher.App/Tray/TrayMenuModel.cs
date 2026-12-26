@@ -1,95 +1,47 @@
-using System.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.App.Texts;
-using KeyboardSwitcher.Core.Settings;
 
 namespace KeyboardSwitcher.App.Tray;
 
 /// <summary>What the menu of the tray icon shows and does (FR-75). It belongs to the thread of the windows.</summary>
-/// <param name="change"><see cref="Running.SwitcherProgram.ChangeSettings"/>. It writes a file, so it runs elsewhere.</param>
-/// <param name="onError">Gets an error of a change. The program goes on.</param>
-/// <param name="exit">Ends the program.</param>
-/// <param name="openSettings">Opens the settings window. Without it the menu has no such item.</param>
-internal sealed class TrayMenuModel(
-  Func<Func<AppSettings, AppSettings>, SettingsSaveError?> change,
-  Action<Exception> onError,
-  Action exit,
-  Action? openSettings = null) : INotifyPropertyChanged
+internal sealed class TrayMenuModel : ObservableObject
 {
-  private AppSettings _settings = AppSettings.Default;
-  private bool _isAutoCorrectionOn = AppSettings.Default.IsAutoCorrectionOn;
-  private bool _isSoundOn = AppSettings.Default.Sounds.IsOn;
-  private int _runningChanges;
+  private readonly SettingsChanges _changes;
+  private readonly Action _openSettings;
+  private readonly Action _exit;
 
-  public event PropertyChangedEventHandler? PropertyChanged;
+  /// <summary>Creates the content of the menu.</summary>
+  /// <param name="changes">The settings.</param>
+  /// <param name="openSettings">Opens the settings window.</param>
+  /// <param name="exit">Ends the program.</param>
+  public TrayMenuModel(SettingsChanges changes, Action openSettings, Action exit)
+  {
+    _changes = changes;
+    _openSettings = openSettings;
+    _exit = exit;
 
-  public InterfaceTexts Texts => InterfaceTexts.For(_settings.InterfaceLanguage);
+    // An empty name stands for all properties.
+    changes.Changed += (_, _) => OnPropertyChanged("");
+  }
+
+  public InterfaceTexts Texts => InterfaceTexts.For(_changes.Settings.InterfaceLanguage);
 
   /// <summary>The hotkeys work in both states (FR-76).</summary>
   public bool IsAutoCorrectionOn
   {
-    get => _isAutoCorrectionOn;
-    set
-    {
-      _isAutoCorrectionOn = value;
-      StartChange(settings => settings with { IsAutoCorrectionOn = value });
-    }
+    get => _changes.Settings.IsAutoCorrectionOn;
+    set => _changes.Apply(settings => settings with { IsAutoCorrectionOn = value });
   }
 
   /// <summary>The switch for all sounds (FR-91).</summary>
   public bool IsSoundOn
   {
-    get => _isSoundOn;
-    set
-    {
-      _isSoundOn = value;
-      StartChange(settings => settings with { Sounds = settings.Sounds with { IsOn = value } });
-    }
+    get => _changes.Settings.Sounds.IsOn;
+    set => _changes.Apply(settings => settings with { Sounds = settings.Sounds with { IsOn = value } });
   }
 
-  public bool HasSettingsWindow => openSettings is not null;
+  public void OpenSettings() => _openSettings();
 
-  /// <summary>The last change of the settings. It never fails.</summary>
-  internal Task LastChange { get; private set; } = Task.CompletedTask;
-
-  /// <summary>Follows the settings, also if something else changed them.</summary>
-  public void Show(AppSettings settings)
-  {
-    _settings = settings;
-
-    // Meanwhile the choice of the user is newer than all settings that arrive.
-    if (_runningChanges == 0)
-    {
-      _isAutoCorrectionOn = settings.IsAutoCorrectionOn;
-      _isSoundOn = settings.Sounds.IsOn;
-    }
-
-    // An empty name stands for all properties.
-    PropertyChanged?.Invoke(this, new(""));
-  }
-
-  public void OpenSettings() => openSettings?.Invoke();
-
-  public void Exit() => exit();
-
-  private void StartChange(Func<AppSettings, AppSettings> getNew) => LastChange = ChangeAsync(LastChange, getNew);
-
-  private async Task ChangeAsync(Task before, Func<AppSettings, AppSettings> getNew)
-  {
-    _runningChanges++;
-    AppSettings? changed = null;
-    try
-    {
-      // One after the other, so that the last click counts.
-      await before;
-      await Task.Run(() => change(settings => changed = getNew(settings)));
-    }
-    catch (Exception exception)
-    {
-      onError(exception);
-    }
-
-    _runningChanges--;
-    Show(changed ?? _settings);
-  }
+  public void Exit() => _exit();
 }

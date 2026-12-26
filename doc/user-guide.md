@@ -53,8 +53,9 @@ menu key. A left click does nothing.
 | Settings | Opens the settings |
 | Exit | Ends the application |
 
-`Esc` or a click elsewhere closes the menu. The menu and the tooltip are in Russian if Windows is in Russian, otherwise in
-English. The menu is light or dark like the applications of Windows.
+`Esc` or a click elsewhere closes the menu. The menu, the tooltip and the settings are in Russian if Windows is in Russian,
+otherwise in English; you can choose another language in the settings. They are light or dark like the applications of
+Windows.
 
 ## Sounds
 
@@ -77,13 +78,28 @@ on. If it cannot use the file, it plays its own sound and writes the reason to t
 
 | Section | What you can change |
 |---|---|
-| General | Interface language, autostart, Caps Lock correction |
+| General | Automatic correction, Caps Lock correction, interface language, autostart |
 | Layouts | Which installed layouts stand for Russian and English |
 | Hotkeys | Keys for the last word and for the selected text |
 | Applications | Mode of each application |
 | Rules | Words with special treatment |
 | Sounds | Each sound and its WAV file |
 | Diagnostics | Log level, log retention, telemetry |
+
+Each change works at once and is saved; there is no OK button. If the application cannot save, the window tells why and
+what helps. The change then works until you exit the application. The size of the window follows the text size that you
+chose in the accessibility settings of Windows.
+
+### Autostart
+
+"Start with Windows" is off by default and needs no administrator rights. It applies to your Windows account only.
+
+- If you move the program folder, start the application once from the new place. It corrects the path itself.
+- If you start a copy while the program is still in the old folder, Windows keeps starting the old one. To change that,
+  turn autostart on in the settings of the copy.
+- If you turned the application off in the Task Manager or in the settings of Windows, only you can allow it again there.
+  The section "General" tells you about it and has a button that opens the page.
+- Autostart cannot be turned on in a temporary folder, for example if you started the application inside an archive.
 
 ### Application modes
 

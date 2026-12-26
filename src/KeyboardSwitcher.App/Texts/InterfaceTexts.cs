@@ -51,6 +51,42 @@ internal sealed class InterfaceTexts
 
   public string TrayForeignLayout => Get();
 
+  public string SettingsTitle => Get();
+
+  public string SettingsSections => Get();
+
+  public string SettingsNoWriteAccess => Get();
+
+  public string SettingsWriteFailed => Get();
+
+  public string GeneralName => Get();
+
+  public string GeneralAutoCorrectionHint => Get();
+
+  public string GeneralLetterCase => Get();
+
+  public string GeneralLetterCaseHint => Get();
+
+  public string GeneralLanguage => Get();
+
+  public string GeneralLanguageOfWindows => Get();
+
+  public string GeneralAutostart => Get();
+
+  public string GeneralAutostartHint => Get();
+
+  public string AutostartBlocked => Get();
+
+  public string AutostartOpenPage => Get();
+
+  public string AutostartRefused => Get();
+
+  public string AutostartTemporaryFolder => Get();
+
+  public string AutostartOtherCopy => Get();
+
+  public string AutostartRemovableDisk => Get();
+
   /// <summary>Returns the texts in the language of the settings.</summary>
   public static InterfaceTexts For(InterfaceLanguage language) => Choose(language, CultureInfo.CurrentUICulture);
 

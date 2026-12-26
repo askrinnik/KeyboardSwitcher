@@ -2,9 +2,8 @@ using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Threading;
+using KeyboardSwitcher.App.Settings;
+using KeyboardSwitcher.App.Tests.Views;
 using KeyboardSwitcher.App.Tray;
 using KeyboardSwitcher.Core.Settings;
 
@@ -14,16 +13,14 @@ namespace KeyboardSwitcher.App.Tests.Tray;
 public sealed class TrayMenuTests
 {
   [Theory]
-  [InlineData(InterfaceLanguage.English, false, "Automatic correction", "Sound effects", "Exit")]
-  [InlineData(InterfaceLanguage.Russian, false, "Автоисправление", "Звуковые эффекты", "Выход")]
-  [InlineData(InterfaceLanguage.English, true, "Automatic correction", "Sound effects", "Settings", "Exit")]
-  [InlineData(InterfaceLanguage.Russian, true, "Автоисправление", "Звуковые эффекты", "Настройки", "Выход")]
+  [InlineData(InterfaceLanguage.English, "Automatic correction", "Sound effects", "Settings", "Exit")]
+  [InlineData(InterfaceLanguage.Russian, "Автоисправление", "Звуковые эффекты", "Настройки", "Выход")]
   [Trait("Requirement", "FR-75")]
   [Trait("Requirement", "FR-81")]
-  public void Items_LanguageAndWindow_AreNamedAlsoForAScreenReader(
-    InterfaceLanguage language, bool hasSettingsWindow, params string[] expected) => InterfaceThread.Run(() =>
+  public void Items_Language_AreNamedAlsoForAScreenReader(
+    InterfaceLanguage language, params string[] expected) => InterfaceThread.Run(() =>
   {
-    var menu = Create("Light", CreateModel(language, () => { }, hasSettingsWindow ? () => { } : null));
+    var menu = Create("Light", CreateModel(CreateChanges(language)));
 
     var names = GetVisibleItems(menu).Select(item => UIElementAutomationPeer.CreatePeerForElement(item).GetName());
 
@@ -34,50 +31,40 @@ public sealed class TrayMenuTests
   [Trait("Requirement", "FR-75")]
   public void Items_Used_ChangeTheModelAndFollowIt() => InterfaceThread.Run(() =>
   {
-    var exits = 0;
-    var model = CreateModel(InterfaceLanguage.English, () => exits++);
+    var (exits, windows) = (0, 0);
+    var changes = CreateChanges(InterfaceLanguage.English);
+    var model = new TrayMenuModel(changes, () => windows++, () => exits++);
     var items = GetVisibleItems(Create("Light", model));
-    var (correction, sounds, exit) = (items[0], items[1], items[2]);
+    var (correction, sounds, settings, exit) = (items[0], items[1], items[2], items[3]);
     Assert.Equal((true, true, false), (correction.IsChecked, sounds.IsChecked, exit.IsCheckable));
 
     Toggle(correction);
     Toggle(sounds);
+    settings.RaiseEvent(new(MenuItem.ClickEvent));
     exit.RaiseEvent(new(MenuItem.ClickEvent));
-    Assert.Equal((false, false, 1), (model.IsAutoCorrectionOn, model.IsSoundOn, exits));
+    Assert.Equal((false, false, 1, 1), (model.IsAutoCorrectionOn, model.IsSoundOn, windows, exits));
 
-    // The end of the changes needs this thread, so it runs its message loop.
-    var frame = new DispatcherFrame();
-    model.LastChange.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
-    Dispatcher.PushFrame(frame);
-    model.Show(AppSettings.Default);
+    ViewPicture.WaitFor(changes.LastChange);
+    changes.Show(AppSettings.Default);
     Assert.Equal((true, true), (correction.IsChecked, sounds.IsChecked));
   });
 
-  /// <summary>4.5 is the limit of WCAG 2 for text.</summary>
   [Theory]
-  [InlineData(InterfaceLanguage.English, "Light", 96)]
-  [InlineData(InterfaceLanguage.Russian, "Light", 192)]
-  [InlineData(InterfaceLanguage.English, "Dark", 192)]
-  [InlineData(InterfaceLanguage.Russian, "Dark", 96)]
+  [InlineData(InterfaceLanguage.English, "Light", 1)]
+  [InlineData(InterfaceLanguage.Russian, "Light", 2)]
+  [InlineData(InterfaceLanguage.English, "Dark", 2)]
+  [InlineData(InterfaceLanguage.Russian, "Dark", 1)]
   [Trait("Requirement", "FR-81")]
   [Trait("Requirement", "FR-82")]
-  public void Draw_LanguageThemeAndScaling_IsReadableAndComplete(InterfaceLanguage language, string theme, double dpi) =>
+  public void Draw_LanguageThemeAndScaling_IsReadableAndComplete(InterfaceLanguage language, string theme, double scale) =>
     InterfaceThread.Run(() =>
     {
-      var menu = Create(theme, CreateModel(language, () => { }));
+      var menu = Create(theme, CreateModel(CreateChanges(language)));
 
-      var colors = CountColors(Draw(menu, dpi));
+      var picture = ViewPicture.Draw(menu, scale);
 
-      // The background has most of the pixels.
-      var background = colors.MaxBy(color => color.Value).Key;
-      Assert.Equal(theme == "Light", GetLight(background) > 0.5);
-      Assert.InRange(colors.Keys.Max(color => GetContrast(color, background)), 4.5, 21);
-      foreach (var item in GetVisibleItems(menu))
-      {
-        var text = FindTexts(item).Single(block => block.Text == (string)item.Header);
-        Assert.InRange(text.DesiredSize.Width, 10, text.ActualWidth + 1);
-        Assert.InRange(text.TranslatePoint(new(text.ActualWidth, 0), menu).X, 10, menu.ActualWidth);
-      }
+      picture.AssertColors(isLight: theme == "Light");
+      picture.AssertNoCutTexts();
     });
 
   /// <summary>
@@ -96,7 +83,7 @@ public sealed class TrayMenuTests
 
     // The file of the theme itself has no colours. WPF adds the ones of Windows, and only then it also follows a change.
     Assert.Matches(@"/(Light|Dark|HC)\.xaml$", theme.MergedDictionaries[0].Source.ToString());
-    var menu = new TrayMenu(CreateModel(InterfaceLanguage.English, () => { }));
+    var menu = new TrayMenu(CreateModel(CreateChanges(InterfaceLanguage.English)));
     Assert.Same(application.FindResource("ContextMenuBackground"), menu.Background);
   });
 
@@ -109,32 +96,26 @@ public sealed class TrayMenuTests
     Assert.Equal([(0, -100), (-200, -100), (0, 0), (-200, 0)], places);
   }
 
-  private static TrayMenuModel CreateModel(InterfaceLanguage language, Action exit, Action? openSettings = null)
+  private static SettingsChanges CreateChanges(InterfaceLanguage language)
   {
     var settings = AppSettings.Default with { InterfaceLanguage = language };
-    var model = new TrayMenuModel(
+    var changes = new SettingsChanges(
       change =>
       {
         settings = change(settings);
         return null;
       },
-      error => throw error,
-      exit,
-      openSettings);
-    model.Show(settings);
-    return model;
+      error => throw error);
+    changes.Show(settings);
+    return changes;
   }
+
+  private static TrayMenuModel CreateModel(SettingsChanges changes) => new(changes, () => { }, () => { });
 
   private static TrayMenu Create(string theme, TrayMenuModel model)
   {
     var menu = new TrayMenu(model);
-    menu.Resources.MergedDictionaries.Add(new()
-    {
-      Source = new($"pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.{theme}.xaml"),
-    });
-    menu.Measure(new(1000, 1000));
-    menu.Arrange(new(menu.DesiredSize));
-    menu.UpdateLayout();
+    ViewPicture.Arrange(menu, theme);
     return menu;
   }
 
@@ -143,48 +124,4 @@ public sealed class TrayMenuTests
 
   private static void Toggle(MenuItem item) => Assert.IsAssignableFrom<IToggleProvider>(
     UIElementAutomationPeer.CreatePeerForElement(item).GetPattern(PatternInterface.Toggle)).Toggle();
-
-  private static RenderTargetBitmap Draw(TrayMenu menu, double dpi)
-  {
-    var scale = dpi / 96;
-    var picture = new RenderTargetBitmap(
-      (int)Math.Ceiling(menu.ActualWidth * scale),
-      (int)Math.Ceiling(menu.ActualHeight * scale),
-      dpi,
-      dpi,
-      PixelFormats.Pbgra32);
-    picture.Render(menu);
-    return picture;
-  }
-
-  private static Dictionary<Color, int> CountColors(RenderTargetBitmap picture)
-  {
-    var pixels = new byte[picture.PixelWidth * picture.PixelHeight * 4];
-    picture.CopyPixels(pixels, picture.PixelWidth * 4, 0);
-    return pixels.Chunk(4)
-      .Where(pixel => pixel[3] == 255)
-      .CountBy(pixel => Color.FromRgb(pixel[2], pixel[1], pixel[0]))
-      .ToDictionary();
-  }
-
-  private static IEnumerable<TextBlock> FindTexts(DependencyObject parent)
-  {
-    for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
-    {
-      var child = VisualTreeHelper.GetChild(parent, index);
-      foreach (var text in child is TextBlock block ? [block] : FindTexts(child))
-      {
-        yield return text;
-      }
-    }
-  }
-
-  private static double GetContrast(Color first, Color second)
-  {
-    var (one, two) = (GetLight(first) + 0.05, GetLight(second) + 0.05);
-    return Math.Max(one, two) / Math.Min(one, two);
-  }
-
-  /// <summary>The relative luminance of WCAG 2.</summary>
-  private static double GetLight(Color color) => (0.2126 * color.ScR) + (0.7152 * color.ScG) + (0.0722 * color.ScB);
 }

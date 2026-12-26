@@ -1,0 +1,32 @@
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+
+namespace KeyboardSwitcher.App.SettingsPages;
+
+/// <summary>
+/// The content of the settings window: the list of the sections, the selected one, and a message if the settings are not
+/// saved. It is apart from the window, so that tests can draw it without showing a window.
+/// </summary>
+internal sealed partial class SettingsView : UserControl
+{
+  public SettingsView(SettingsModel model)
+  {
+    DataContext = model;
+    InitializeComponent();
+  }
+
+  /// <summary>
+  /// Makes everything larger, see <see cref="Windows.Shell.TextScale"/>. The theme has fixed sizes for its texts, and
+  /// larger texts alone would not fit into its controls.
+  /// </summary>
+  public void SetTextScale(double scale) =>
+    Page.LayoutTransform = scale == 1 ? Transform.Identity : new ScaleTransform(scale, scale);
+
+  /// <summary>Gives the keyboard to the list, so that the arrow keys and Tab work at once.</summary>
+  public void FocusList()
+  {
+    SectionList.Focus();
+    SectionList.MoveFocus(new(FocusNavigationDirection.First));
+  }
+}

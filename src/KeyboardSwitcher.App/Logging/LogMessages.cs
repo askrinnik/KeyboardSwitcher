@@ -49,6 +49,12 @@ internal static partial class LogMessages
   [LoggerMessage(14, LogLevel.Error, "Settings not saved: {Error}")]
   public static partial void SettingsNotSaved(this ILogger logger, SettingsSaveError error);
 
+  [LoggerMessage(15, LogLevel.Information, "Autostart has the new folder of the program")]
+  public static partial void AutostartCorrected(this ILogger logger);
+
+  [LoggerMessage(16, LogLevel.Warning, "Autostart not changed to the new folder of the program")]
+  public static partial void AutostartNotCorrected(this ILogger logger);
+
   [LoggerMessage(EventId = 20, Message = "Correction {Kind}: {Outcome}, {Direction}, {Reason}, {Moment}, mode {Mode}, {Milliseconds} ms")]
   public static partial void AutomaticCorrection(
     this ILogger logger,

@@ -7,6 +7,7 @@ using KeyboardSwitcher.App.Telemetry;
 using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.Windows.Input;
 using KeyboardSwitcher.Windows.Layouts;
+using KeyboardSwitcher.Windows.Startup;
 using Microsoft.Extensions.Logging;
 
 namespace KeyboardSwitcher.App.Running;
@@ -218,6 +219,9 @@ public sealed class SwitcherProgram : IDisposable
 
   /// <summary>Logs that a sound cannot be used.</summary>
   public void OnSoundProblem(SoundEvent sound, SoundProblem problem) => _log?.OnSoundProblem(sound, problem);
+
+  /// <summary>Logs what happened with the path of the autostart.</summary>
+  public void OnAutostartChecked(AutostartCorrection correction) => _log?.OnAutostartChecked(correction);
 
   /// <summary>
   /// Ends everything in at most 5 seconds: the keyboard is free, the held keys are sent, the clipboard has its old

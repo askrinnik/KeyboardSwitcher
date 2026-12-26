@@ -34,6 +34,7 @@
     <Compile Include="..\KeyboardSwitcher.Windows.Tests\Layouts\TestNative.cs" Link="TestNative.cs" />
     <Compile Include="..\KeyboardSwitcher.Windows.Tests\Layouts\WindowsLayouts.cs" Link="WindowsLayouts.cs" />
     <Compile Include="..\KeyboardSwitcher.Windows.Tests\Replacement\ShippedCorrector.cs" Link="ShippedCorrector.cs" />
+    <Compile Include="..\KeyboardSwitcher.Windows.Tests\Startup\FakeRunKey.cs" Link="FakeRunKey.cs" />
     <None Include="..\..\data\*.dat" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

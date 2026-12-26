@@ -8,6 +8,7 @@ using KeyboardSwitcher.Windows.Focus;
 using KeyboardSwitcher.Windows.Input;
 using KeyboardSwitcher.Windows.Layouts;
 using KeyboardSwitcher.Windows.Replacement;
+using KeyboardSwitcher.Windows.Startup;
 using Microsoft.Extensions.Logging;
 
 namespace KeyboardSwitcher.App.Logging;
@@ -91,6 +92,20 @@ public sealed class ProgramLog(ILogger logger, TimeProvider time)
   }
 
   public void OnSettingsNotSaved(SettingsSaveError error) => logger.SettingsNotSaved(error);
+
+  /// <summary>Logs a new path of the autostart, without the path.</summary>
+  public void OnAutostartChecked(AutostartCorrection correction)
+  {
+    switch (correction)
+    {
+      case AutostartCorrection.Corrected:
+        logger.AutostartCorrected();
+        break;
+      case AutostartCorrection.Failed:
+        logger.AutostartNotCorrected();
+        break;
+    }
+  }
 
   /// <summary>Logs an error that no code handled, without its message.</summary>
   public void OnUnhandledError(ErrorOrigin origin, Exception exception)

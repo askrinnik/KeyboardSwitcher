@@ -11,6 +11,7 @@ using KeyboardSwitcher.Windows.Focus;
 using KeyboardSwitcher.Windows.Input;
 using KeyboardSwitcher.Windows.Layouts;
 using KeyboardSwitcher.Windows.Replacement;
+using KeyboardSwitcher.Windows.Startup;
 using Microsoft.Extensions.Logging;
 
 namespace KeyboardSwitcher.App.Tests.Logging;
@@ -134,6 +135,22 @@ public sealed class ProgramLogTests : IDisposable
     _log.OnSettingsNotSaved(SettingsSaveError.NoWriteAccess);
 
     Assert.Equal(["[INF] Settings changed: WordRules, Log", "[ERR] Settings not saved: NoWriteAccess"], ReadEntries());
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-83")]
+  public void OnAutostartChecked_FolderWasMoved_WritesItWithoutThePath()
+  {
+    _log.OnAutostartChecked(AutostartCorrection.NotNeeded);
+    _log.OnAutostartChecked(AutostartCorrection.Corrected);
+    _log.OnAutostartChecked(AutostartCorrection.Failed);
+
+    Assert.Equal(
+      [
+        "[INF] Autostart has the new folder of the program",
+        "[WRN] Autostart not changed to the new folder of the program",
+      ],
+      ReadEntries());
   }
 
   [Fact]

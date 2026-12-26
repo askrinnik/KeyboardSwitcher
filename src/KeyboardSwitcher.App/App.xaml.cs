@@ -1,23 +1,30 @@
+using System.Diagnostics;
 using System.Windows;
 using KeyboardSwitcher.App.Running;
+using KeyboardSwitcher.App.Settings;
+using KeyboardSwitcher.App.SettingsPages;
 using KeyboardSwitcher.App.Sounds;
 using KeyboardSwitcher.App.Tray;
 using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.Windows.Shell;
+using KeyboardSwitcher.Windows.Startup;
 using Forms = System.Windows.Forms;
 
 namespace KeyboardSwitcher.App;
 
 /// <summary>
-/// The process with its message loop. It starts and ends <see cref="SwitcherProgram"/> and connects it with the tray icon.
-/// Only the log tells about problems yet.
+/// The process with its message loop. It starts and ends <see cref="SwitcherProgram"/> and connects it with the tray icon
+/// and the settings window. Only the log tells about problems yet.
 /// </summary>
 /// <remarks>It ends with the menu or with the session of the user, both in the same way.</remarks>
 public partial class App : Application
 {
   /// <summary>The exit code of a second instance (FR-100).</summary>
   private const int NotStarted = 1;
+
+  /// <summary>The page of the Windows settings with the programs that start with the session.</summary>
+  private const string StartupPage = "ms-settings:startupapps";
 
   /// <summary>The limit for the removal of the icon after an error. The Explorer can hang, and the keyboard is waiting.</summary>
   private static readonly TimeSpan HideTime = TimeSpan.FromMilliseconds(250);
@@ -48,10 +55,11 @@ public partial class App : Application
     var sounds = userInterface.Sounds = new(
       new SoundPlayer(), AppContext.BaseDirectory, program.OnSoundProblem, TimeProvider.System);
 
-    // The settings window does not exist yet, so the menu does not offer it.
-    var model = userInterface.Menu = new(program.ChangeSettings, program.OnInterfaceError, ExitByMenu);
+    var changes = userInterface.Changes = new(program.ChangeSettings, program.OnInterfaceError);
+    var autostart = new Autostart();
     var foreground = new ForegroundWindow();
-    menu = new(model, foreground, NotificationArea.FindMenuPosition);
+    var settings = new SettingsWindowOpener(CreateSettingsWindow);
+    menu = new(new(changes, OpenSettings, ExitByMenu), foreground, NotificationArea.FindMenuPosition);
     Exit += (_, _) => End();
 
     // Not only at the exit: Windows can end the process as soon as this event is answered.
@@ -59,7 +67,11 @@ public partial class App : Application
 
     // Not handled: the process ends, but the log knows the reason.
     DispatcherUnhandledException += (_, error) => program.OnInterfaceError(error.Exception);
-    if (!await Task.Run(program.Start) && _end is null)
+    if (await Task.Run(program.Start))
+    {
+      await Task.Run(() => program.OnAutostartChecked(autostart.CorrectPath()));
+    }
+    else if (_end is null)
     {
       Shutdown(NotStarted);
     }
@@ -74,12 +86,37 @@ public partial class App : Application
       }
     }
 
+    void OpenSettings()
+    {
+      if (_end is not null)
+      {
+        return;
+      }
+
+      try
+      {
+        InterfaceTheme.Load(this);
+        menu?.OpenInstead(settings.Open);
+      }
+      catch (Exception exception)
+      {
+        // The keyboard is more important than this window.
+        program.OnInterfaceError(exception);
+      }
+    }
+
+    // The place for the sections of the settings window (FR-80), in the order of the list.
+    SettingsWindow CreateSettingsWindow() => new(
+      new(changes, [new GeneralSection(changes, autostart, OpenStartupPage, program.OnInterfaceError)]),
+      foreground.Remember);
+
     // On another thread, so that the menu can close at once. The end takes some seconds if a part hangs.
     Task EndProgramAsync() => _end ??= Task.Run(program.Dispose);
 
     async void ExitByMenu()
     {
       icon.Hide();
+      settings.Close();
       await EndProgramAsync();
       Shutdown();
     }
@@ -92,6 +129,11 @@ public partial class App : Application
       sounds.Dispose();
       icon.Dispose();
     }
+  }
+
+  private static void OpenStartupPage()
+  {
+    using var process = Process.Start(new ProcessStartInfo(StartupPage) { UseShellExecute = true });
   }
 
   /// <summary>
@@ -111,7 +153,7 @@ public partial class App : Application
     // The state changes with every window, but the settings only seldom.
     private AppSettings? _shown;
 
-    public TrayMenuModel? Menu { get; set; }
+    public SettingsChanges? Changes { get; set; }
 
     public SoundEffects? Sounds { get; set; }
 
@@ -119,10 +161,10 @@ public partial class App : Application
     {
       icon.Show(state);
       Sounds?.ChangeSettings(state.Settings.Sounds);
-      if (Menu is { } menu && state.Settings != _shown)
+      if (Changes is { } changes && state.Settings != _shown)
       {
         _shown = state.Settings;
-        post(() => menu.Show(state.Settings));
+        post(() => changes.Show(state.Settings));
       }
     }
 

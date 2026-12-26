@@ -5,6 +5,9 @@ namespace KeyboardSwitcher.Windows.Shell;
 /// <summary>The part of the taskbar with the small icons of running programs.</summary>
 public static class NotificationArea
 {
+  /// <summary>The begin of the names of all classes of Windows Forms.</summary>
+  private const string FormsClass = "WindowsForms";
+
   /// <summary>
   /// The taskbars of the first and of the other monitors, and the small window with the hidden icons. The last name is
   /// the one of that window in older versions of Windows 11.
@@ -47,6 +50,26 @@ public static class NotificationArea
     return icons != 0 && User32.GetWindowRect(icons, out var area)
       ? ((area.Left + area.Right) / 2, (area.Top + area.Bottom) / 2)
       : (cursor.X, cursor.Y);
+  }
+
+  /// <summary>
+  /// Makes the icons of Windows Forms that belong to this thread add themselves again. NotifyIcon ignores that Windows can
+  /// refuse a new icon while the Explorer is busy after the logon, and it cannot be asked. But it adds its icon again when
+  /// it hears that there is a new taskbar. If the icon is there already, Windows refuses the second one, and nothing
+  /// changes.
+  /// </summary>
+  public static void AddIconsAgain()
+  {
+    var message = User32.RegisterWindowMessage("TaskbarCreated");
+    var thread = Kernel32.GetCurrentThreadId();
+    for (nint window = 0; (window = User32.FindWindowEx(0, window, null, 0)) != 0;)
+    {
+      if (User32.GetWindowThreadProcessId(window, out _) == thread
+        && GetClass(window).StartsWith(FormsClass, StringComparison.Ordinal))
+      {
+        User32.SendMessage(window, message, 0, 0);
+      }
+    }
   }
 
   /// <summary>Whether a window is a taskbar or a part of it.</summary>

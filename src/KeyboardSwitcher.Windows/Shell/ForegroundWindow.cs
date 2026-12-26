@@ -9,6 +9,9 @@ namespace KeyboardSwitcher.Windows.Shell;
 /// <remarks>It belongs to a thread with a message loop.</remarks>
 public sealed class ForegroundWindow : IDisposable
 {
+  // VK_LBUTTON, VK_RBUTTON and VK_MBUTTON.
+  private static readonly int[] MouseButtons = [1, 2, 4];
+
   // The shell gives it the foreground for a moment while it changes the window (assumed, not documented).
   private const string StagingClass = "ForegroundStaging";
 
@@ -31,6 +34,37 @@ public sealed class ForegroundWindow : IDisposable
   /// allows it after a click on the icon.
   /// </summary>
   public static bool Take(nint window) => User32.SetForegroundWindow(window);
+
+  /// <summary>Returns the window that gets the keys, or zero.</summary>
+  public static nint Find() => User32.GetForegroundWindow();
+
+  /// <summary>
+  /// Whether the user has pressed a mouse button since the last call, and the mouse is not over a window of this process.
+  /// It is for a menu that is not in front and so hears nothing about it.
+  /// </summary>
+  public static bool WasClickedElsewhere()
+  {
+    // All are asked, because each question clears the mark of its button.
+    var isPressed = false;
+    foreach (var button in MouseButtons)
+    {
+      isPressed |= User32.GetAsyncKeyState(button) != 0;
+    }
+
+    return isPressed && User32.GetCursorPos(out var cursor) && !IsOwn(User32.WindowFromPoint(cursor));
+  }
+
+  /// <summary>
+  /// Remembers a window of this process in which the user works now. The windows of the other processes are remembered
+  /// without it.
+  /// </summary>
+  public void Remember(nint window)
+  {
+    if (window != 0 && IsOfUser(NotificationArea.GetClass(window)))
+    {
+      _last = window;
+    }
+  }
 
   /// <summary>
   /// Hides a window of this process. If it, or another one of this process, is still in front, the last window of the
@@ -64,12 +98,4 @@ public sealed class ForegroundWindow : IDisposable
   /// <summary>Whether the user can work in a window of this class. The taskbar is only the way to the menu.</summary>
   internal static bool IsOfUser(string className) =>
     className is not ("" or StagingClass) && !NotificationArea.IsTaskbar(className);
-
-  private void Remember(nint window)
-  {
-    if (window != 0 && IsOfUser(NotificationArea.GetClass(window)))
-    {
-      _last = window;
-    }
-  }
 }
