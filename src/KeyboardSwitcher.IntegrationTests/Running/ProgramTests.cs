@@ -148,8 +148,9 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
     }
   }
 
-  /// <summary>Items 11 and 12, with the rule for "VS" of a new installation.</summary>
+  /// <summary>Items 11, 12 and 18, with the rule for "VS" of a new installation.</summary>
   [Fact(Explicit = true)]
+  [Trait("Requirement", "FR-21")]
   [Trait("Requirement", "FR-22")]
   [Trait("Requirement", "FR-50")]
   [Trait("Requirement", "FR-52")]
@@ -159,7 +160,7 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
     const string Rules = """
       "wordRules": [
         { "text": "VS", "action": "alwaysThisVariant" },
-        { "text": "DBase", "action": "doNotCorrect" }
+        { "text": "HEllo", "action": "doNotCorrect" }
       ]
       """;
     using var folder = new ProgramFolder(CreateSettings(Rules));
@@ -173,10 +174,11 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
       ("VS ", English, "VS ", English),
       ("vs ", Russian, "мы ", Russian),
       ("Vs ", Russian, "Мы ", Russian),
-      ("DBase ", English, "DBase ", English),
+      ("HEllo ", English, "HEllo ", English),
 
-      // Without a rule the same shape is a mistake.
-      ("DBcase ", English, "Dbcase ", English),
+      // Without a rule the same shape is a mistake in a known word.
+      ("WOrld ", English, "World ", English),
+      ("IEnumerable ", English, "IEnumerable ", English),
     ];
     foreach (var (keys, before, expected, after) in cases)
     {

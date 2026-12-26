@@ -25,7 +25,7 @@ public class TechnicalTextTests(QualityFixture fixture, ITestOutputHelper output
     Assert.All(measurements.Keys, kind => Assert.Contains(kind, report, StringComparison.Ordinal));
   }
 
-  // Measured on 2026-12-26: 0.24% (2 words) and no word. The limits allow 8 and 4 words.
+  // Measured on 2026-12-26: no word in both modes. The limits allow 8 and 4 words.
   [Theory]
   [InlineData(ApplicationMode.Normal, 1.0)]
   [InlineData(ApplicationMode.Careful, 0.5)]

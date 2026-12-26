@@ -11,12 +11,15 @@ public enum LetterCaseCorrection
   /// </summary>
   CapsLock,
 
-  /// <summary>Shift was held for two letters instead of one (FR-21).</summary>
+  /// <summary>
+  /// Shift was held for two letters instead of one (FR-21). A name such as <c>IEnumerable</c> has the same shape, so the
+  /// word may be replaced only if the word list has it.
+  /// </summary>
   LongShift,
 
   /// <summary>
   /// Like <see cref="LongShift"/>, but only one lower-case letter follows. A slip and a unit such as <c>МГц</c> have the
-  /// same shape, so the word may be replaced only if the word list has it.
+  /// same shape, so the word may be replaced only if it is a usual one.
   /// </summary>
   PossibleLongShift,
 }

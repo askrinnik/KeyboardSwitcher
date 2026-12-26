@@ -27,6 +27,17 @@ Type as usual. If a word makes sense only in the other layout, the application r
 plays a sound. Very clear cases are corrected inside the word, the others after a space, a punctuation mark, Enter or
 Tab. In terminals, Enter never triggers a correction, so that a command does not change at the moment you run it.
 
+In the mode "Normal", the application also corrects the letter case at the end of a word:
+
+| You typed | Result | When |
+|---|---|---|
+| `пРИВЕТ` | `Привет`, and Caps Lock is turned off | Caps Lock was on for the whole word |
+| `ПРивет` | `Привет` | Shift was held too long, and the application knows the word. A word of three letters must also be a common one |
+
+A name that the application does not know stays as you typed it, for example `IEnumerable`. If it changes a word that you
+want to keep, press `Pause` and add a [word rule](#word-rules) "Do not correct". To turn off both
+corrections, use "Correct accidental Caps Lock" in the section "General" of the settings.
+
 ## Hotkeys
 
 | Key | Action |

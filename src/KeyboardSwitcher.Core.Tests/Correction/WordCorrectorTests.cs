@@ -32,7 +32,7 @@ public class WordCorrectorTests
         ["люблю"] = 13,
       },
       terms: ["сервер"],
-      unknown: ["скринник"]),
+      unknown: ["краминор"]),
     TestLanguageModel.Create(
       Language.English,
       new Dictionary<string, double>
@@ -42,9 +42,10 @@ public class WordCorrectorTests
         ["the"] = 17,
         ["camel"] = 9,
         ["case"] = 12,
+        ["dbase"] = 5,
       },
       terms: ["vs", "api", "oauth", "ios"],
-      unknown: ["gjl"])));
+      unknown: ["gjl", "ienumerable"])));
 
   private static readonly WordRuleSet NoRules = CreateRules();
 
@@ -298,10 +299,38 @@ public class WordCorrectorTests
   [InlineData("ПРивет", "Привет", CorrectionReason.LetterCase)]
   [InlineData("GHbdtn", "Привет", CorrectionReason.Algorithm)]
   [InlineData("ЭТо", "Это", CorrectionReason.LetterCase)]
+  [InlineData("HEllo", "Hello", CorrectionReason.LetterCase)]
+  [InlineData("\"HEllo\"", "\"Hello\"", CorrectionReason.LetterCase)]
+  [InlineData("HEllo,", "Hello,", CorrectionReason.LetterCase)]
   [Trait("Requirement", "FR-21")]
   public void Decide_LongShift_GivesOneCapital(string typed, string expected, CorrectionReason reason) =>
     Assert.False(
       AssertCorrected(expected, typed, reason, Situation(typed) with { IsCapsLockOn = true }).MustTurnCapsLockOff);
+
+  // Acceptance criterion 18 of the PRD.
+  [Theory]
+  [InlineData("IEnumerable")]
+  [InlineData("IEnumerable'")]
+  [InlineData("КРаминор")]
+  [Trait("Requirement", "FR-21")]
+  [Trait("Requirement", "AL-4")]
+  public void Decide_LongShiftInAnUnknownWord_KeepsTheLetterCase(string typed) => AssertSkipped(NotNeeded, typed);
+
+  // The layout has its own proof, so the doubt about the letter case does not hold it back.
+  [Theory]
+  [InlineData("RHfvbyjh", "КРаминор", Language.Russian)]
+  [InlineData("ШУтгьукфиду", "IEnumerable", Language.English)]
+  [Trait("Requirement", "FR-21")]
+  [Trait("Requirement", "AL-4")]
+  public void Decide_LongShiftInAnUnknownWordInTheWrongLayout_CorrectsOnlyTheLayout(
+    string typed, string expected, Language language) =>
+    Assert.Equal(language, AssertCorrected(expected, typed, CorrectionReason.Algorithm).Language);
+
+  // Capitals after a small letter are no name of a type, so Caps Lock needs no known word.
+  [Fact]
+  [Trait("Requirement", "FR-20")]
+  public void Decide_AccidentalCapsLockInAnUnknownWord_IsCorrected() =>
+    AssertCorrected("Краминор", "кРАМИНОР", CorrectionReason.LetterCase, isCapsLockOn: true);
 
   [Theory]
   [InlineData("МГц")]
