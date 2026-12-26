@@ -60,7 +60,7 @@ public sealed class SelectionTests(InputDesktop desktop) : LiveTest(desktop)
     var program = Prepare("ghbdtn");
     TestClipboard.Set(content);
 
-    PressHotkey();
+    TestInput.PressCtrlPause();
     Desktop.AssertText("привет", program.Describe);
     program.WaitUntilIdle();
 
@@ -79,7 +79,7 @@ public sealed class SelectionTests(InputDesktop desktop) : LiveTest(desktop)
     var program = Prepare("ghbdtn", isSelected: false);
     var sequence = TestClipboard.SequenceNumber;
 
-    PressHotkey();
+    TestInput.PressCtrlPause();
     WaitForCorrections(program, 1);
 
     Assert.Equal(InputOutcome.NothingSelected, Assert.Single(program.Corrections).Outcome);
@@ -96,7 +96,7 @@ public sealed class SelectionTests(InputDesktop desktop) : LiveTest(desktop)
     var program = Prepare("ghbdtn");
     Desktop.Tell("lock clipboard");
 
-    PressHotkey();
+    TestInput.PressCtrlPause();
     WaitForCorrections(program, 1);
     Desktop.Tell("unlock clipboard");
 
@@ -114,7 +114,7 @@ public sealed class SelectionTests(InputDesktop desktop) : LiveTest(desktop)
     var program = Prepare("ghbdtn");
     Desktop.Tell("paste late");
 
-    PressHotkey();
+    TestInput.PressCtrlPause();
     WaitForCorrections(program, 1);
 
     Assert.Equal(InputOutcome.TimedOut, Assert.Single(program.Corrections).Outcome);
@@ -131,7 +131,7 @@ public sealed class SelectionTests(InputDesktop desktop) : LiveTest(desktop)
     for (var round = 1; round <= 40; round++)
     {
       Desktop.Tell("select");
-      PressHotkey();
+      TestInput.PressCtrlPause();
       WaitForCorrections(program, round);
       Desktop.AssertText(round % 2 == 0 ? "hello" : "руддщ", program.Describe);
     }
@@ -142,13 +142,6 @@ public sealed class SelectionTests(InputDesktop desktop) : LiveTest(desktop)
     Assert.All(program.Corrections, report => Assert.Equal(InputOutcome.Completed, report.Outcome));
     Assert.True(TestClipboard.HasText(Old), program.Describe());
     Assert.Empty(program.Problems);
-  }
-
-  private static void PressHotkey()
-  {
-    TestInput.Send(TestInput.Ctrl, isDown: true);
-    TestInput.PressBreak();
-    TestInput.Send(TestInput.Ctrl, isDown: false);
   }
 
   private static void WaitForCorrections(LiveProgram program, int count)

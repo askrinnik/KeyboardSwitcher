@@ -55,6 +55,12 @@ internal sealed class FocusTracker(
   // Between two windows there is a moment without any. Print Screen must not lose the text because of it (FR-67).
   internal static readonly TimeSpan EmptyPatience = TimeSpan.FromMilliseconds(300);
 
+  /// <summary>
+  /// How long a program may take to give the focus back to its field after the snipping window. Windows first gives the
+  /// foreground to the top window, and the program then moves the focus inside of it.
+  /// </summary>
+  internal static readonly TimeSpan ReturnPatience = TimeSpan.FromMilliseconds(300);
+
   // After a change the question is repeated at every check: the program may have answered before it moved the focus.
   private static readonly TimeSpan AttentionTime = TimeSpan.FromSeconds(1);
 
@@ -79,6 +85,8 @@ internal sealed class FocusTracker(
 
   // The last field outside the snipping window. Its complete identity is needed at once after the return (FR-67).
   private FieldIdentity _returnField;
+  private nint _returnTopWindow;
+  private long? _returnUntil;
 
   // The facts of Windows are enough for this window, so there are no questions.
   private bool _isSettled;
@@ -300,10 +308,13 @@ internal sealed class FocusTracker(
 
     var isConsole = facts.TopClass == ConsoleClass;
     var isSnipping = SnippingProcesses.Contains(facts.ProcessName, StringComparer.OrdinalIgnoreCase);
-    if (!isSnipping)
+    var knownState = FindKnownState(facts, isConsole);
+    var isReturning = knownState is null && !isSnipping && IsReturning(target);
+    if (!isSnipping && !isReturning)
     {
       // The last known field of this window, until the program answers.
       _returnField = _returnField.Window == target.Window ? _returnField : new(target.Window);
+      _returnTopWindow = target.TopWindow;
     }
 
     var seen = new FocusSnapshot(
@@ -313,7 +324,15 @@ internal sealed class FocusTracker(
       _current.Layout,
       isSnipping);
 
-    if (FindKnownState(facts, isConsole) is { } state)
+    if (isReturning)
+    {
+      // Still the old field, but unknown: the keys of this moment are not stored, and they reset the buffer.
+      DropQuestion();
+      _isSettled = true;
+      _askAt = _returnUntil;
+      Publish(seen);
+    }
+    else if (knownState is { } state)
     {
       DropQuestion();
       _isSettled = true;
@@ -341,6 +360,29 @@ internal sealed class FocusTracker(
       RefreshLayouts();
       ReadLayout();
     }
+  }
+
+  /// <summary>
+  /// Tells whether the top window of the old field has the focus after the snipping window, and the field can still get
+  /// it (FR-67). Another field inside of the window is at once another one.
+  /// </summary>
+  private bool IsReturning(FocusTarget target)
+  {
+    if (target.Window != target.TopWindow
+      || target.TopWindow != _returnTopWindow
+      || target.Window == _returnField.Window)
+    {
+      _returnUntil = null;
+      return false;
+    }
+
+    var now = time.GetTimestamp();
+    if (_current.IsSnippingWindow)
+    {
+      _returnUntil = After(now, ReturnPatience);
+    }
+
+    return now < _returnUntil;
   }
 
   private static FieldState? FindKnownState(WindowFacts facts, bool isConsole) =>

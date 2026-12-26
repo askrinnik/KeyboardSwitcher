@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using KeyboardSwitcher.Windows.Focus;
 using KeyboardSwitcher.Windows.Input;
 using KeyboardSwitcher.Windows.Layouts;
 using KeyboardSwitcher.Windows.Native;
@@ -20,9 +21,13 @@ public sealed class InputDesktop : IDisposable
 
   internal nint Window { get; private set; }
 
-  private static bool IsAllowed { get; } =
-    Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true"
-    || Environment.GetEnvironmentVariable("KEYBOARDSWITCHER_INPUT_TESTS") == "true";
+  // The same rule as in the project file.
+  private static bool IsAllowed { get; } = Environment.GetEnvironmentVariable("KEYBOARDSWITCHER_INPUT_TESTS") switch
+  {
+    "true" => true,
+    "false" => false,
+    _ => Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true",
+  };
 
   /// <summary>Protects the user of this computer, also if a test is started by hand or by an editor.</summary>
   internal static void AssertAllowed() => Assert.True(
@@ -32,8 +37,21 @@ public sealed class InputDesktop : IDisposable
   /// <summary>Whether the test window gets the keys, and not for example the Start menu.</summary>
   internal bool HasForeground => IsForeground();
 
+  /// <summary>Returns the program and the class of the window that gets the keys. The title can be private.</summary>
+  internal static string DescribeForeground()
+  {
+    var window = User32.GetForegroundWindow();
+    _ = User32.GetWindowThreadProcessId(window, out var processId);
+    Span<char> buffer = stackalloc char[256];
+    var length = User32.GetClassName(window, buffer, buffer.Length);
+    return window == 0 ? "no window" : $"{ProcessInformation.Read(processId).Name} {buffer[..length]}";
+  }
+
   /// <summary>The text of the large field.</summary>
   internal string Text => Ask("text");
+
+  /// <summary>The text of the password fields.</summary>
+  internal string Passwords => Ask("passwords");
 
   /// <summary>The handle of the layout that is on in the test window.</summary>
   internal nint Layout
@@ -110,13 +128,11 @@ public sealed class InputDesktop : IDisposable
   /// <summary>Waits for a text in the field and shows what is there instead. The text is made by the test.</summary>
   /// <param name="expected">The text.</param>
   /// <param name="getFacts">Returns what else the message of a failure has to tell.</param>
-  internal void AssertText(string expected, Func<string>? getFacts = null)
-  {
-    if (!WaitFor(() => Ask("text") == expected))
-    {
-      Assert.Fail($"Expected \"{expected}\", got \"{Ask("text")}\". Layout {Layout:X}. {Describe()} {getFacts?.Invoke()}");
-    }
-  }
+  internal void AssertText(string expected, Func<string>? getFacts = null) => AssertAnswer("text", expected, getFacts);
+
+  /// <summary>Like <see cref="AssertText"/>, but the text has "|" at the place of the cursor.</summary>
+  internal void AssertTextAndCursor(string expected, Func<string>? getFacts = null) =>
+    AssertAnswer("cursor", expected, getFacts);
 
   public void Dispose()
   {
@@ -144,24 +160,46 @@ public sealed class InputDesktop : IDisposable
     Window = nint.Parse(ReadLine(), CultureInfo.InvariantCulture);
   }
 
+  private void AssertAnswer(string command, string expected, Func<string>? getFacts)
+  {
+    if (!WaitFor(() => Ask(command) == expected))
+    {
+      Assert.Fail($"Expected \"{expected}\", got \"{Ask(command)}\". Layout {Layout:X}. {Describe()} {getFacts?.Invoke()}");
+    }
+  }
+
   private void Check(bool isTrue, string problem) => Assert.True(isTrue, isTrue ? null : $"{problem} {Describe()}");
 
   /// <summary>
   /// Tells the facts that separate the causes: another window, a key or a lock key that stayed on, a hook that swallows
-  /// keys, a desktop without input. There are no titles and no key codes, but the modifiers have names.
+  /// keys, a desktop without input. There are no titles and no key codes, but keys that type no text have names.
   /// </summary>
   private string Describe()
   {
     var down = FindKeysDown();
-    return $"Test window in the foreground: {IsForeground()}. "
+    return $"Test window in the foreground: {IsForeground()} ({DescribeForeground()}). "
       + $"Desktop gets input: {_system.IsDesktopActive()}. "
       + $"Keys down: {down.Length} (Shift {IsDown(0x10)}, Ctrl {IsDown(0x11)}, Alt {IsDown(0x12)}, "
-      + $"Win {IsDown(0x5B) || IsDown(0x5C)}). "
+      + $"Win {IsDown(0x5B) || IsDown(0x5C)}; others: {string.Join(", ", down.Select(GetName).Where(name => name != ""))}). "
       + $"Caps Lock: {_system.IsCapsLockOn()}. "
       + $"Hook of the last test still installed: {_system.HasHook}. "
       + $"The window received: {Ask("counts")}.";
 
     bool IsDown(byte key) => _system.IsKeyDown(key);
+
+    static string GetName(byte key) => key switch
+    {
+      0x08 => "Backspace",
+      0x0D => "Enter",
+      0x13 => "Pause",
+      0x1B => "Escape",
+      0x20 => "Space",
+      0x23 => "End",
+      0x2C => "Print Screen",
+      0xE7 => "Unicode character",
+      0x5B or 0x5C or (>= 0xA0 and <= 0xA5) => "",
+      _ => "another key",
+    };
   }
 
   /// <summary>Returns the keys that are down for Windows, but not the mouse buttons and the names without a side.</summary>

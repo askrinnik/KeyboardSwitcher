@@ -137,7 +137,7 @@ public sealed class SwitcherProgramTests : IDisposable
     Assert.Equal("ghbdtn привет ", _windows.Program.Screen);
 
     Assert.Null(_program.ChangeSettings(settings => settings with { Log = new LogSettings { IsOn = false } }));
-    Guard.WaitFor(() => _interface.States.Last().Settings is { IsAutoCorrectionOn: true, Log.IsOn: false });
+    Guard.WaitFor(() => _interface.States.LastOrDefault() is { Settings: { IsAutoCorrectionOn: true, Log.IsOn: false } });
     Assert.False(new SettingsStore(_directory.ProgramFolder).Load().Settings.Log.IsOn);
     _program.Dispose();
     Assert.DoesNotContain("Stopped", _directory.ReadAll(), StringComparison.Ordinal);
@@ -309,10 +309,10 @@ public sealed class SwitcherProgramTests : IDisposable
     Guard.WaitFor(() => _program.State!.ActiveLayout?.Handle == FakeLayoutSystem.English);
 
     _windows.Layouts.Active = FakeLayoutSystem.Russian;
-    Guard.WaitFor(() => _interface.States.Last().ActiveLayout?.Handle == FakeLayoutSystem.Russian);
+    Guard.WaitFor(() => _interface.States.LastOrDefault()?.ActiveLayout?.Handle == FakeLayoutSystem.Russian);
 
     _windows.Focus.Focus(2, new() { FocusedClass = "Edit", HasPasswordStyle = true });
-    Guard.WaitFor(() => _interface.States.Last().Obstacles.HasFlag(AutoCorrectionObstacles.PasswordField));
+    Guard.WaitFor(() => _interface.States.LastOrDefault()?.Obstacles.HasFlag(AutoCorrectionObstacles.PasswordField) == true);
   }
 
   [Fact]
@@ -327,7 +327,7 @@ public sealed class SwitcherProgramTests : IDisposable
     _windows.WaitUntilIdle();
     _program.ChangeSettings(settings => settings with { IsAutoCorrectionOn = false });
 
-    Guard.WaitFor(() => !_interface.States.Last().Settings.IsAutoCorrectionOn);
+    Guard.WaitFor(() => _interface.States.LastOrDefault() is { Settings.IsAutoCorrectionOn: false });
     _program.Dispose();
     var log = _directory.ReadAll();
     Assert.Contains(

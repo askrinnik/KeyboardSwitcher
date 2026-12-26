@@ -1,11 +1,13 @@
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 using KeyboardSwitcher.IntegrationTests.Input;
 
 namespace KeyboardSwitcher.IntegrationTests.Running;
 
 /// <summary>A copy of the built program with its own settings and its own log, and the processes started from it.</summary>
-internal sealed class ProgramFolder : IDisposable
+internal sealed partial class ProgramFolder : IDisposable
 {
+  private const string StopEventName = @"Local\KeyboardSwitcher.Stop";
   private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
   private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("KeyboardSwitcherTests-");
@@ -43,6 +45,45 @@ internal sealed class ProgramFolder : IDisposable
     return process;
   }
 
+  /// <summary>Starts the program and waits until its hook works.</summary>
+  public Process StartAndWaitForHook()
+  {
+    var process = Start();
+    Assert.True(
+      InputDesktop.WaitFor(() => process.HasExited || HookEntry().IsMatch(ReadLog())),
+      $"The hook is not installed. Log: {ReadLog()}");
+    Assert.False(process.HasExited, ReadLog());
+    return process;
+  }
+
+  /// <summary>Returns the milliseconds from the start of the process to the working hook.</summary>
+  public string ReadStartTime() => HookEntry().Match(ReadLog()).Groups[1].Value;
+
+  /// <summary>Asks the program to end and returns at once.</summary>
+  public static void RequestStop()
+  {
+    using var stop = EventWaitHandle.OpenExisting(StopEventName);
+    stop.Set();
+  }
+
+  /// <summary>Ends the program in its normal way and returns the complete log.</summary>
+  public string Stop(Process process)
+  {
+    RequestStop();
+    return WaitForEnd(process);
+  }
+
+  /// <summary>Waits for the end after <see cref="RequestStop"/> and returns the complete log.</summary>
+  public string WaitForEnd(Process process)
+  {
+    WaitForExit(process);
+    var log = ReadLog();
+    Assert.True(process.ExitCode == 0, $"Exit code {process.ExitCode}. Log: {log}");
+    Assert.EndsWith("[INF] Stopped", log.TrimEnd(), StringComparison.Ordinal);
+    Assert.DoesNotContain("[ERR]", log, StringComparison.Ordinal);
+    return log;
+  }
+
   public static void WaitForExit(Process process) =>
     Assert.True(process.WaitForExit(Patience), "The program does not end.");
 
@@ -69,6 +110,9 @@ internal sealed class ProgramFolder : IDisposable
 
     _folder.Delete(recursive: true);
   }
+
+  [GeneratedRegex(@"Keyboard hook installed (\d+) ms")]
+  private static partial Regex HookEntry();
 
   private static string Read(string path)
   {

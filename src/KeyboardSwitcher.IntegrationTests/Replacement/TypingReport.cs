@@ -55,6 +55,20 @@ internal sealed class TypingReport
     double At(double share) => sorted[(int)Math.Ceiling(share * sorted.Length) - 1];
   }
 
+  /// <summary>Shows times that are mostly far below a millisecond.</summary>
+  /// <returns>The 99th percentile in milliseconds.</returns>
+  public static double PrintLatency(string name, IEnumerable<double> milliseconds)
+  {
+    var sorted = milliseconds.Order().ToArray();
+    var percentile = At(0.99);
+    Print(name, string.Create(
+      CultureInfo.InvariantCulture,
+      $"median {At(0.5):F3} ms, p99 {percentile:F3} ms, maximum {sorted[^1]:F3} ms, {sorted.Length} events"));
+    return percentile;
+
+    double At(double share) => sorted[(int)Math.Ceiling(share * sorted.Length) - 1];
+  }
+
   private static int CountMissing(string text, string from)
   {
     var counts = from.CountBy(character => character).ToDictionary();

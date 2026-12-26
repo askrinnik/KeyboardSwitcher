@@ -62,7 +62,7 @@ internal sealed class LiveProgram
     var engine = new CorrectionEngine(Configure(layouts.Current), this, this, time);
     _input = new(engine, this, this, time, System);
     _focus = new(layouts, chosen, this, time);
-    _replacement = new(layouts, () => _focus.Current, this, time, new ObservedReplacementSystem(Tell));
+    _replacement = new(layouts, () => _focus.Current, this, time, new ObservedReplacementSystem(Tell, () => BeforeTargetCheck()));
     _selection = new(
       layouts, () => _focus.Current, this, time, new ObservedReplacementSystem(Tell), new ClipboardSystem());
 
@@ -87,6 +87,9 @@ internal sealed class LiveProgram
   public ObservedInputSystem System { get; } = new();
 
   public ConcurrentQueue<CorrectionReport> Corrections { get; } = [];
+
+  /// <summary>Runs on the replacement thread directly before it checks that the target still has the focus.</summary>
+  public Action BeforeTargetCheck { get; set; } = () => { };
 
   /// <summary>Every problem of every thread, without any text.</summary>
   public ConcurrentQueue<string> Problems { get; } = [];

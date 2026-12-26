@@ -4,19 +4,29 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!--
       The tests type into the foreground window, so they run only on a CI runner, or on a computer whose owner sets
-      KEYBOARDSWITCHER_INPUT_TESTS to true. Everywhere else the filter leaves no test, which is exit code 8. On a runner
+      KEYBOARDSWITCHER_INPUT_TESTS to true. The value false turns them off on a runner too, for a job that must not run
+      them. Everywhere else the filter leaves no test, which is exit code 8. On a runner
       that code is an error. The tests are also explicit, so that an editor does not run them without the filter.
     -->
-    <AreInputTestsOn Condition="'$(GITHUB_ACTIONS)' == 'true' Or '$(KEYBOARDSWITCHER_INPUT_TESTS)' == 'true'">true</AreInputTestsOn>
+    <AreInputTestsOn Condition="'$(KEYBOARDSWITCHER_INPUT_TESTS)' == 'true' Or ('$(GITHUB_ACTIONS)' == 'true' And '$(KEYBOARDSWITCHER_INPUT_TESTS)' != 'false')">true</AreInputTestsOn>
     <TestingPlatformCommandLineArguments Condition="'$(AreInputTestsOn)' == 'true'">--explicit on</TestingPlatformCommandLineArguments>
     <TestingPlatformCommandLineArguments Condition="'$(AreInputTestsOn)' != 'true'">--filter-not-trait Category=Input --ignore-exit-code 8</TestingPlatformCommandLineArguments>
   </PropertyGroup>
+  <!-- A receiver on this computer for the telemetry of the program. It is a part of the .NET SDK. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
   <ItemGroup>
     <!-- Only built before the tests: they start its program file and use none of its types. -->
     <ProjectReference Include="..\KeyboardSwitcher.App\KeyboardSwitcher.App.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\KeyboardSwitcher.Core\KeyboardSwitcher.Core.csproj" />
     <ProjectReference Include="..\KeyboardSwitcher.TestWindow\KeyboardSwitcher.TestWindow.csproj" />
     <ProjectReference Include="..\KeyboardSwitcher.Windows\KeyboardSwitcher.Windows.csproj" />
+    <Compile Include="..\KeyboardSwitcher.App.Tests\Telemetry\ProtobufMessage.cs" Link="Telemetry\ProtobufMessage.cs" />
+    <Compile Include="..\KeyboardSwitcher.App.Tests\Telemetry\Received*.cs" LinkBase="Telemetry" />
+    <Compile Include="..\KeyboardSwitcher.App.Tests\Telemetry\TestReceiver.cs" Link="Telemetry\TestReceiver.cs" />
+    <Compile Include="..\KeyboardSwitcher.App.Tests\Telemetry\ThreadNames.cs" Link="Telemetry\ThreadNames.cs" />
+    <Compile Include="..\KeyboardSwitcher.App.Tests\Telemetry\TypedTextSearch.cs" Link="Telemetry\TypedTextSearch.cs" />
     <Compile Include="..\KeyboardSwitcher.Core.Tests\Layouts\StandardLayouts.cs" Link="StandardLayouts.cs" />
     <Compile Include="..\KeyboardSwitcher.Windows.Tests\Input\Recorder.cs" Link="Recorder.cs" />
     <Compile Include="..\KeyboardSwitcher.Windows.Tests\Focus\FocusRecorder.cs" Link="FocusRecorder.cs" />

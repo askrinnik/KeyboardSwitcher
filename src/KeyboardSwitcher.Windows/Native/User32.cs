@@ -37,6 +37,13 @@ internal static partial class User32
   [LibraryImport("user32.dll")]
   internal static partial uint GetWindowThreadProcessId(nint window, out uint processId);
 
+  [LibraryImport("user32.dll")]
+  [return: MarshalAs(UnmanagedType.Bool)]
+  internal static partial bool GetCursorPos(out Point position);
+
+  [LibraryImport("user32.dll")]
+  internal static partial nint WindowFromPoint(Point position);
+
   /// <summary>Describes the windows of a thread. Zero means the thread that has the foreground.</summary>
   [LibraryImport("user32.dll")]
   [return: MarshalAs(UnmanagedType.Bool)]
@@ -54,6 +61,13 @@ internal static partial class User32
     internal nint MoveSizeWindow;
     internal nint CaretWindow;
     internal Rectangle Caret;
+  }
+
+  [StructLayout(LayoutKind.Sequential)]
+  internal struct Point
+  {
+    public int X;
+    public int Y;
   }
 
   [StructLayout(LayoutKind.Sequential)]

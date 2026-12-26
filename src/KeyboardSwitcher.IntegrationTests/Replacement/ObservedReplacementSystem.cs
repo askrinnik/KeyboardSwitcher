@@ -8,7 +8,9 @@ namespace KeyboardSwitcher.IntegrationTests.Replacement;
 /// The real Windows. It tells every step of the replacement and what the layout and the foreground did meanwhile, so that
 /// one failed run on CI is enough to find the cause.
 /// </summary>
-internal sealed class ObservedReplacementSystem(Action<string> tell) : IReplacementSystem
+/// <param name="tell">Gets every step.</param>
+/// <param name="beforeTargetCheck">Runs directly before the check that the target still has the focus.</param>
+internal sealed class ObservedReplacementSystem(Action<string> tell, Action? beforeTargetCheck = null) : IReplacementSystem
 {
   private readonly ReplacementSystem _real = new();
   private nint _layout;
@@ -31,7 +33,11 @@ internal sealed class ObservedReplacementSystem(Action<string> tell) : IReplacem
 
   public bool IsCapsLockOn() => _real.IsCapsLockOn();
 
-  public nint FindFocusedWindow() => _real.FindFocusedWindow();
+  public nint FindFocusedWindow()
+  {
+    beforeTargetCheck?.Invoke();
+    return _real.FindFocusedWindow();
+  }
 
   public bool IsInForeground(nint window)
   {

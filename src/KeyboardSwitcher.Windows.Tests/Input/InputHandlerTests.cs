@@ -1,6 +1,7 @@
 using System.Diagnostics.Metrics;
 using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Input;
+using KeyboardSwitcher.Core.Layouts;
 using KeyboardSwitcher.Core.Tests;
 using KeyboardSwitcher.Core.Tests.Correction;
 using KeyboardSwitcher.Windows.Input;
@@ -253,6 +254,29 @@ public sealed class InputHandlerTests : IDisposable
     _handler.HandleRawMouse(new() { ButtonFlags = button });
 
     Assert.Equal([BufferResetReason.Mouse], _recorder.Resets);
+  }
+
+  /// <summary>A drag in the window for a screenshot is one press, moves and a release.</summary>
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  [Trait("Requirement", "FR-67")]
+  [Trait("Requirement", "AL-4")]
+  public void HandleRawMouse_DragWhileTheSnippingWindowHasTheFocus_CountsOnlyOutsideOfIt(bool isInside)
+  {
+    const nint snipping = 77;
+    Press(A, AScan);
+    Press(0x2C, 0x37);
+    _handler.Run(engine => engine.ChangeFocus(
+      new(new(snipping), FieldState.Text, "SnippingTool", ActiveLayout.Working(Language.English), IsSnippingWindow: true),
+      _time.GetTimestamp()));
+    _system.PointedWindow = isInside ? snipping : 5;
+
+    _handler.HandleRawMouse(new() { ButtonFlags = 0x0001 });
+    _handler.HandleRawMouse(new() { X = 50, Y = 50 });
+    _handler.HandleRawMouse(new() { ButtonFlags = 0x0002 });
+
+    Assert.Equal(isInside ? [] : [BufferResetReason.Focus], _recorder.Resets);
   }
 
   [Theory]

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using KeyboardSwitcher.Windows.Input;
 using KeyboardSwitcher.Windows.Native;
 
@@ -13,9 +14,17 @@ internal sealed class ObservedInputSystem : IInputSystem
   // Windows calls it as long as the hook exists.
   private User32.HookProcedure? _procedure;
 
+  // Only the thread of the hook uses it.
+  private bool _wasPressHeld;
+
   public InputSystem Real { get; } = new();
 
   public ConcurrentQueue<User32.KeyboardHookInfo> AddedKeys { get; } = [];
+
+  /// <summary>
+  /// The time in the hook for each key event of the test, in milliseconds. The way to the next hook of Windows is in it.
+  /// </summary>
+  public ConcurrentQueue<(HookEventKind Kind, double Time)> Times { get; } = [];
 
   public bool IsKeyDown(byte virtualKey) => Real.IsKeyDown(virtualKey);
 
@@ -24,6 +33,8 @@ internal sealed class ObservedInputSystem : IInputSystem
   public bool IsOwnWindowFocused() => Real.IsOwnWindowFocused();
 
   public bool IsDesktopActive() => Real.IsDesktopActive();
+
+  public bool IsMouseInProgramOf(nint window) => Real.IsMouseInProgramOf(window);
 
   public unsafe bool InstallHook(User32.HookProcedure procedure)
   {
@@ -34,9 +45,32 @@ internal sealed class ObservedInputSystem : IInputSystem
         AddedKeys.Enqueue(*(User32.KeyboardHookInfo*)info);
       }
 
-      return procedure(code, message, info);
+      var start = Stopwatch.GetTimestamp();
+      var result = procedure(code, message, info);
+      var time = Stopwatch.GetElapsedTime(start);
+      if (code == 0 && !OwnInput.Is(*(User32.KeyboardHookInfo*)info))
+      {
+        Times.Enqueue((Classify(*(User32.KeyboardHookInfo*)info, isHeld: result != 0), time.TotalMilliseconds));
+      }
+
+      return result;
     };
     return Real.InstallHook(_procedure);
+  }
+
+  private HookEventKind Classify(in User32.KeyboardHookInfo info, bool isHeld)
+  {
+    if ((info.Flags & User32.KeyUpFlag) != 0)
+    {
+      return HookEventKind.Release;
+    }
+
+    // The key that starts a correction is held too, but it is decided and not only put into the queue.
+    var isQueued = isHeld && _wasPressHeld;
+    _wasPressHeld = isHeld;
+    return isQueued ? HookEventKind.Queued
+      : info.VirtualKey == ' ' ? HookEventKind.Boundary
+      : HookEventKind.Letter;
   }
 
   public void RemoveHook() => Real.RemoveHook();

@@ -20,11 +20,6 @@ namespace KeyboardSwitcher.IntegrationTests.Replacement;
 [Trait("Category", "Input")]
 public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
 {
-  // The first word of each part is typed in the wrong layout, because the layout of the part before is still on. So a
-  // series needs no change by the test and can be repeated at once.
-  private const string Keys = "ghbdtn rfr ltkf hello world and ";
-  private const string Text = "привет как дела hello world and ";
-
   /// <summary>Corrects only at the end of a word, so that the test knows the moment.</summary>
   private static readonly ApplicationBehavior AtTheEnd = new() { Mode = ApplicationMode.Careful };
 
@@ -72,6 +67,138 @@ public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
     TypingReport.Print(
       "boundary key to the confirmed layout", program.Corrections.Select(report => report.Duration.TotalMilliseconds));
     Assert.Equal(60, program.Corrections.Count(report => report.Outcome == InputOutcome.Completed));
+    Assert.Empty(program.Problems);
+  }
+
+  /// <summary>
+  /// The same hook and engine as in the program, but with the exact time of every key event. The program itself reports
+  /// only buckets, see <c>ProgramTests</c>.
+  /// </summary>
+  [Fact(Explicit = true)]
+  [Trait("Requirement", "NFR-1")]
+  [Trait("Requirement", "TST-3")]
+  public void Type_ThousandsOfKeys_TheTimeInTheHookIsMeasured()
+  {
+    const int Rounds = 120;
+    string[] words = Keys.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    string[] results = Text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var program = Start(ApplicationBehavior.Standard);
+    for (var round = 0; round <= Rounds; round++)
+    {
+      if (round == 1)
+      {
+        // The first round compiled the code. The program does that before it installs the hook.
+        program.System.Times.Clear();
+      }
+
+      Desktop.Tell("clear");
+      var expected = "";
+      foreach (var (keys, result) in words.Zip(results))
+      {
+        // Without a pause most keys would only be put into the queue of a correction.
+        TestInput.Type($"{keys} ");
+        expected += $"{result} ";
+        Desktop.AssertText(expected, program.Describe);
+        program.WaitUntilIdle();
+      }
+    }
+
+    var times = program.System.Times.ToLookup(item => item.Kind, item => item.Time);
+    var letters = TypingReport.PrintLatency("letter in the hook", times[HookEventKind.Letter]);
+    var boundaries = TypingReport.PrintLatency("boundary key in the hook", times[HookEventKind.Boundary]);
+    TypingReport.PrintLatency("released key in the hook", times[HookEventKind.Release]);
+    if (times.Contains(HookEventKind.Queued))
+    {
+      TypingReport.PrintLatency("key during a correction in the hook", times[HookEventKind.Queued]);
+    }
+
+    // The letters inside a word that start a correction hold the next ones, so not every letter is decided at once.
+    Assert.InRange(times[HookEventKind.Boundary].Count(), Rounds * words.Length / 2, Rounds * words.Length);
+    Assert.InRange(letters, 0, 25);
+    Assert.InRange(boundaries, 0, 25);
+    Assert.Empty(program.Problems);
+  }
+
+  /// <summary>
+  /// Print Screen, then Escape or a drag in the window for a screenshot, and back. A failure shows every report of the
+  /// focus, which the log of the program does not have.
+  /// </summary>
+  [Theory(Explicit = true)]
+  [InlineData(false)]
+  [InlineData(true)]
+  [Trait("Requirement", "FR-67")]
+  public void Pause_AfterAScreenshot_CorrectsTheWordBeforeIt(bool isDrag)
+  {
+    var program = Start(new() { Mode = ApplicationMode.ManualOnly });
+    TestInput.Type("ghbdtn ");
+    Desktop.AssertText("ghbdtn ", program.Describe);
+
+    TestInput.PressPrintScreen();
+    var hasOpened = SpinWait.SpinUntil(() => !Desktop.HasForeground, TimeSpan.FromSeconds(3));
+    var end = "no window";
+    if (hasOpened)
+    {
+      // A user sees the window first.
+      Thread.Sleep(1000);
+      if (isDrag)
+      {
+        TestInput.Drag(Desktop.Window);
+        end = "drag";
+      }
+
+      // The tools of a server can want more than a drag. The drag has then still been a click in their window.
+      if (!isDrag || !SpinWait.SpinUntil(() => Desktop.HasForeground, TimeSpan.FromSeconds(3)))
+      {
+        TestInput.Press(TestInput.Escape);
+        end = isDrag ? "drag and Escape" : "Escape";
+      }
+
+      Assert.True(
+        InputDesktop.WaitFor(() => Desktop.HasForeground),
+        $"The window stays open: {InputDesktop.DescribeForeground()}. {program.Describe()}");
+      Thread.Sleep(1000);
+    }
+
+    TypingReport.Print($"end of the screenshot, drag {isDrag}", end);
+    TestInput.Press(TestInput.Pause);
+    Desktop.AssertText("привет ", () => $"End: {end}. {program.Describe()}");
+    Assert.Empty(program.Problems);
+  }
+
+  /// <summary>The focus moves at the worst moment: directly before the last check.</summary>
+  [Fact(Explicit = true)]
+  [Trait("Requirement", "NFR-4")]
+  public void Type_FocusMovesBeforeTheReplacement_NothingIsTypedIntoTheOtherField()
+  {
+    var program = Start(AtTheEnd);
+    TestInput.Type("ghbdtn");
+    Desktop.AssertText("ghbdtn", program.Describe);
+
+    // Only one thread at a time may talk to the test window, so the test waits for the end of the correction.
+    var isMoved = false;
+    program.BeforeTargetCheck = () =>
+    {
+      if (!isMoved)
+      {
+        isMoved = true;
+        Desktop.Tell("focus password");
+      }
+    };
+    TestInput.Press(' ');
+    Assert.True(InputDesktop.WaitFor(() => !program.Corrections.IsEmpty), program.Describe());
+    program.WaitUntilIdle();
+
+    // The key of the user goes where the focus is, like without the program. The old and the new text are sent in one
+    // step, so one of the two fields would show it.
+    Assert.True(InputDesktop.WaitFor(() => Desktop.Passwords == " "), $"\"{Desktop.Passwords}\" {program.Describe()}");
+    Assert.Equal("ghbdtn", Desktop.Text);
+    Assert.Equal(English, Desktop.Layout);
+
+    // Two threads see the move independently: the check of the replacement gives the first outcome. The focus thread can
+    // tell the engine earlier, and the engine then withdraws the request, which gives the second one.
+    var outcome = Assert.Single(program.Corrections).Outcome;
+    TypingReport.Print("focus moved before the replacement", $"{outcome}");
+    Assert.True(outcome is InputOutcome.FocusChanged or InputOutcome.Interrupted, $"{outcome}. {program.Describe()}");
     Assert.Empty(program.Problems);
   }
 
@@ -313,11 +440,5 @@ public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
     Assert.Equal("привет как ", console.ReadLine(program.Describe));
     Assert.Equal(InputOutcome.Completed, Assert.Single(program.Corrections).Outcome);
     Assert.Empty(program.Problems);
-  }
-
-  private static void Pause(double milliseconds)
-  {
-    var start = Stopwatch.GetTimestamp();
-    SpinWait.SpinUntil(() => Stopwatch.GetElapsedTime(start).TotalMilliseconds >= milliseconds);
   }
 }

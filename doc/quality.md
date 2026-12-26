@@ -1,6 +1,7 @@
-# Quality and latency of the core
+# Quality and latency
 
-Requirement ids refer to [PRD.md](PRD.md). Measured on 2026-12-26 at the end of stage 1.
+Requirement ids refer to [PRD.md](PRD.md). The core was measured on 2026-12-26 at the end of stage 1, the
+[whole input path](#latency-of-the-whole-input-path) in stage 2.
 
 ## Result
 
@@ -61,9 +62,73 @@ Release build, a fast laptop processor of 2023 with 32 threads, Windows 11 x64. 
 | Managed memory after the load | 8.5 MB |
 | Working set | 53 MB for the whole test process, 12 MB of it from the load |
 
-This is the time of the decision only. The hook, the buffer and the change of the text are not in it; stage 2 measures
-the whole event for NFR-1. A test fails if the 99th percentile is 1 ms or more. The maximum has no limit, because it
+This is the time of the decision only. The hook, the buffer and the change of the text are not in it, see the next
+section. A test fails if the 99th percentile is 1 ms or more. The maximum has no limit, because it
 shows pauses of the system and of the garbage collection.
+
+## Latency of the whole input path
+
+NFR-1 limits the time of one key event in the keyboard hook: the 99th percentile must be below 25 ms. The input tests
+measure it in two ways, with emulated keys and a text field in another process:
+
+| Way | What it is | Resolution |
+|---|---|---|
+| Program | `KeyboardSwitcher.exe` with telemetry on; a receiver in the test reads `keyboardswitcher.hook.duration` | Buckets with the bounds 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 25 ms and more, so a percentile is an upper limit; the maximum is exact |
+| Same threads in the test | The hook, the engine and the replacement of the program, connected by the test | Exact time of each event, with the way to the next hook of Windows |
+
+The program does not tell which keys were typed (TEL-3). So its numbers for one kind of key are upper limits: they assume
+that all slow events were of this kind.
+
+Conditions: GitHub-hosted `windows-latest` runner, Release build, 120 rounds of six words, two of which start a
+correction. The runner is shared, and the other test projects run at the same time. All numbers of this section are from
+two CI runs of 2026-12-26, written as "first / second". Two runs show the size and not the variation.
+
+| Value | Median | 99th percentile | Maximum |
+|---|---|---|---|
+| Program: all key events (7,819) | at most 0.01 / 0.01 ms | at most 0.25 / 0.25 ms | 1.396 / 1.110 ms |
+| Program: letters (3,120), upper limit | at most 0.025 / 0.025 ms | at most 0.25 / 0.5 ms | - |
+| Program: boundary keys (720), upper limit | at most 0.1 / 0.25 ms | at most 0.5 / 0.5 ms | - |
+| Same threads: letters (2,760) | 0.017 / 0.015 ms | 0.184 / 0.310 ms | 0.338 / 0.438 ms |
+| Same threads: boundary keys (480) | 0.016 / 0.016 ms | 0.076 / 0.349 ms | 0.105 / 0.439 ms |
+
+The tests fail if a 99th percentile is not below 25 ms. The maximum has no limit in the PRD and none in the tests.
+
+A correction takes longer than its key event, because it runs on another thread while the next keys are held.
+With the threads in the test process:
+
+| Value | Median | 95th percentile | Maximum |
+|---|---|---|---|
+| Boundary key to the finished text (60 corrections) | 11.3 / 14.2 ms | 14.8 / 17.7 ms | 16.4 / 19.6 ms |
+| Boundary key to the confirmed layout (60 corrections) | 5.4 / 6.5 ms | 6.9 / 8.4 ms | 10.0 / 10.6 ms |
+| `Ctrl+Pause` to the converted text and the restored clipboard (40 conversions) | 38.7 / 40.7 ms | 39.5 / 42.7 ms | 40.6 / 44.7 ms |
+
+The PRD has no targets for the start, the memory and the processor time. The tests only show them:
+
+| Value | Result |
+|---|---|
+| Start of the process to the working hook | 339 / 523 ms |
+| Working set after the start and after 3,840 keys | 87 and 100 MB / 87 and 101 MB |
+| Private memory after the start and after 3,840 keys | 35 and 44 MB / 35 and 44 MB |
+| Processor time of the start | 625 / 734 ms |
+| Processor time for 3,840 keys with 240 corrections, telemetry on | 3,516 / 3,938 ms |
+| Processor time without a key, telemetry on | 94 ms in 5 s / 156 ms in 10 s |
+| Processor time without a key, telemetry off | not measured / 172 ms in 10 s |
+
+The second run also shows the threads. Windows counts this time in steps of about 16 ms, so small values are rough:
+
+- **Without a key:** 109 ms (telemetry on) and 125 ms (off) of the 10 s are the .NET compiler, which optimises methods in
+  the background after the start. This work should end after a while, but no run was long enough to show that. The threads
+  that follow the focus used 32 and 47 ms, less than 0.5% of one core.
+- **With keys:** the replacement used 1,375 ms, the compiler 1,312 ms and the input thread 984 ms. The replacement is about
+  6 ms for each of the 240 corrections. It sleeps between two checks of the layout and does not spin.
+
+## Telemetry in the Aspire Dashboard
+
+Checked once on 2026-12-26 with the Aspire Dashboard 13 in Docker (TST-6). All threads of the program ran with an
+emulated keyboard and text field, because the real hook would have taken the keyboard of the computer. The dashboard
+showed the log entries, the traces and the metrics of the PRD. Two counters appear only after their first event:
+`replacement.failures` and `hook.reinstalls`. The logs and traces that the dashboard returned had no typed text. The
+input tests check the same with the real program and an own receiver.
 
 ## How to repeat
 
@@ -72,8 +137,8 @@ dotnet build src/KeyboardSwitcher.slnx -c Release
 dotnet run --project src/KeyboardSwitcher.QualityTests -c Release --no-build -- -showliveoutput
 ```
 
-For the latency on a quiet machine add `-class "*LatencyTests"`. In GitHub Actions the reports are on the summary page of
-the run.
+The input tests take the keyboard; the [README](../README.md#build) has their command. For the latency of the core on a
+quiet machine add `-class "*LatencyTests"`. In GitHub Actions the reports are on the summary page of the run.
 
 ## Limits
 

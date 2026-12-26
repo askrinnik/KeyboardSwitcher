@@ -442,7 +442,8 @@ public class CorrectionEngineTests
 
     desktop.Focus(new(7), FieldState.Unknown, "SnippingTool", isSnipping: true);
     desktop.Focus(new(7), FieldState.Text, "SnippingTool", isSnipping: true);
-    desktop.Engine.ClickMouse();
+    Assert.Equal(7, desktop.Engine.SnippingWindow);
+    desktop.Engine.ClickMouse(isInSnippingWindow: true);
     Assert.Equal(KeyAction.Pass, desktop.Send(FakeDesktop.Pause, isDown: true));
     desktop.Send(FakeDesktop.Pause, isDown: false);
     desktop.Focus(FakeDesktop.Field, FieldState.Unknown);
@@ -451,6 +452,68 @@ public class CorrectionEngineTests
 
     Assert.Equal("привет ", desktop.Screen);
     Assert.Empty(desktop.Resets);
+    Assert.Null(desktop.Engine.SnippingWindow);
+  }
+
+  /// <summary>Escape closes the window at its press, so its release comes after the return.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-67")]
+  public void ProcessKey_EscapeClosesTheSnippingWindow_KeepsTheWord()
+  {
+    const byte escape = 0x1B;
+    var desktop = OpenSnippingWindow();
+
+    desktop.Send(escape, isDown: true);
+    desktop.Focus(FakeDesktop.Field, FieldState.Unknown);
+    desktop.Send(escape, isDown: false);
+    desktop.Focus(FakeDesktop.Field);
+    desktop.Press(FakeDesktop.Pause);
+
+    Assert.Equal("привет ", desktop.Screen);
+    Assert.Empty(desktop.Resets);
+  }
+
+  /// <summary>The click can move the cursor, also if the report of the new focus comes later.</summary>
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  [Trait("Requirement", "FR-67")]
+  [Trait("Requirement", "AL-4")]
+  public void ClickMouse_IntoTheFieldAroundTheReturn_ForgetsTheWord(bool isBeforeTheReport)
+  {
+    var desktop = OpenSnippingWindow();
+
+    if (isBeforeTheReport)
+    {
+      desktop.Engine.ClickMouse();
+    }
+
+    desktop.Focus(FakeDesktop.Field);
+    if (!isBeforeTheReport)
+    {
+      desktop.Engine.ClickMouse();
+    }
+
+    desktop.Press(FakeDesktop.Pause);
+
+    Assert.Equal("ghbdtn ", desktop.Screen);
+    Assert.Single(desktop.Resets);
+  }
+
+  /// <summary>A key that comes before the answer about the field can have changed the text.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-67")]
+  [Trait("Requirement", "AL-4")]
+  public void ProcessKey_BeforeTheFieldIsKnownAfterTheReturn_ForgetsTheWord()
+  {
+    var desktop = OpenSnippingWindow();
+
+    desktop.Focus(FakeDesktop.Field, FieldState.Unknown);
+    desktop.Type("a");
+    desktop.Focus(FakeDesktop.Field);
+    desktop.Press(FakeDesktop.Pause);
+
+    Assert.Equal("ghbdtn a", desktop.Screen);
   }
 
   [Fact]
@@ -910,6 +973,16 @@ public class CorrectionEngineTests
       }
     });
     Assert.Equal(0, held);
+  }
+
+  /// <summary>A word in the wrong layout, then Print Screen and its window.</summary>
+  private static FakeDesktop OpenSnippingWindow()
+  {
+    var desktop = new FakeDesktop(Manual);
+    desktop.Type("ghbdtn ");
+    desktop.Press(0x2C);
+    desktop.Focus(new(7), FieldState.Text, "SnippingTool", isSnipping: true);
+    return desktop;
   }
 
   private sealed class Silent : ICorrectionCommands, ICorrectionEvents

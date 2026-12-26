@@ -44,6 +44,12 @@ internal sealed class InputSystem : IInputSystem
       out _)
     && isActive != 0;
 
+  public bool IsMouseInProgramOf(nint window) =>
+    User32.GetCursorPos(out var position)
+    && User32.GetWindowThreadProcessId(User32.WindowFromPoint(position), out var pointed) != 0
+    && User32.GetWindowThreadProcessId(window, out var expected) != 0
+    && pointed == expected;
+
   public bool InstallHook(User32.HookProcedure procedure)
   {
     RemoveHook();
