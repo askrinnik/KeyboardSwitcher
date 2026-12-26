@@ -25,6 +25,13 @@ internal sealed class FakeFocusSystem : IFocusSystem
     _target = new(window, window + 1000);
   }
 
+  /// <summary>The top window itself has the focus, and none of its fields.</summary>
+  public void FocusTopOf(nint window)
+  {
+    Focus(window + 1000);
+    _target = new(window + 1000, window + 1000);
+  }
+
   public void LoseFocus() => _target = default;
 
   /// <summary>The window is destroyed, but Windows still returned its handle a moment ago.</summary>

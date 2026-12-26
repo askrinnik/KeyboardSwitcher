@@ -19,6 +19,9 @@ internal interface IInputSystem
   /// <summary>Whether the input goes to the desktop of this thread, and not to the lock screen or the secure desktop.</summary>
   public bool IsDesktopActive();
 
+  /// <summary>Whether the mouse points at a window of the program that the given window belongs to.</summary>
+  public bool IsMouseInProgramOf(nint window);
+
   /// <summary>Removes the old hook, if there is one, and installs a new one.</summary>
   public bool InstallHook(User32.HookProcedure procedure);
 

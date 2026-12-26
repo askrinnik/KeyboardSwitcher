@@ -5,7 +5,6 @@ using KeyboardSwitcher.App.Tests.Telemetry;
 using KeyboardSwitcher.IntegrationTests.Input;
 using KeyboardSwitcher.IntegrationTests.Replacement;
 using KeyboardSwitcher.IntegrationTests.Selection;
-using KeyboardSwitcher.Windows.Input;
 
 namespace KeyboardSwitcher.IntegrationTests.Running;
 
@@ -189,8 +188,9 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
     var hasOpened = WaitForForeground(isTestWindow: false, TimeSpan.FromSeconds(3), windows);
     if (hasOpened)
     {
-      // With our marker, because only the way back matters here.
-      TestInput.Press(TestInput.Escape, OwnInput.Marker);
+      // Like a user, who sees the window first.
+      Thread.Sleep(LayoutTime);
+      TestInput.Press(TestInput.Escape);
       var hasClosed = WaitForForeground(isTestWindow: true, TimeSpan.FromSeconds(10), windows);
       Assert.True(hasClosed, $"The window of the screenshot does not close. Foreground: {string.Join(" > ", windows)}");
 

@@ -81,15 +81,15 @@ that all slow events were of this kind.
 
 Conditions: GitHub-hosted `windows-latest` runner, Release build, 120 rounds of six words, two of which start a
 correction. The runner is shared, and the other test projects run at the same time. All numbers of this section are from
-one CI run of 2026-12-26, so they show the size and not the variation.
+two CI runs of 2026-12-26, written as "first / second". Two runs show the size and not the variation.
 
 | Value | Median | 99th percentile | Maximum |
 |---|---|---|---|
-| Program: all key events (7,819) | at most 0.01 ms | at most 0.25 ms | 1.396 ms |
-| Program: letters (3,120), upper limit | at most 0.025 ms | at most 0.25 ms | - |
-| Program: boundary keys (720), upper limit | at most 0.1 ms | at most 0.5 ms | - |
-| Same threads: letters (2,760) | 0.017 ms | 0.184 ms | 0.338 ms |
-| Same threads: boundary keys (480) | 0.016 ms | 0.076 ms | 0.105 ms |
+| Program: all key events (7,819) | at most 0.01 / 0.01 ms | at most 0.25 / 0.25 ms | 1.396 / 1.110 ms |
+| Program: letters (3,120), upper limit | at most 0.025 / 0.025 ms | at most 0.25 / 0.5 ms | - |
+| Program: boundary keys (720), upper limit | at most 0.1 / 0.25 ms | at most 0.5 / 0.5 ms | - |
+| Same threads: letters (2,760) | 0.017 / 0.015 ms | 0.184 / 0.310 ms | 0.338 / 0.438 ms |
+| Same threads: boundary keys (480) | 0.016 / 0.016 ms | 0.076 / 0.349 ms | 0.105 / 0.439 ms |
 
 The tests fail if a 99th percentile is not below 25 ms. The maximum has no limit in the PRD and none in the tests.
 
@@ -98,20 +98,29 @@ With the threads in the test process:
 
 | Value | Median | 95th percentile | Maximum |
 |---|---|---|---|
-| Boundary key to the finished text (60 corrections) | 11.3 ms | 14.8 ms | 16.4 ms |
-| Boundary key to the confirmed layout (60 corrections) | 5.4 ms | 6.9 ms | 10.0 ms |
-| `Ctrl+Pause` to the converted text and the restored clipboard (40 conversions) | 38.7 ms | 39.5 ms | 40.6 ms |
+| Boundary key to the finished text (60 corrections) | 11.3 / 14.2 ms | 14.8 / 17.7 ms | 16.4 / 19.6 ms |
+| Boundary key to the confirmed layout (60 corrections) | 5.4 / 6.5 ms | 6.9 / 8.4 ms | 10.0 / 10.6 ms |
+| `Ctrl+Pause` to the converted text and the restored clipboard (40 conversions) | 38.7 / 40.7 ms | 39.5 / 42.7 ms | 40.6 / 44.7 ms |
 
 The PRD has no targets for the start, the memory and the processor time. The tests only show them:
 
 | Value | Result |
 |---|---|
-| Start of the process to the working hook | 339 ms |
-| Working set after the start and after 3,840 keys | 87 MB and 100 MB |
-| Private memory after the start and after 3,840 keys | 35 MB and 44 MB |
-| Processor time of the start | 625 ms |
-| Processor time for 3,840 keys with 240 corrections, telemetry on | 3,516 ms |
-| Processor time in 5 s without a key, telemetry on | 94 ms |
+| Start of the process to the working hook | 339 / 523 ms |
+| Working set after the start and after 3,840 keys | 87 and 100 MB / 87 and 101 MB |
+| Private memory after the start and after 3,840 keys | 35 and 44 MB / 35 and 44 MB |
+| Processor time of the start | 625 / 734 ms |
+| Processor time for 3,840 keys with 240 corrections, telemetry on | 3,516 / 3,938 ms |
+| Processor time without a key, telemetry on | 94 ms in 5 s / 156 ms in 10 s |
+| Processor time without a key, telemetry off | not measured / 172 ms in 10 s |
+
+The second run also shows the threads. Windows counts this time in steps of about 16 ms, so small values are rough:
+
+- **Without a key:** 109 ms (telemetry on) and 125 ms (off) of the 10 s are the .NET compiler, which optimises methods in
+  the background after the start. This work should end after a while, but no run was long enough to show that. The threads
+  that follow the focus used 32 and 47 ms, less than 0.5% of one core.
+- **With keys:** the replacement used 1,375 ms, the compiler 1,312 ms and the input thread 984 ms. The replacement is about
+  6 ms for each of the 240 corrections. It sleeps between two checks of the layout and does not spin.
 
 ## Telemetry in the Aspire Dashboard
 

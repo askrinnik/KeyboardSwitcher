@@ -434,7 +434,7 @@ public class SelectionConverterTests
   {
     var desk = Create("ghbdtn");
     desk.Clipboard.CopyTime = 100;
-    desk.Clipboard.Later(50, desk.Engine.ClickMouse);
+    desk.Clipboard.Later(50, () => desk.Engine.ClickMouse());
 
     PressHotkey(desk);
 

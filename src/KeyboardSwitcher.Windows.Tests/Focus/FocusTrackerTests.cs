@@ -357,6 +357,72 @@ public class FocusTrackerTests
     Assert.Equal([FieldState.Unknown, FieldState.Text], _recorder.TakeStates());
   }
 
+  /// <summary>
+  /// Windows gives the foreground to the top window, and the program then moves the focus into its field.
+  /// </summary>
+  [Fact]
+  [Trait("Requirement", "FR-67")]
+  public void Look_TopWindowBeforeTheFieldAfterSnipping_NamesOnlyTheOldField()
+  {
+    ReturnToTheTopWindow();
+    Pass(TimeSpan.FromMilliseconds(100));
+
+    Assert.Equal([FieldState.Unknown], _recorder.TakeStates());
+    Assert.Equal((new FieldIdentity(Browser, 7), false), (_tracker.Current.Field, _tracker.Current.IsSnippingWindow));
+
+    _system.Focus(Browser);
+    _tracker.HandleEvent(Browser, isWindowItself: true);
+    Answer(element: 7);
+
+    Assert.Equal((new FieldIdentity(Browser, 7), FieldState.Text), (_tracker.Current.Field, _tracker.Current.State));
+    Assert.All(_recorder.Changes, change => Assert.Equal(new(Browser, 7), change.Field));
+
+    // The next time without a screenshot it is another field at once.
+    _system.FocusTopOf(Browser);
+    _tracker.HandleEvent(Browser + 1000, isWindowItself: true);
+    Assert.Equal(new(Browser + 1000), Last.Field);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-67")]
+  [Trait("Requirement", "AL-4")]
+  public void RunDue_FocusStaysInTheTopWindowAfterSnipping_IsAnotherField()
+  {
+    ReturnToTheTopWindow();
+
+    // Repeated events do not make the time longer.
+    _time.Advance(200);
+    _tracker.HandleEvent(Browser + 1000, isWindowItself: false);
+    Pass(FocusTracker.ReturnPatience - TimeSpan.FromMilliseconds(200));
+
+    Assert.Equal((new FieldIdentity(Browser + 1000), FieldState.Unknown), (Last.Field, Last.State));
+    Answer(element: 0);
+    Assert.Equal((new FieldIdentity(Browser + 1000), FieldState.Text), (Last.Field, Last.State));
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  [Trait("Requirement", "FR-67")]
+  [Trait("Requirement", "AL-4")]
+  public void Look_AnotherWindowAfterSnipping_IsAnotherFieldAtOnce(bool isTopWindow)
+  {
+    FocusSnippingWindow();
+
+    if (isTopWindow)
+    {
+      _system.FocusTopOf(Other);
+    }
+    else
+    {
+      _system.Focus(Other);
+    }
+
+    _tracker.HandleEvent(Other, isWindowItself: true);
+
+    Assert.Equal(new(isTopWindow ? Other + 1000 : Other), Last.Field);
+  }
+
   [Fact]
   [Trait("Requirement", "SEC-5")]
   public void RunDue_NoWindowForLonger_ForgetsTheField()
@@ -522,6 +588,22 @@ public class FocusTrackerTests
     Answer(element);
     Assert.Equal(FieldState.Text, Last.State);
     _recorder.Changes.Clear();
+  }
+
+  private void FocusSnippingWindow()
+  {
+    FocusText(element: 7);
+    _system.Focus(Snipping, new() { ProcessName = "SnippingTool" });
+    _tracker.HandleEvent(Snipping, isWindowItself: true);
+    Assert.True(Last.IsSnippingWindow);
+    _recorder.Changes.Clear();
+  }
+
+  private void ReturnToTheTopWindow()
+  {
+    FocusSnippingWindow();
+    _system.FocusTopOf(Browser);
+    _tracker.HandleEvent(Browser + 1000, isWindowItself: true);
   }
 
   private void Pass(TimeSpan span)

@@ -34,6 +34,8 @@ internal sealed class ObservedInputSystem : IInputSystem
 
   public bool IsDesktopActive() => Real.IsDesktopActive();
 
+  public bool IsMouseInProgramOf(nint window) => Real.IsMouseInProgramOf(window);
+
   public unsafe bool InstallHook(User32.HookProcedure procedure)
   {
     _procedure = (code, message, info) =>

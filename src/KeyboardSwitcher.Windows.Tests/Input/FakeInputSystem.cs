@@ -15,6 +15,9 @@ internal sealed class FakeInputSystem : IInputSystem
 
   public bool IsDesktopActive { get; set; } = true;
 
+  /// <summary>The window whose program is under the mouse.</summary>
+  public nint PointedWindow { get; set; }
+
   public bool CanInstallHook { get; set; } = true;
 
   public bool CanRegister { get; set; } = true;
@@ -38,6 +41,8 @@ internal sealed class FakeInputSystem : IInputSystem
   bool IInputSystem.IsOwnWindowFocused() => IsOwnWindowFocused;
 
   bool IInputSystem.IsDesktopActive() => IsDesktopActive;
+
+  bool IInputSystem.IsMouseInProgramOf(nint window) => window == PointedWindow;
 
   public bool InstallHook(User32.HookProcedure procedure)
   {

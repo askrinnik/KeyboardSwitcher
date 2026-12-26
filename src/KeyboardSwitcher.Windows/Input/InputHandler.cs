@@ -108,7 +108,9 @@ internal sealed class InputHandler(
   {
     if ((mouse.ButtonFlags & User32.RawAnyButtonDown) != 0)
     {
-      Run(static engine => engine.ClickMouse());
+      // One window for a screenshot can lie on each screen, so the program counts and not the window.
+      Run(engine => engine.ClickMouse(
+        engine.SnippingWindow is { } window && system.IsMouseInProgramOf((nint)window)));
       AnnounceMove();
     }
   }

@@ -114,6 +114,23 @@ internal static partial class TestInput
     Click((area.Left + area.Right) / 2, area.Top + 15);
   }
 
+  /// <summary>Drags with the left button like a user: with steps and pauses.</summary>
+  public static void Drag(nint window)
+  {
+    Assert.True(GetWindowRect(window, out var area));
+    Assert.True(SetCursorPos(area.Left + 50, area.Top + 50));
+    Thread.Sleep(50);
+    Send(new Input { Content = { Mouse = { Flags = LeftDown } } });
+    for (var step = 1; step <= 10; step++)
+    {
+      Thread.Sleep(20);
+      Assert.True(SetCursorPos(area.Left + 50 + (step * 10), area.Top + 50 + (step * 10)));
+    }
+
+    Thread.Sleep(50);
+    Send(new Input { Content = { Mouse = { Flags = LeftUp } } });
+  }
+
   private static void Click(int x, int y)
   {
     Assert.True(SetCursorPos(x, y));

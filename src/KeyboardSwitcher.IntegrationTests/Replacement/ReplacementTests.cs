@@ -119,6 +119,52 @@ public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
     Assert.Empty(program.Problems);
   }
 
+  /// <summary>
+  /// Print Screen, then Escape or a drag in the window for a screenshot, and back. A failure shows every report of the
+  /// focus, which the log of the program does not have.
+  /// </summary>
+  [Theory(Explicit = true)]
+  [InlineData(false)]
+  [InlineData(true)]
+  [Trait("Requirement", "FR-67")]
+  public void Pause_AfterAScreenshot_CorrectsTheWordBeforeIt(bool isDrag)
+  {
+    var program = Start(new() { Mode = ApplicationMode.ManualOnly });
+    TestInput.Type("ghbdtn ");
+    Desktop.AssertText("ghbdtn ", program.Describe);
+
+    TestInput.PressPrintScreen();
+    var hasOpened = SpinWait.SpinUntil(() => !Desktop.HasForeground, TimeSpan.FromSeconds(3));
+    var end = "no window";
+    if (hasOpened)
+    {
+      // A user sees the window first.
+      Thread.Sleep(1000);
+      if (isDrag)
+      {
+        TestInput.Drag(Desktop.Window);
+        end = "drag";
+      }
+
+      // The tools of a server can want more than a drag. The drag has then still been a click in their window.
+      if (!isDrag || !SpinWait.SpinUntil(() => Desktop.HasForeground, TimeSpan.FromSeconds(3)))
+      {
+        TestInput.Press(TestInput.Escape);
+        end = isDrag ? "drag and Escape" : "Escape";
+      }
+
+      Assert.True(
+        InputDesktop.WaitFor(() => Desktop.HasForeground),
+        $"The window stays open: {InputDesktop.DescribeForeground()}. {program.Describe()}");
+      Thread.Sleep(1000);
+    }
+
+    TypingReport.Print($"end of the screenshot, drag {isDrag}", end);
+    TestInput.Press(TestInput.Pause);
+    Desktop.AssertText("привет ", () => $"End: {end}. {program.Describe()}");
+    Assert.Empty(program.Problems);
+  }
+
   /// <summary>The focus moves at the worst moment: directly before the last check.</summary>
   [Fact(Explicit = true)]
   [Trait("Requirement", "NFR-4")]

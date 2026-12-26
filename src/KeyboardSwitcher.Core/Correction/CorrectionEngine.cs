@@ -226,10 +226,22 @@ public sealed class CorrectionEngine
     }
   }
 
+  /// <summary>
+  /// The window for a screenshot while it has the focus, else null. Its clicks do not count (FR-67), but the click with
+  /// which the user leaves it for the text does: it can move the cursor there.
+  /// </summary>
+  public long? SnippingWindow => _buffer.IsWaitingForReturn ? _focus.Field.Window : null;
+
   /// <summary>A mouse button was pressed (FR-63).</summary>
-  public void ClickMouse()
+  /// <param name="isInSnippingWindow">Whether the click belongs to <see cref="SnippingWindow"/>.</param>
+  public void ClickMouse(bool isInSnippingWindow = false)
   {
-    if (!_buffer.IsWaitingForReturn)
+    if (_buffer.IsWaitingForReturn && !isInSnippingWindow)
+    {
+      // The report of the new focus can come later than the click.
+      Report(_buffer.Reset(BufferResetReason.Focus));
+    }
+    else if (!_buffer.IsWaitingForReturn)
     {
       Report(_buffer.Reset(BufferResetReason.Mouse));
       Interrupt();
