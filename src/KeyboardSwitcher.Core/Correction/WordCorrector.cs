@@ -147,6 +147,7 @@ public sealed class WordCorrector(LanguageDetector detector)
     if (isOtherBetter)
     {
       var isProtected = ProtectedText.IsProtected(typed, other, keys, active, situation.Surroundings, phrase);
+      var isAfterQuotationMark = ProtectedText.IsAfterQuotationMark(other, active, layouts, situation.Surroundings, phrase);
       if (!detection.IsCorrectionJustified)
       {
         // Text that is probably technical tells nothing about the language of the phrase.
@@ -155,7 +156,7 @@ public sealed class WordCorrector(LanguageDetector detector)
           isEndOfWord && !isProtected ? phrase.After(OtherThan(active), typed) : phrase);
       }
 
-      if (isProtected && !(isEndOfWord && IsVeryHighConfidence(detection, other)))
+      if (isProtected && !(isEndOfWord && IsVeryHighConfidence(detection, other, isAfterQuotationMark)))
       {
         return CorrectionDecision.Skip(SkipReason.ProtectedText, phrase);
       }
@@ -192,10 +193,10 @@ public sealed class WordCorrector(LanguageDetector detector)
       || situation.Surroundings.Before == '-'
       || !ProtectedText.IsJoined(active, situation.Surroundings));
 
-  private bool IsVeryHighConfidence(LanguageDecision detection, ReadOnlySpan<char> reading) =>
+  private bool IsVeryHighConfidence(LanguageDecision detection, ReadOnlySpan<char> reading, bool isAfterQuotationMark) =>
     detection.Language is { } language
     && detection.Margin > _detector.Options.CarefulThreshold
-    && ProtectedText.IsProof(reading, _detector.ModelOf(language).Words);
+    && ProtectedText.IsProof(reading, _detector.ModelOf(language).Words, isAfterQuotationMark);
 
   /// <summary>Corrects the letter case of the chosen reading, unless the word list speaks against it.</summary>
   private LetterCaseCorrection CorrectLetterCase(

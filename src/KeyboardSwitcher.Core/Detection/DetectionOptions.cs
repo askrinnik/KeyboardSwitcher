@@ -41,6 +41,18 @@ public sealed record DetectionOptions
   public double TechnicalTermMinimum { get; init; } = 7;
 
   /// <summary>
+  /// Unknown typed words up to this length are often abbreviations that no source has, such as "btn". 12% of all
+  /// combinations of three Latin letters are the keys of a Russian word, but only 1.7% of those of four.
+  /// </summary>
+  public int MaxAbbreviationLetters { get; init; } = 3;
+
+  /// <summary>
+  /// Such a short unknown word is only replaced by words with at least this score. Rarer ones, such as "иет" for "btn",
+  /// are more probably a hit by chance. The value is one use per million, and every technical term reaches it.
+  /// </summary>
+  public double AbbreviationRivalMinimum { get; init; } = 6.9;
+
+  /// <summary>
   /// The highest score of an unknown word. It is below <see cref="KnownWordMinimum"/>, because a word that no source has
   /// is rarer than every known one.
   /// </summary>
@@ -83,6 +95,10 @@ public sealed record DetectionOptions
     Check(double.IsFinite(UnknownWordMaximum), nameof(UnknownWordMaximum));
     Check(KnownWordMinimum >= UnknownWordMaximum && double.IsFinite(KnownWordMinimum), nameof(KnownWordMinimum));
     Check(TechnicalTermMinimum >= KnownWordMinimum && double.IsFinite(TechnicalTermMinimum), nameof(TechnicalTermMinimum));
+    Check(MaxAbbreviationLetters >= 0, nameof(MaxAbbreviationLetters));
+    Check(
+      AbbreviationRivalMinimum <= TechnicalTermMinimum && double.IsFinite(AbbreviationRivalMinimum),
+      nameof(AbbreviationRivalMinimum));
     Check(TypicalLetterLogProbability is <= 0 and > double.NegativeInfinity, nameof(TypicalLetterLogProbability));
     Check(UsualMarkPenalty is >= 0 and < double.PositiveInfinity, nameof(UsualMarkPenalty));
     Check(UnusualMarkPenalty >= UsualMarkPenalty && double.IsFinite(UnusualMarkPenalty), nameof(UnusualMarkPenalty));

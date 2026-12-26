@@ -28,6 +28,8 @@ public class ShippedDataTests
   [InlineData("fpv")]
   [InlineData("rgb")]
   [InlineData("csv")]
+  [InlineData("btn")]
+  [InlineData("cfg")]
   [Trait("Requirement", "AL-1")]
   public void WordFile_TermFromTheAnalysis_IsMarked(string term)
   {
@@ -59,6 +61,22 @@ public class ShippedDataTests
 
     Assert.DoesNotContain(russian.Select(term => KeyTwin.Of(term, Language.Russian)), twin => twin is not null && english.Contains(twin));
   }
+
+  // They are words, or in the case of "озу", "зы" and "кт" common short forms, so such terms would harm Russian text.
+  [Theory]
+  [InlineData("иду")]
+  [InlineData("вид")]
+  [InlineData("вузы")]
+  [InlineData("ига")]
+  [InlineData("шву")]
+  [InlineData("озу")]
+  [InlineData("зы")]
+  [InlineData("кт")]
+  [Trait("Requirement", "AL-1")]
+  public void EnglishTermList_KeysOfAUsualRussianWord_AreNotInIt(string word) =>
+    Assert.DoesNotContain(
+      TermList.Read(File.ReadLines(PathOf("technical-terms.en.txt")), Language.English),
+      term => term == KeyTwin.Of(word, Language.Russian));
 
   [Theory]
   [InlineData("two words")]
