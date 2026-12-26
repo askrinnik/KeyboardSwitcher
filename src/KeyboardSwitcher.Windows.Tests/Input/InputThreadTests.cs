@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Input;
+using KeyboardSwitcher.Core.Tests.Correction;
 using KeyboardSwitcher.Windows.Input;
 using KeyboardSwitcher.Windows.Native;
 using static KeyboardSwitcher.Windows.Tests.Input.HookEvents;
@@ -11,13 +13,17 @@ namespace KeyboardSwitcher.Windows.Tests.Input;
 /// <summary>The real thread with its message loop, but without a hook and Raw Input.</summary>
 public sealed class InputThreadTests : IDisposable
 {
-  private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
-
+  // The limits of the engine do not depend on the speed of the computer. Only the timer of Windows is real.
+  private readonly FakeTime _time = new();
   private readonly FakeInputSystem _system = new();
-  private readonly Recorder _recorder = new(TimeProvider.System);
+  private readonly Recorder _recorder;
   private readonly InputThread _thread;
 
-  public InputThreadTests() => _thread = new(_recorder.Engine, _recorder, _recorder, TimeProvider.System, _system);
+  public InputThreadTests()
+  {
+    _recorder = new(_time);
+    _thread = new(_recorder.Engine, _recorder, _recorder, _time, _system);
+  }
 
   public void Dispose() => _thread.Dispose();
 
@@ -55,7 +61,7 @@ public sealed class InputThreadTests : IDisposable
       done.Signal();
     })));
 
-    Assert.True(done.Wait(Patience, TestContext.Current.CancellationToken));
+    Assert.True(done.Wait(Guard.Time, TestContext.Current.CancellationToken));
     Assert.Single(threads);
   }
 
@@ -68,8 +74,9 @@ public sealed class InputThreadTests : IDisposable
     _recorder.OnRelease = released.Set;
 
     OnInputThread(TypeAndHold);
+    _time.Advance((int)CorrectionEngine.TimeLimit.TotalMilliseconds);
 
-    Assert.True(released.Wait(Patience, TestContext.Current.CancellationToken));
+    Assert.True(released.Wait(Guard.Time, TestContext.Current.CancellationToken));
     Assert.Equal([0x42, 0x42], _recorder.Released.Select(key => (int)key.VirtualKey));
   }
 
@@ -146,7 +153,7 @@ public sealed class InputThreadTests : IDisposable
     _recorder.OnRelease = () => _system.Calls.Add("release");
     _system.Calls.Clear();
 
-    _thread.Dispose();
+    Guard.Dispose(_thread, HasEnded);
     _thread.Dispose();
 
     Assert.Equal(["release", "no hook", "no raw input", "no session events"], _system.Calls);
@@ -166,7 +173,7 @@ public sealed class InputThreadTests : IDisposable
       _thread.Dispose();
     });
 
-    Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref inputThread) is { IsAlive: false }, Patience));
+    Guard.WaitFor(() => Volatile.Read(ref inputThread) is { IsAlive: false });
     Assert.Null(_system.Hook);
   }
 
@@ -188,8 +195,7 @@ public sealed class InputThreadTests : IDisposable
 
     Assert.Throws<Win32Exception>(() => _thread.Start());
 
-    _thread.Dispose();
-    Assert.Contains("no session events", _system.Calls);
+    Guard.Dispose(_thread, HasEnded);
   }
 
   [Fact]
@@ -237,6 +243,9 @@ public sealed class InputThreadTests : IDisposable
     Assert.Equal(48, Unsafe.SizeOf<User32.Message>());
   }
 
+  /// <summary>Whether the thread has done its last step.</summary>
+  private bool HasEnded() => _system.Calls.Contains("no session events");
+
   private void TypeAndHold()
   {
     CallHook(Hook(A, AScan));
@@ -264,7 +273,7 @@ public sealed class InputThreadTests : IDisposable
         done.SetException(exception);
       }
     }));
-    done.Task.WaitAsync(Patience, TestContext.Current.CancellationToken).GetAwaiter().GetResult();
+    done.Task.WaitAsync(Guard.Time, TestContext.Current.CancellationToken).GetAwaiter().GetResult();
   }
 
   /// <summary>Messages are handled in their order, so afterwards the earlier ones are done.</summary>

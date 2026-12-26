@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using KeyboardSwitcher.Windows.Focus;
 using KeyboardSwitcher.Windows.Native;
 using KeyboardSwitcher.Windows.Tests.Layouts;
@@ -78,11 +79,11 @@ public class FocusSystemTests
     {
       TestNative.NotifyWinEvent(User32.ObjectFocusEvent, window.Handle, User32.ClientObject, 0);
       TestNative.NotifyWinEvent(User32.ObjectFocusEvent, window.Handle, User32.ClientObject, 5);
-      var end = TimeProvider.System.GetTimestamp() + (10 * TimeProvider.System.TimestampFrequency);
-      while (events.Count < 2 && TimeProvider.System.GetTimestamp() < end)
+      var start = Stopwatch.GetTimestamp();
+      while (events.Count < 2 && Stopwatch.GetElapsedTime(start) < Guard.Time)
       {
         // No handle and a long time: only the event itself can end the waiting.
-        _ = User32.MsgWaitForMultipleObjectsEx(0, 0, 10_000, User32.AllInput, User32.WakeForWaitingInput);
+        _ = User32.MsgWaitForMultipleObjectsEx(0, 0, (uint)Guard.Time.TotalMilliseconds, User32.AllInput, User32.WakeForWaitingInput);
         while (User32.PeekMessage(out var message, 0, 0, 0, User32.RemoveMessage))
         {
           User32.DispatchMessage(message);

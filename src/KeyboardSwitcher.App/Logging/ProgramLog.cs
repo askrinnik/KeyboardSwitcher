@@ -92,13 +92,7 @@ public sealed class ProgramLog(ILogger logger, TimeProvider time)
 
   public void OnCorrection(CorrectionReport report)
   {
-    var level = report.Outcome is InputOutcome.LayoutNotChanged
-      or InputOutcome.ClipboardBusy
-      or InputOutcome.InputBlocked
-      or InputOutcome.Failed
-      or InputOutcome.TimedOut
-        ? LogLevel.Warning
-        : LogLevel.Information;
+    var level = report.Outcome.IsProblem() ? LogLevel.Warning : LogLevel.Information;
     var direction = new Direction(report.From, report.To);
     var milliseconds = (long)report.Duration.TotalMilliseconds;
     if (report.Kind == CorrectionKind.Automatic)

@@ -89,6 +89,17 @@ change the level, the number of days and the size; this works at once.
 The log never has the text that you type, key codes, clipboard content, window titles or names of programs. Typing
 without a correction makes no entries.
 
+## Telemetry
+
+Telemetry is for developers and is off by default. When you turn it on, the application sends durations, counters, traces
+of corrections and the log entries of the level Info to a receiver on this computer, for example the Aspire Dashboard. It
+uses OTLP over gRPC; the default address is `http://localhost:4317`. Only `localhost`, `127.0.0.1` and `[::1]` are
+accepted. `localhost` means `127.0.0.1`; use `[::1]` for a receiver that listens only on IPv6. With `https`, the
+certificate must be valid for the IP address. Changes work at once.
+
+The data never has typed text, key codes, the length of a word, clipboard content or window titles. The names of programs
+are sent only if you allow it. If the receiver does not answer, the data is dropped.
+
 ## Limits
 
 - The application does not work in windows of programs that run as administrator.

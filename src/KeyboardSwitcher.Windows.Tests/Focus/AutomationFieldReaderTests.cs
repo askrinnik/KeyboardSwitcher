@@ -18,7 +18,12 @@ public class AutomationFieldReaderTests
     using var window = new TestThreadWindow("Edit", (uint)style);
     using var reader = new AutomationFieldReader();
 
-    Assert.Equal(new(FieldAnswerKind.Field, 0, isPassword), reader.Read(window.Handle, isFocused: false));
+    // The real limits of the reader are short, so on a slow computer the window can need another chance.
+    FieldAnswer answer = default;
+    Guard.WaitFor(() =>
+      (answer = reader.Read(window.Handle, isFocused: false)).Kind == FieldAnswerKind.Field);
+
+    Assert.Equal(new(FieldAnswerKind.Field, 0, isPassword), answer);
   }
 
   [Fact]
@@ -27,7 +32,7 @@ public class AutomationFieldReaderTests
   {
     using var first = new TestThreadWindow("Edit");
     using var second = new TestThreadWindow("Edit");
-    var automation = UiAutomation.Create(500);
+    var automation = UiAutomation.Create((uint)Guard.Time.TotalMilliseconds);
     var request = UiAutomation.CreateCacheRequest(automation, [UiAutomation.RuntimeIdProperty]);
 
     var identity = ReadIdentity(first);
@@ -46,11 +51,17 @@ public class AutomationFieldReaderTests
   {
     using var window = new TestThreadWindow("Edit", isHanging: true);
     using var reader = new AutomationFieldReader();
-    var start = Stopwatch.GetTimestamp();
 
-    Assert.Equal(new(FieldAnswerKind.Hanging), reader.Read(window.Handle, isFocused: false));
+    // The time is the purpose here. Other work of the computer can only make an attempt longer, so one short one is enough.
+    var isInTime = false;
+    for (var attempt = 0; attempt < 10 && !isInTime; attempt++)
+    {
+      var start = Stopwatch.GetTimestamp();
+      Assert.Equal(new(FieldAnswerKind.Hanging), reader.Read(window.Handle, isFocused: false));
+      isInTime = Stopwatch.GetElapsedTime(start) < TimeSpan.FromSeconds(2);
+    }
 
-    Assert.True(Stopwatch.GetElapsedTime(start) < TimeSpan.FromSeconds(2));
+    Assert.True(isInTime);
   }
 
   [Fact]

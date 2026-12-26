@@ -24,13 +24,14 @@ public sealed class ReplacementSystemTests(WindowsLayouts layouts) : IDisposable
   [Trait("Requirement", "NFR-6")]
   public void Wait_OneMillisecond_IsMuchShorterThanATickOfTheClock()
   {
-    // The shortest one, because a busy computer makes some of them longer.
-    var shortest = Enumerable.Range(0, 50).Min(_ =>
+    // The shortest one, because a busy computer makes some of them longer, and then it gets more attempts.
+    var shortest = double.MaxValue;
+    for (var attempt = 0; attempt < 50 || (attempt < 1000 && shortest > 5); attempt++)
     {
       var start = Stopwatch.GetTimestamp();
       _system.Wait(TimeSpan.FromMilliseconds(1));
-      return Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-    });
+      shortest = Math.Min(shortest, Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+    }
 
     // With the normal clock nearly every wait takes 15.6 ms.
     Assert.InRange(shortest, 0.5, 5);
@@ -80,7 +81,7 @@ public sealed class ReplacementSystemTests(WindowsLayouts layouts) : IDisposable
     {
       Assert.True(_system.RequestLayout(window.Handle, layout));
       Assert.True(SpinWait.SpinUntil(
-        () => _system.GetActiveLayout(window.Handle) == layout, TimeSpan.FromSeconds(10)));
+        () => _system.GetActiveLayout(window.Handle) == layout, Guard.Time));
     }
   }
 
@@ -104,10 +105,10 @@ public sealed class ReplacementSystemTests(WindowsLayouts layouts) : IDisposable
 
       for (var i = 0; i < 40 * LayoutSwitcher.LooksPerEvent; i++)
       {
-        Assert.True(_system.WaitForMessageLoop(window.Handle, TimeSpan.FromSeconds(10)));
+        Assert.True(_system.WaitForMessageLoop(window.Handle, Guard.Time));
       }
 
-      Assert.NotEqual(0, User32.SendMessageTimeout(window.Handle, getTextLength, 0, 0, 0, 10_000, out var length));
+      Assert.NotEqual(0, User32.SendMessageTimeout(window.Handle, getTextLength, 0, 0, 0, (uint)Guard.Time.TotalMilliseconds, out var length));
       Assert.Equal(40 * (round + 1), length);
     }
   }

@@ -17,10 +17,8 @@ namespace KeyboardSwitcher.Windows.Tests.Selection;
 /// <summary>The real thread with a clipboard that is not real. The hotkey of the engine makes the requests.</summary>
 public sealed class SelectionThreadTests : IDisposable, IReplacementEvents
 {
-  private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
-
   private readonly FakeTime _time = new();
-  private readonly Recorder _recorder = new(TimeProvider.System);
+  private readonly Recorder _recorder;
   private readonly FakeProgram _program;
   private readonly FakeClipboard _clipboard;
   private readonly BlockingCollection<Action<CorrectionEngine>> _posted = [];
@@ -29,6 +27,7 @@ public sealed class SelectionThreadTests : IDisposable, IReplacementEvents
 
   public SelectionThreadTests()
   {
+    _recorder = new(_time);
     _program = new(_time);
     _clipboard = new(_time) { Selected = "ghbdtn" };
     _program.OnControlKey = _clipboard.PressControlKey;
@@ -60,6 +59,7 @@ public sealed class SelectionThreadTests : IDisposable, IReplacementEvents
   public void Dispose_ProgramHasNotPastedYet_RestoresTheClipboardAtOnce()
   {
     using var isPasteSent = new ManualResetEventSlim();
+    using var mayGoOn = new ManualResetEventSlim();
     _clipboard.PasteTime = null;
     _program.OnControlKey = key =>
     {
@@ -69,15 +69,24 @@ public sealed class SelectionThreadTests : IDisposable, IReplacementEvents
         isPasteSent.Set();
       }
     };
-    _program.OnWait = _ => Thread.Yield();
+    _program.OnWait = _ =>
+    {
+      if (isPasteSent.IsSet)
+      {
+        // Not faster than the real clock: the restoring must come from the end and not from a time limit.
+        mayGoOn.Wait(Guard.Time);
+        Thread.Sleep(1);
+      }
+    };
     Start(_thread);
     var request = PressHotkey();
     _thread.ConvertSelection(request);
-    Assert.True(isPasteSent.Wait(Patience, TestContext.Current.CancellationToken));
+    Assert.True(isPasteSent.Wait(Guard.Time, TestContext.Current.CancellationToken));
 
     // The engine gives its requests up when it ends.
     _recorder.Engine.Recover();
-    _thread.Dispose();
+    mayGoOn.Set();
+    Guard.Dispose(_thread, () => _program.IsDisposed);
 
     Assert.Equal("old", _clipboard.CurrentText);
     Assert.True(_clipboard.IsDisposed);
@@ -127,7 +136,7 @@ public sealed class SelectionThreadTests : IDisposable, IReplacementEvents
   private SelectionThread Create(FakeClipboard clipboard) => new(
     new LayoutReader(
       LayoutSettings.Default,
-      TimeProvider.System,
+      _time,
       FakeLayoutSystem.With(FakeLayoutSystem.English, FakeLayoutSystem.Russian)),
     () => new(new(FakeProgram.Window), FieldState.Text, "test", ActiveLayout.Working(Language.English)),
     this,
@@ -150,7 +159,7 @@ public sealed class SelectionThreadTests : IDisposable, IReplacementEvents
 
   private void RunPosted()
   {
-    Assert.True(_posted.TryTake(out var work, Patience));
+    Assert.True(_posted.TryTake(out var work, Guard.Time));
     work(_recorder.Engine);
   }
 }

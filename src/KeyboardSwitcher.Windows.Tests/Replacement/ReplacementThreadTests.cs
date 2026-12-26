@@ -15,24 +15,30 @@ namespace KeyboardSwitcher.Windows.Tests.Replacement;
 public sealed class ReplacementThreadTests : IDisposable, IReplacementEvents
 {
   private const byte A = 0x41;
-  private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
-  private readonly Recorder _recorder = new(TimeProvider.System);
-  private readonly FakeProgram _program = new(new FakeTime());
+  // One clock for the engine and the thread. It moves only when the thread waits, so a slow computer exceeds no limit.
+  private readonly FakeTime _time = new();
+  private readonly Recorder _recorder;
+  private readonly FakeProgram _program;
   private readonly BlockingCollection<Action<CorrectionEngine>> _posted = [];
   private readonly ConcurrentQueue<(ReplacementProblem Problem, Type? Exception)> _problems = [];
   private readonly ReplacementThread _thread;
   private Action _onProblem = () => { };
 
-  public ReplacementThreadTests() => _thread = new(
-    new LayoutReader(
-      LayoutSettings.Default,
-      TimeProvider.System,
-      FakeLayoutSystem.With(FakeLayoutSystem.English, FakeLayoutSystem.Russian)),
-    () => new(new(FakeProgram.Window), FieldState.Text, "test", ActiveLayout.Working(Language.English)),
-    this,
-    TimeProvider.System,
-    _program);
+  public ReplacementThreadTests()
+  {
+    _recorder = new(_time);
+    _program = new(_time);
+    _thread = new(
+      new LayoutReader(
+        LayoutSettings.Default,
+        _time,
+        FakeLayoutSystem.With(FakeLayoutSystem.English, FakeLayoutSystem.Russian)),
+      () => new(new(FakeProgram.Window), FieldState.Text, "test", ActiveLayout.Working(Language.English)),
+      this,
+      _time,
+      _program);
+  }
 
   public void Dispose() => _thread.Dispose();
 
@@ -66,11 +72,11 @@ public sealed class ReplacementThreadTests : IDisposable, IReplacementEvents
     _program.OnWait = _ =>
     {
       isHanging.Set();
-      mayGoOn.Wait(Patience);
+      mayGoOn.Wait(Guard.Time);
     };
     Start();
     _thread.Replace(HoldKeys());
-    Assert.True(isHanging.Wait(Patience, TestContext.Current.CancellationToken));
+    Assert.True(isHanging.Wait(Guard.Time, TestContext.Current.CancellationToken));
 
     _thread.Release(new KeyEvent[] { new(new(0x20), 0x44) });
 
@@ -115,7 +121,7 @@ public sealed class ReplacementThreadTests : IDisposable, IReplacementEvents
     _thread.Replace(request);
     _thread.Replace(request);
 
-    Assert.True(_posted.TryTake(out _, Patience));
+    Assert.True(_posted.TryTake(out _, Guard.Time));
     Assert.Equal((ReplacementProblem.WorkerFailed, typeof(InvalidTimeZoneException)), Assert.Single(_problems));
   }
 
@@ -126,7 +132,7 @@ public sealed class ReplacementThreadTests : IDisposable, IReplacementEvents
     Start();
     _thread.Replace(HoldKeys());
 
-    _thread.Dispose();
+    Guard.Dispose(_thread, () => _program.IsDisposed);
     _thread.Dispose();
 
     Assert.Equal("ф", _program.Screen);
@@ -182,7 +188,7 @@ public sealed class ReplacementThreadTests : IDisposable, IReplacementEvents
 
   private void RunPosted()
   {
-    Assert.True(_posted.TryTake(out var work, Patience));
+    Assert.True(_posted.TryTake(out var work, Guard.Time));
     work(_recorder.Engine);
   }
 }

@@ -68,7 +68,10 @@ internal sealed class Replacer(
         return InputOutcome.Failed;
       }
 
-      if (SendText(request, isByKeys, deadline) is { } failure)
+      var start = time.GetTimestamp();
+      var sendFailure = SendText(request, isByKeys, deadline);
+      AddStep(request, CorrectionOperation.Replacement, start);
+      if (sendFailure is { } failure)
       {
         return failure;
       }
@@ -148,9 +151,21 @@ internal sealed class Replacer(
   private InputOutcome? FindObstacle(ReplacementRequest request) =>
     _target.FindObstacle(request.Field, request.HeldModifiers);
 
-  private bool SwitchLayout(ReplacementRequest request, long deadline) =>
-    request.TargetLayout is not { } target
-    || _switcher.Switch(request, WindowOf(request), target, request.Behavior.LayoutSwitch, deadline);
+  private bool SwitchLayout(ReplacementRequest request, long deadline)
+  {
+    if (request.TargetLayout is not { } target)
+    {
+      return true;
+    }
+
+    var start = time.GetTimestamp();
+    var isLayoutOn = _switcher.Switch(request, WindowOf(request), target, request.Behavior.LayoutSwitch, deadline);
+    AddStep(request, CorrectionOperation.LayoutSwitch, start);
+    return isLayoutOn;
+  }
+
+  private void AddStep(ReplacementRequest request, CorrectionOperation operation, long start) =>
+    request.AddStep(new CorrectionStep(operation, start, time.GetTimestamp()));
 
   /// <summary>Sends everything up to the boundary, in one step unless the application needs a pause.</summary>
   /// <returns>The failure, or null.</returns>
