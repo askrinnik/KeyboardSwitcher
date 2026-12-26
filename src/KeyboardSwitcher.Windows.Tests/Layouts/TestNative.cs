@@ -20,4 +20,9 @@ internal static partial class TestNative
   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
   [return: MarshalAs(UnmanagedType.Bool)]
   internal static partial bool DestroyWindow(nint window);
+
+  /// <summary>Tells the listeners about an event. It changes nothing.</summary>
+  [LibraryImport("user32.dll")]
+  [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+  internal static partial void NotifyWinEvent(uint eventId, nint window, int objectId, int childId);
 }

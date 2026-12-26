@@ -4,5 +4,7 @@
     <TargetFramework>$(WindowsTargetFramework)</TargetFramework>
     <OutputType>WinExe</OutputType>
     <UseWindowsForms>true</UseWindowsForms>
+    <!-- For fields that have no window of their own, as in browsers. -->
+    <UseWPF>true</UseWPF>
   </PropertyGroup>
 </Project>

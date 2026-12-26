@@ -521,6 +521,34 @@ public class CorrectionEngineTests
 
   [Fact]
   [Trait("Requirement", "SEC-4")]
+  [Trait("Requirement", "AL-4")]
+  public void ChangeFocus_AnswerNamesAnotherField_CorrectsFromTheNextWordOn()
+  {
+    var desktop = new FakeDesktop();
+    desktop.Focus(new(2, 1), FieldState.Unknown);
+    desktop.Type("vs");
+    desktop.Focus(new(2, 5));
+
+    desktop.Type("ghbdtn ghbdtn ");
+
+    Assert.Equal("vsghbdtn привет ", desktop.Screen);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-64")]
+  public void ChangeFocus_AnswerNamesAnotherFieldBeforeAnyKey_CorrectsTheFirstWord()
+  {
+    var desktop = new FakeDesktop();
+    desktop.Focus(new(2, 1), FieldState.Unknown);
+    desktop.Focus(new(2, 5));
+
+    desktop.Type("ghbdtn ");
+
+    Assert.Equal("привет ", desktop.Screen);
+  }
+
+  [Fact]
+  [Trait("Requirement", "SEC-4")]
   public void ChangeFocus_FieldTurnsOutToBeAPasswordField_ForgetsTheText()
   {
     var desktop = new FakeDesktop(Manual);

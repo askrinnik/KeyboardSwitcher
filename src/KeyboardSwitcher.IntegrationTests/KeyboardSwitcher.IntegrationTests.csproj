@@ -17,5 +17,6 @@
     <ProjectReference Include="..\KeyboardSwitcher.Windows\KeyboardSwitcher.Windows.csproj" />
     <Compile Include="..\KeyboardSwitcher.Core.Tests\Layouts\StandardLayouts.cs" Link="StandardLayouts.cs" />
     <Compile Include="..\KeyboardSwitcher.Windows.Tests\Input\Recorder.cs" Link="Recorder.cs" />
+    <Compile Include="..\KeyboardSwitcher.Windows.Tests\Focus\FocusRecorder.cs" Link="FocusRecorder.cs" />
   </ItemGroup>
 </Project>

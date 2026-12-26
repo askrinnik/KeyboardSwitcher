@@ -175,6 +175,14 @@ public sealed class CorrectionEngine
     ArgumentNullException.ThrowIfNull(focus);
 
     var isSameField = focus.Field != default && focus.Field == _focus.Field;
+
+    // The answer tells that the field is another one than assumed. The keys before the answer went there, too, so the
+    // next key can be inside a word (AL-4).
+    var areKeysMissing = !isSameField
+      && _focus.State == FieldState.Unknown
+      && focus.State == FieldState.Text
+      && focus.Field.Window == _focus.Field.Window
+      && _buffer.CurrentWord.Start == WordStart.InsideText;
     _focus = focus;
     _behavior = _configuration.Settings.Applications.GetBehavior(focus.ProcessName);
     if (!isSameField || observedAt >= _layoutKnownAt)
@@ -184,6 +192,11 @@ public sealed class CorrectionEngine
     }
 
     Report(_buffer.ChangeFocus(focus.Field, focus.IsSnippingWindow));
+    if (areKeysMissing)
+    {
+      Report(_buffer.Reset(BufferResetReason.Focus, WordStart.InsideText));
+    }
+
     if (focus.State == FieldState.Password)
     {
       Report(_buffer.Reset(BufferResetReason.PasswordField));
