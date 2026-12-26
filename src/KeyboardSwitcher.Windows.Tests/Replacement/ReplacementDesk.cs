@@ -65,7 +65,7 @@ internal sealed class ReplacementDesk : ICorrectionCommands, ICorrectionEvents
     Program.OnControlKey = Clipboard.PressControlKey;
     Selection = new(
       Program, Clipboard, Layouts, () => Focus, (problem, error) => Problems.Add((problem, error?.GetType())), Time);
-    _sender = new(Program);
+    _sender = new(Program, Layouts);
 
     settings ??= AppSettings.Default;
     Assert.True(ProcessName.TryCreate("test", out var process));

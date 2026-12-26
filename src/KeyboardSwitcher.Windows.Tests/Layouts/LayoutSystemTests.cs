@@ -32,6 +32,7 @@ public class LayoutSystemTests(WindowsLayouts windows)
 
     Assert.NotNull(keys);
     Assert.All(AllStrokes(), stroke => Assert.Equal(expected.GetCharacter(stroke), keys.GetCharacter(stroke)));
+    Assert.Equal(expected.HasAltGr, keys.HasAltGr);
   }
 
   [Theory]

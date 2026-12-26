@@ -53,6 +53,7 @@ public sealed class KeyboardLayout
       }
 
       cell = character;
+      HasAltGr |= (modifiers & KeyModifiers.AltGr) != 0;
     }
 
     foreach (var (key, modifiers, character) in entries)
@@ -72,6 +73,9 @@ public sealed class KeyboardLayout
       .DistinctBy(entry => entry.Character)
       .ToFrozenDictionary(entry => entry.Character, entry => new KeyStroke(entry.Key, entry.Modifiers));
   }
+
+  /// <summary>Whether a key types a character with AltGr. Without one, the right Alt is a usual Alt.</summary>
+  public bool HasAltGr { get; }
 
   /// <summary>Returns the character of a key, or <see cref="NoCharacter"/>.</summary>
   public char GetCharacter(KeyStroke stroke) =>

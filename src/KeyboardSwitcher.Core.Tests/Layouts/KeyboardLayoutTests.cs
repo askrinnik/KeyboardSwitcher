@@ -50,6 +50,14 @@ public class KeyboardLayoutTests
     Assert.Equal(KeyboardLayout.NoCharacter, StandardLayouts.English.GetCharacter(stroke));
   }
 
+  [Fact]
+  [Trait("Requirement", "FR-13")]
+  public void HasAltGr_OnlyALayoutWithSuchCharacters_IsTrue()
+  {
+    Assert.True(StandardLayouts.Russian.HasAltGr);
+    Assert.False(StandardLayouts.English.HasAltGr);
+  }
+
   [Theory]
   [InlineData(0x00, false)]
   [InlineData(0x3B, false)]
