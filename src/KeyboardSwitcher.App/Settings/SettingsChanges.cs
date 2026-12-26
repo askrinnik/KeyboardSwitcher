@@ -1,4 +1,5 @@
 using KeyboardSwitcher.Core.Settings;
+using KeyboardSwitcher.Windows.Layouts;
 
 namespace KeyboardSwitcher.App.Settings;
 
@@ -27,6 +28,9 @@ internal sealed class SettingsChanges(
   /// <summary>The settings to show.</summary>
   public AppSettings Settings { get; private set; } = AppSettings.Default;
 
+  /// <summary>The layouts of Windows, among which the user chooses, or null until the program has read them.</summary>
+  public LayoutSnapshot? Layouts { get; private set; }
+
   /// <summary>
   /// Why the last change is not in the file, or null. It stays until a later change is saved, because that one writes all
   /// settings.
@@ -47,6 +51,13 @@ internal sealed class SettingsChanges(
       Settings = settings;
       Changed?.Invoke(this, EventArgs.Empty);
     }
+  }
+
+  /// <summary>Follows the layouts of Windows.</summary>
+  public void ShowLayouts(LayoutSnapshot layouts)
+  {
+    Layouts = layouts;
+    Changed?.Invoke(this, EventArgs.Empty);
   }
 
   /// <summary>Changes the settings without waiting for the disk.</summary>

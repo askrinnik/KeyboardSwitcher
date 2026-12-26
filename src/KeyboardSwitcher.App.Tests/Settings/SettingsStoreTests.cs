@@ -60,7 +60,7 @@ public sealed class SettingsStoreTests : IDisposable
     var text = File.ReadAllText(FilePath);
 
     Assert.Contains("\n  \"schemaVersion\": 1,", text, StringComparison.Ordinal);
-    Assert.Contains("\"convertSelection\": \"Ctrl+Alt+K\"", text, StringComparison.Ordinal);
+    Assert.Contains("\"convertSelection\": \"Alt+Shift+K\"", text, StringComparison.Ordinal);
     Assert.Contains("\"text\": \"Привет\"", text, StringComparison.Ordinal);
     Assert.Contains("\"mode\": \"manualOnly\"", text, StringComparison.Ordinal);
     Assert.Contains("\"russian\": \"00000419\"", text, StringComparison.Ordinal);
@@ -369,7 +369,7 @@ public sealed class SettingsStoreTests : IDisposable
     Assert.True(LayoutId.TryCreate("00000809", out var english));
     Assert.True(LayoutSettings.TryCreate(russian, english, out var layouts));
     Assert.True(Hotkey.TryParse("Shift+F9", out var word, out _));
-    Assert.True(Hotkey.TryParse("Ctrl+Alt+K", out var selection, out _));
+    Assert.True(Hotkey.TryParse("Alt+Shift+K", out var selection, out _));
     Assert.True(HotkeySettings.TryCreate(word, selection, out var hotkeys, out _));
     Assert.True(ProcessName.TryCreate("WindowsTerminal", out var terminal));
     Assert.True(ProcessName.TryCreate("devenv", out var ide));

@@ -30,7 +30,7 @@ public sealed record WorkingLayout
   {
     // One layout can be added to two languages. The entry of the right language comes first, because Windows and the
     // programs take the language of the text from it.
-    var ordered = installed.OrderByDescending(layout => layout.IsUsedFor(language)).DistinctBy(layout => layout.Id);
+    var ordered = Order(installed, language);
     if (settings[language] is { } chosen)
     {
       return ordered.FirstOrDefault(layout => layout.Id == chosen) is { } layout
@@ -53,6 +53,22 @@ public sealed record WorkingLayout
       _ => new(WorkingLayoutStatus.SeveralCandidates),
     };
   }
+
+  /// <summary>
+  /// Returns the layouts that the user can choose for a language: all that type its letters, also one that belongs to
+  /// another language, for example the German layout for English. The ones of the language come first.
+  /// </summary>
+  internal static IEnumerable<InstalledLayout> FindChoices(
+    IReadOnlyList<InstalledLayout> installed, LayoutSettings settings, Language language)
+  {
+    var other = settings[language == Language.Russian ? Language.English : Language.Russian];
+    return Order(installed, language)
+      .Where(layout => layout.Id != other && HasAlphabet(layout.Keys, language))
+      .OrderByDescending(layout => layout.IsUsedFor(language) || layout.IsMadeFor(language));
+  }
+
+  private static IEnumerable<InstalledLayout> Order(IReadOnlyList<InstalledLayout> installed, Language language) =>
+    installed.OrderByDescending(layout => layout.IsUsedFor(language)).DistinctBy(layout => layout.Id);
 
   // The language alone is not enough: the user can add the US layout to Russian, and the mnemonic Russian layout makes
   // many letters from two keys.

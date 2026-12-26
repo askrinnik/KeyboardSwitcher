@@ -71,7 +71,7 @@ public class SelectionConverterTests
   [InlineData("Ctrl+Pause", new byte[] { 0xA3 })]
   [InlineData("Shift+Pause", new[] { Shift })]
   [InlineData("Ctrl+Shift+Pause", new[] { Ctrl, Shift })]
-  [InlineData("Alt+Win+Pause", new[] { Alt, Win })]
+  [InlineData("Alt+Shift+Pause", new[] { Alt, Shift })]
   [Trait("Requirement", "FR-33")]
   [Trait("Requirement", "FR-36")]
   public void Convert_ModifiersOfTheHotkey_DoNotDisturbTheShortcuts(string text, byte[] modifiers)

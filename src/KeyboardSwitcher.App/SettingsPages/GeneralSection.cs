@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.Core.Settings;
@@ -33,18 +32,7 @@ internal sealed class GeneralSection : SettingsSection
 
     // The names of the languages are in these languages, so that everybody finds the own one.
     Languages = [_windowsLanguage, new(InterfaceLanguage.Russian, "Русский"), new(InterfaceLanguage.English, "English")];
-    OpenStartupPage = new RelayCommand(() =>
-    {
-      try
-      {
-        openStartupPage();
-      }
-      catch (Win32Exception exception)
-      {
-        // Windows did not open it. The note tells the way there too.
-        onError(exception);
-      }
-    });
+    OpenStartupPage = CreateOpenCommand(openStartupPage, onError);
   }
 
   public override string Name => Texts.GeneralName;

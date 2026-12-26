@@ -89,6 +89,37 @@ public class LayoutReaderTests
     Assert.NotNull(reader.Current.Working);
   }
 
+  [Theory]
+  [InlineData(Language.English, null, null, "00000409 00010409 00000407")]
+  [InlineData(Language.English, null, "00010409", "00000409 00010409 00000407")]
+  [InlineData(Language.English, "00000407", null, "00000409 00010409")]
+  [InlineData(Language.Russian, null, null, "00000419")]
+  [Trait("Requirement", "FR-1")]
+  public void FindChoices_InstalledLayouts_AreTheOnesThatTypeTheLanguage(
+    Language language, string? russian, string? english, string expected)
+  {
+    // The mnemonic layout has not all letters, and Japanese text is made by an editor.
+    var current = Reader(With(German, UsForRussian, Japanese, Mnemonic, Russian, English, Dvorak)).Current;
+
+    var choices = current.FindChoices(Settings(russian, english), language);
+
+    Assert.Equal(expected, string.Join(' ', choices.Select(layout => layout.Id)));
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-6")]
+  public void GetName_ChosenLayoutRemoved_IsStillTheNameOfWindows()
+  {
+    var system = With(English, Russian);
+    var reader = Reader(system, BothChosen);
+    system.Installed.Remove(Russian);
+    reader.Refresh(BothChosen);
+
+    Assert.Equal("Layout 00000419", reader.Current.GetName(BothChosen.Russian!));
+    Assert.Equal("Layout 00000409", reader.Current.GetName(BothChosen.English!));
+    Assert.Equal(WorkingLayoutStatus.SeveralCandidates, Reader(With(English, Dvorak)).Current.Find(LayoutSettings.Default, Language.English).Status);
+  }
+
   [Fact]
   [Trait("Requirement", "FR-6")]
   public void Refresh_NothingChanged_KeepsTheSnapshotWithoutWork()

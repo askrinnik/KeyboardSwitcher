@@ -120,4 +120,94 @@
   <data name="AutostartRemovableDisk" xml:space="preserve">
     <value>The application is on a removable or network disk. It starts only if the disk is there when you sign in.</value>
   </data>
+  <data name="LayoutsName" xml:space="preserve">
+    <value>Layouts</value>
+  </data>
+  <data name="LayoutsRussian" xml:space="preserve">
+    <value>Layout for Russian</value>
+  </data>
+  <data name="LayoutsEnglish" xml:space="preserve">
+    <value>Layout for English</value>
+  </data>
+  <data name="LayoutsMissingName" xml:space="preserve">
+    <value>{0} (not installed)</value>
+  </data>
+  <data name="LayoutsNotInstalled" xml:space="preserve">
+    <value>This layout is no longer in the list of Windows. Add it there again or choose another one here. Until then the application does not correct text.</value>
+  </data>
+  <data name="LayoutsNone" xml:space="preserve">
+    <value>Windows has no layout with the letters of this language. Add one there, and the application will use it. Until then it does not correct text.</value>
+  </data>
+  <data name="LayoutsChoose" xml:space="preserve">
+    <value>The application cannot tell which layout you use for this language. Choose it in the list. Until then the application does not correct text.</value>
+  </data>
+  <data name="LayoutsHint" xml:space="preserve">
+    <value>The application switches only between these two layouts. The lists have the layouts that you added in Windows, and they follow every change there.</value>
+  </data>
+  <data name="LayoutsOpenPage" xml:space="preserve">
+    <value>Open the languages of Windows</value>
+  </data>
+  <data name="HotkeysName" xml:space="preserve">
+    <value>Hotkeys</value>
+  </data>
+  <data name="HotkeysWord" xml:space="preserve">
+    <value>Last word</value>
+  </data>
+  <data name="HotkeysWordHint" xml:space="preserve">
+    <value>Undoes the last correction, or converts the last word to the other layout. Press again to go back.</value>
+  </data>
+  <data name="HotkeysSelection" xml:space="preserve">
+    <value>Selected text</value>
+  </data>
+  <data name="HotkeysSelectionHint" xml:space="preserve">
+    <value>Converts the selected text to the other layout. In terminals this hotkey is off.</value>
+  </data>
+  <data name="HotkeysPress" xml:space="preserve">
+    <value>Press the keys…</value>
+  </data>
+  <data name="HotkeysPrompt" xml:space="preserve">
+    <value>Press the new combination. Esc cancels. If nothing happens, Windows or another application uses the combination.</value>
+  </data>
+  <data name="HotkeysNeedsModifier" xml:space="preserve">
+    <value>{0} is needed for typing. Press it together with Ctrl or Alt, or press another key.</value>
+  </data>
+  <data name="HotkeysReserved" xml:space="preserve">
+    <value>Windows or most applications need {0}. Press another combination.</value>
+  </data>
+  <data name="HotkeysTypesCharacter" xml:space="preserve">
+    <value>{0} types a character, at least in some layouts. Press another combination.</value>
+  </data>
+  <data name="HotkeysUsedTwice" xml:space="preserve">
+    <value>{0} is already the other hotkey. Press another combination, or change the other hotkey first.</value>
+  </data>
+  <data name="HotkeysUnknownKey" xml:space="preserve">
+    <value>This key cannot be a hotkey. Use Pause, Scroll Lock, F1 to F24, or a letter or digit with Ctrl or Alt.</value>
+  </data>
+  <data name="HotkeysUsedByPrograms" xml:space="preserve">
+    <value>Many applications use {0} themselves. In text fields they no longer get it.</value>
+  </data>
+  <data name="HotkeysHint" xml:space="preserve">
+    <value>No Pause key? On some notebooks it is Fn with another key. Otherwise choose another combination, for example Ctrl+F12.</value>
+  </data>
+  <data name="HotkeysReset" xml:space="preserve">
+    <value>Reset to Pause and Ctrl+Pause</value>
+  </data>
+  <data name="KeySpace" xml:space="preserve">
+    <value>Space</value>
+  </data>
+  <data name="KeyLeft" xml:space="preserve">
+    <value>Left Arrow</value>
+  </data>
+  <data name="KeyUp" xml:space="preserve">
+    <value>Up Arrow</value>
+  </data>
+  <data name="KeyRight" xml:space="preserve">
+    <value>Right Arrow</value>
+  </data>
+  <data name="KeyDown" xml:space="preserve">
+    <value>Down Arrow</value>
+  </data>
+  <data name="KeyNumpad" xml:space="preserve">
+    <value>Num {0}</value>
+  </data>
 </root>
