@@ -54,6 +54,8 @@ detection against the PRD targets.
 - Warnings are errors. Fix the cause; do not suppress a warning, skip a test or lower a threshold.
 - Every behaviour change has a test. Name tests `Method_Condition_Result` and give the requirement id in a
   `[Trait("Requirement", "FR-10")]`.
+- Input tests wait for a proof that a step is finished before the next one starts. Run a new or changed input test three
+  times on CI before the merge.
 - Comments explain why, not what. Code, comments, commits, issues and documents are in English; `doc/PRD.md` is in
   Russian.
 - Package versions are in `src/Directory.Packages.props`. Check licence and vulnerabilities before adding a package.

@@ -73,22 +73,46 @@ public sealed class TrayMenuFocusTests(InputDesktop desktop) : LiveTest(desktop)
     using var icon = new IconWindow();
     for (var round = 0; round < 2; round++)
     {
-      icon.OpenMenu();
-      TestInput.Press(TestInput.Down);
-      TestInput.Press(TestInput.Down);
-      TestInput.Press(TestInput.Down);
-      TestInput.Press(TestInput.Enter);
+      icon.ChooseSettings();
       icon.AssertSettingsInFront();
-
-      // The user works in another window, and the next choice has to restore the settings. There is no click on the test
-      // window: nothing tells when it has handled one, and until then it can take the next click, which belongs to the
-      // icon, for the end of a move. This process is in the foreground, so Windows lets it pass that on.
-      Assert.True(User32.SetForegroundWindow(Desktop.Window), InputDesktop.DescribeForeground());
-      icon.MinimizeSettings();
-      Assert.True(InputDesktop.WaitFor(() => Desktop.HasForeground), InputDesktop.DescribeForeground());
+      LeaveSettings(icon);
     }
 
     Assert.Equal(1, icon.SettingsWindows);
+  }
+
+  /// <summary>
+  /// The window is minimised from the start and was never in front. To minimise a window in front makes Windows activate
+  /// any next one, so the test could not know when the focus is at its place.
+  /// </summary>
+  [Fact(Explicit = true)]
+  [Trait("Requirement", "FR-75")]
+  [Trait("Requirement", "FR-80")]
+  public void Settings_ChosenWhenMinimized_RestoresTheWindowInFront()
+  {
+    using var icon = new IconWindow();
+    icon.ShowMinimizedSettings();
+    Assert.True(Desktop.HasForeground, InputDesktop.DescribeForeground());
+
+    icon.ChooseSettings();
+
+    icon.AssertSettingsInFront();
+    LeaveSettings(icon);
+  }
+
+  /// <summary>
+  /// Goes from the settings to the test window. A click would do it too, but nothing tells when the window has handled
+  /// it, and until then it can take the next click for the end of a move.
+  /// </summary>
+  private void LeaveSettings(IconWindow icon)
+  {
+    // This process is in the foreground, so Windows lets it pass that on.
+    Assert.True(User32.SetForegroundWindow(Desktop.Window), InputDesktop.DescribeForeground());
+
+    // Both sides, because the thread of the settings hears about it later. If they close while they are still active,
+    // Windows activates any next window.
+    Assert.True(
+      InputDesktop.WaitFor(() => Desktop.HasForeground && !icon.IsSettingsActive), InputDesktop.DescribeForeground());
   }
 
   private void AssertFieldGetsKeys()
@@ -100,6 +124,9 @@ public sealed class TrayMenuFocusTests(InputDesktop desktop) : LiveTest(desktop)
 
   private sealed class IconWindow : IDisposable
   {
+    // SW_SHOWMINNOACTIVE.
+    private const int MinimizeInactive = 7;
+
     // What happened on the thread of the icon, for the message of a failure.
     private readonly List<string> _steps = [];
 
@@ -110,6 +137,7 @@ public sealed class TrayMenuFocusTests(InputDesktop desktop) : LiveTest(desktop)
     private TrayMenuWindow? _menu;
     private SettingsWindow? _settingsWindow;
     private SettingsWindowOpener? _opener;
+    private Func<SettingsWindow>? _createSettings;
     private int _settingsWindows;
 
     public IconWindow()
@@ -153,6 +181,16 @@ public sealed class TrayMenuFocusTests(InputDesktop desktop) : LiveTest(desktop)
       menu.Closed += (_, _) => AddStep("menu closed");
     }
 
+    /// <summary>Opens the menu and chooses the settings with the keys.</summary>
+    public void ChooseSettings()
+    {
+      OpenMenu();
+      TestInput.Press(TestInput.Down);
+      TestInput.Press(TestInput.Down);
+      TestInput.Press(TestInput.Down);
+      TestInput.Press(TestInput.Enter);
+    }
+
     /// <summary>How many settings windows were created.</summary>
     public int SettingsWindows => _dispatcher.Task.GetAwaiter().GetResult().Invoke(() => _settingsWindows);
 
@@ -162,9 +200,9 @@ public sealed class TrayMenuFocusTests(InputDesktop desktop) : LiveTest(desktop)
       var dispatcher = _dispatcher.Task.GetAwaiter().GetResult();
       Assert.True(
         InputDesktop.WaitFor(() => dispatcher.Invoke(
-          () => _settingsWindow is { IsActive: true, IsKeyboardFocusWithin: true } window
+          () => _settingsWindow is { IsActive: true, IsKeyboardFocusWithin: true, WindowState: WindowState.Normal } window
             && User32.GetForegroundWindow() == new WindowInteropHelper(window).Handle)),
-        $"The settings window is not in front. {InputDesktop.DescribeForeground()}");
+        $"The settings window is not in front. {InputDesktop.DescribeForeground()}. {dispatcher.Invoke(DescribeSteps)}");
       dispatcher.Invoke(() =>
       {
         var handle = new WindowInteropHelper(_settingsWindow!).Handle;
@@ -179,8 +217,24 @@ public sealed class TrayMenuFocusTests(InputDesktop desktop) : LiveTest(desktop)
       });
     }
 
-    public void MinimizeSettings() => _dispatcher.Task.GetAwaiter().GetResult().Invoke(
-      () => _settingsWindow!.WindowState = WindowState.Minimized);
+    /// <summary>Whether the thread of the settings still believes that they are in front.</summary>
+    public bool IsSettingsActive =>
+      _dispatcher.Task.GetAwaiter().GetResult().Invoke(() => _settingsWindow!.IsActive);
+
+    /// <summary>Shows the settings minimised. No step of it activates a window.</summary>
+    public void ShowMinimizedSettings() => _dispatcher.Task.GetAwaiter().GetResult().Invoke(() =>
+    {
+      var window = _createSettings!();
+      window.ShowActivated = false;
+      window.Show();
+      window.ShowActivated = true;
+
+      // WPF itself would use the command that activates the next window.
+      var handle = new WindowInteropHelper(window).Handle;
+      User32.ShowWindow(handle, MinimizeInactive);
+      Assert.True(User32.IsIconic(handle));
+      Assert.Equal(WindowState.Minimized, window.WindowState);
+    });
 
     public void Dispose()
     {
@@ -216,7 +270,16 @@ public sealed class TrayMenuFocusTests(InputDesktop desktop) : LiveTest(desktop)
         _ => { });
       var model = new TrayMenuModel(changes, () => _menu!.OpenInstead(OpenSettings), () => { });
 
-      _opener = new(() => CreateSettings(changes, foreground));
+      _createSettings = () => CreateSettings(changes, foreground);
+
+      // It takes over a window that the test has minimised before.
+      var isTaken = false;
+      _opener = new(() =>
+      {
+        var window = isTaken ? null : _settingsWindow;
+        isTaken = true;
+        return window ?? _createSettings();
+      });
 
       // In a corner, so that it does not cover the test window, and without the focus, like the taskbar.
       var icon = new Window
