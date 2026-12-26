@@ -1,0 +1,180 @@
+using KeyboardSwitcher.Core.Correction;
+using KeyboardSwitcher.Core.Settings;
+using KeyboardSwitcher.Windows.Tests.Layouts;
+using static KeyboardSwitcher.Windows.Tests.Replacement.ReplacementDesk;
+
+namespace KeyboardSwitcher.Windows.Tests.Replacement;
+
+/// <summary>The request to the window and the shortcut of Windows.</summary>
+public class LayoutSwitcherTests
+{
+  private static readonly string[] Shortcut = ["+5B", "+20", "-20", "-5B"];
+
+  private readonly ReplacementDesk _desk = new();
+
+  [Fact]
+  [Trait("Requirement", "FR-11")]
+  public void Switch_ProgramIsSlow_WaitsForTheRequest()
+  {
+    _desk.Program.RequestDelay = 90;
+
+    var time = Replace(_desk);
+
+    Assert.Equal(InputOutcome.Completed, _desk.Outcomes[0]);
+    Assert.Equal(0, _desk.Program.Shortcuts);
+    Assert.InRange(time.TotalMilliseconds, 90, 95);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-11")]
+  public void Switch_RequestIsIgnored_UsesTheShortcutOnce()
+  {
+    _desk.Program.RequestDelay = null;
+
+    var time = Replace(_desk);
+
+    Assert.Equal("привет ", _desk.Program.Screen);
+    Assert.Equal(FakeLayoutSystem.Russian, _desk.Program.Layout);
+    Assert.Equal(InputOutcome.Completed, _desk.Outcomes[0]);
+    Assert.Equal(Shortcut, _desk.Program.Calls[1]);
+    Assert.InRange(time.TotalMilliseconds, 100, 110);
+    Assert.Equal(0, _desk.Program.Menus);
+    Assert.False(_desk.AreKeysStuck);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-11")]
+  public void Switch_ThreeLayouts_PressesUntilTheRightOne()
+  {
+    var desk = new ReplacementDesk(moreLayouts: FakeLayoutSystem.German);
+    desk.Program.Layouts.Reverse();
+    desk.Program.Layouts.Remove(FakeLayoutSystem.Russian);
+    desk.Program.Layouts.Add(FakeLayoutSystem.Russian);
+    desk.Program.Layouts.Remove(FakeLayoutSystem.English);
+    desk.Program.Layouts.Insert(0, FakeLayoutSystem.English);
+    desk.Program.RequestDelay = null;
+
+    Replace(desk);
+
+    Assert.Equal(2, desk.Program.Shortcuts);
+    Assert.Equal(FakeLayoutSystem.Russian, desk.Program.Layout);
+    Assert.Equal(InputOutcome.Completed, desk.Outcomes[0]);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-11")]
+  public void Switch_ShortcutNeverReachesTheLayout_EndsAfterOneRound()
+  {
+    var desk = new ReplacementDesk(moreLayouts: FakeLayoutSystem.German);
+    desk.Program.Layouts.Remove(FakeLayoutSystem.Russian);
+    desk.Program.RequestDelay = null;
+
+    Replace(desk);
+
+    Assert.Equal(3, desk.Program.Shortcuts);
+    Assert.Equal(InputOutcome.LayoutNotChanged, desk.Outcomes[0]);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-43")]
+  public void Switch_ProfileWithShortcut_SendsNoRequest()
+  {
+    var desk = new ReplacementDesk(AtTheEnd with { LayoutSwitch = LayoutSwitchMethod.Shortcut });
+
+    var time = Replace(desk);
+
+    Assert.Equal((0, 1), (desk.Program.Requests, desk.Program.Shortcuts));
+    Assert.Equal(InputOutcome.Completed, desk.Outcomes[0]);
+    Assert.InRange(time.TotalMilliseconds, 0, 5);
+  }
+
+  [Fact]
+  [Trait("Requirement", "NFR-6")]
+  public void Switch_NothingWorks_EndsBeforeTheTimeLimitAndKeepsTheText()
+  {
+    _desk.Program.RequestDelay = null;
+    _desk.Program.IsShortcutOn = false;
+
+    var time = Replace(_desk, "ghbdtn r");
+
+    // One press only: a second one could skip a layout if the first is late.
+    Assert.Single(_desk.Program.Calls, call => call.SequenceEqual(Shortcut));
+    Assert.Equal(InputOutcome.LayoutNotChanged, _desk.Outcomes[0]);
+    Assert.Equal("привет r", _desk.Program.Screen);
+    Assert.InRange(time.TotalMilliseconds, 100, 450);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-11")]
+  public void Switch_WindowIsInTheBackground_PressesNothing()
+  {
+    _desk.Program.RequestDelay = null;
+    _desk.Program.IsInForeground = false;
+
+    Replace(_desk);
+
+    Assert.Equal(0, _desk.Program.Shortcuts);
+    Assert.Equal(InputOutcome.LayoutNotChanged, _desk.Outcomes[0]);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-11")]
+  public void Switch_ShiftIsHeld_PressesNothing()
+  {
+    _desk.Program.RequestDelay = null;
+    _desk.Type("ghbdtn");
+    _desk.Send(Shift, isDown: true, 0x2A);
+    _desk.Press(0x20, 0x39);
+
+    _desk.RunWorker();
+
+    // With Shift the shortcut goes to the previous layout.
+    Assert.DoesNotContain("+5B", _desk.Program.Calls.SelectMany(call => call));
+    Assert.Equal(InputOutcome.LayoutNotChanged, _desk.Outcomes[0]);
+  }
+
+  [Fact]
+  [Trait("Requirement", "NFR-6")]
+  public void Switch_ShortcutIsCut_ReleasesTheWinKeyWithoutTheStartMenu()
+  {
+    var desk = new ReplacementDesk(AtTheEnd with { LayoutSwitch = LayoutSwitchMethod.Shortcut });
+    desk.Program.Accepted.Enqueue(int.MaxValue);
+    desk.Program.Accepted.Enqueue(1);
+    desk.Program.Accepted.Enqueue(0);
+
+    Replace(desk);
+
+    Assert.Equal(0, desk.Program.Menus);
+    Assert.False(desk.AreKeysStuck);
+  }
+
+  [Fact]
+  [Trait("Requirement", "NFR-6")]
+  public void Switch_EngineGivesUp_EndsAtOnce()
+  {
+    _desk.Program.RequestDelay = null;
+    var waits = 0;
+    _desk.Program.OnWait = _ =>
+    {
+      if (++waits == 1)
+      {
+        _desk.GiveUp();
+      }
+    };
+
+    Replace(_desk);
+
+    Assert.Equal(1, waits);
+    Assert.Equal(0, _desk.Program.Shortcuts);
+    Assert.Equal("привет ", _desk.Program.Screen);
+  }
+
+  /// <summary>Types a word in the wrong layout and returns how long the program works on it.</summary>
+  private static TimeSpan Replace(ReplacementDesk desk, string keys = "ghbdtn ")
+  {
+    desk.Type(keys);
+    var start = desk.Time.GetTimestamp();
+    desk.RunWorker();
+    return desk.Time.GetElapsedTime(start);
+  }
+}

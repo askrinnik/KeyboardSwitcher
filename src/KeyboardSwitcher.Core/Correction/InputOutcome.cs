@@ -15,13 +15,19 @@ public enum InputOutcome
   /// <summary>Another program has the clipboard, so nothing changed.</summary>
   ClipboardBusy,
 
-  /// <summary>Another field has the focus (NFR-4). Nothing was sent.</summary>
+  /// <summary>
+  /// Another field has the focus (NFR-4). Nothing was sent, unless the application needs a pause after the Backspaces and
+  /// the focus moved in it: then the old text is deleted and the new one is missing.
+  /// </summary>
   FocusChanged,
 
   /// <summary>Ctrl, Alt or Win is down unexpectedly. Nothing was sent.</summary>
   ModifierHeld,
 
-  /// <summary>Windows did not accept the input, so the boundary key was not typed.</summary>
+  /// <summary>
+  /// Windows did not accept the input, or only the first part of it, so the boundary key was not typed. The text on the
+  /// screen is unknown.
+  /// </summary>
   InputBlocked,
 
   /// <summary>An error in the worker before the boundary key was typed.</summary>

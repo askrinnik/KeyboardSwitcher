@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Text;
 using System.Windows.Forms.Integration;
 using Wpf = System.Windows.Controls;
@@ -16,6 +17,7 @@ namespace KeyboardSwitcher.TestWindow;
 /// focus password         moves the focus into a password control, which has a window of its own
 /// focus drawn            moves the focus into a text field of WPF
 /// focus drawn-password   moves the focus into a password field of WPF, in the same window as the one before
+/// ignore request         the large field ignores the next request to change the layout
 /// hang                   answers and then handles no message for three seconds
 /// </code>
 /// </remarks>
@@ -30,7 +32,7 @@ internal static class Program
   [STAThread]
   private static void Main()
   {
-    using var field = new TextBox { Multiline = true, AcceptsTab = true, Dock = DockStyle.Fill };
+    using var field = new StubbornTextBox { Multiline = true, AcceptsTab = true, Dock = DockStyle.Fill };
     using var password = new TextBox { UseSystemPasswordChar = true, Dock = DockStyle.Bottom };
     var drawn = new Wpf.TextBox();
     var drawnPassword = new Wpf.PasswordBox();
@@ -81,7 +83,7 @@ internal static class Program
     }
   }
 
-  private static void Answer(Form window, TextBox field, Action<string> moveFocus)
+  private static void Answer(Form window, StubbornTextBox field, Action<string> moveFocus)
   {
     while (Console.ReadLine() is { } command)
     {
@@ -92,6 +94,11 @@ internal static class Program
           field.Select();
           field.Clear();
           _presses = _releases = _characters = 0;
+        }
+
+        if (command == "ignore request")
+        {
+          field.IsNextRequestIgnored = true;
         }
 
         if (command.StartsWith("focus ", StringComparison.Ordinal))
@@ -113,5 +120,25 @@ internal static class Program
     }
 
     window.Invoke(window.Close);
+  }
+
+  /// <summary>A field that can behave like a program that ignores the request to change the layout.</summary>
+  private sealed class StubbornTextBox : TextBox
+  {
+    private const int LayoutRequest = 0x0050;
+
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public bool IsNextRequestIgnored { get; set; }
+
+    protected override void WndProc(ref Message m)
+    {
+      if (m.Msg == LayoutRequest && IsNextRequestIgnored)
+      {
+        IsNextRequestIgnored = false;
+        return;
+      }
+
+      base.WndProc(ref m);
+    }
   }
 }

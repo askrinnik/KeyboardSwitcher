@@ -44,12 +44,15 @@ internal static partial class TestInput
   }
 
   /// <summary>Sends a key that the hook held, as the program does it.</summary>
-  public static void Replay(KeyEvent key) => Send(new KeyInput
+  public static void Replay(KeyEvent key) => Send(key, OwnInput.Marker);
+
+  /// <summary>Sends a key by its place, for example the right Alt.</summary>
+  public static void Send(KeyEvent key, uint marker = 0) => Send(new KeyInput
   {
     VirtualKey = key.VirtualKey,
     ScanCode = key.Key.ScanCode,
     Flags = (key.IsDown ? 0 : KeyUp) | (key.Key.IsExtended ? Extended : 0),
-    ExtraInfo = OwnInput.Marker,
+    ExtraInfo = marker,
   });
 
   /// <summary>Sends what a keyboard sends for Ctrl+Pause. Windows itself chooses the virtual key.</summary>
@@ -63,7 +66,19 @@ internal static partial class TestInput
   public static void Click(nint window)
   {
     Assert.True(GetWindowRect(window, out var area));
-    Assert.True(SetCursorPos((area.Left + area.Right) / 2, (area.Top + area.Bottom) / 2));
+    Click((area.Left + area.Right) / 2, (area.Top + area.Bottom) / 2);
+  }
+
+  /// <summary>Clicks on the title of a window, where a click has no other effect than the foreground.</summary>
+  public static void ClickTitle(nint window)
+  {
+    Assert.True(GetWindowRect(window, out var area));
+    Click((area.Left + area.Right) / 2, area.Top + 15);
+  }
+
+  private static void Click(int x, int y)
+  {
+    Assert.True(SetCursorPos(x, y));
     Send(new Input { Content = { Mouse = { Flags = LeftDown } } });
     Send(new Input { Content = { Mouse = { Flags = LeftUp } } });
   }

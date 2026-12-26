@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using KeyboardSwitcher.Windows.Input;
+using KeyboardSwitcher.Windows.Layouts;
 using KeyboardSwitcher.Windows.Native;
 
 namespace KeyboardSwitcher.IntegrationTests.Input;
@@ -27,6 +28,25 @@ public sealed class InputDesktop : IDisposable
   internal static void AssertAllowed() => Assert.True(
     IsAllowed,
     "The test types into the foreground window. Set KEYBOARDSWITCHER_INPUT_TESTS to true and do not use the computer.");
+
+  /// <summary>Whether the test window gets the keys, and not for example the Start menu.</summary>
+  internal bool HasForeground => IsForeground();
+
+  /// <summary>The text of the large field.</summary>
+  internal string Text => Ask("text");
+
+  /// <summary>The handle of the layout that is on in the test window.</summary>
+  internal nint Layout
+  {
+    get => Layouts.GetActive(Window);
+    set
+    {
+      User32.PostMessage(Window, User32.LayoutRequestMessage, 0, value);
+      Assert.True(WaitFor(() => Layout == value), "The test window does not change its layout.");
+    }
+  }
+
+  private static LayoutSystem Layouts { get; } = new();
 
   /// <summary>Waits until something is true, because input arrives a little later.</summary>
   internal static bool WaitFor(Func<bool> condition) => SpinWait.SpinUntil(
@@ -68,14 +88,20 @@ public sealed class InputDesktop : IDisposable
   internal void AssertClean(InputSystem system)
   {
     _system = system;
-    var isClean = SpinWait.SpinUntil(() => FindKeysDown().Length == 0, TimeSpan.FromSeconds(1)) && !system.HasHook;
+    var isClean = SpinWait.SpinUntil(
+      () => FindKeysDown().Length == 0 && !system.IsCapsLockOn(), TimeSpan.FromSeconds(1)) && !system.HasHook;
     var facts = isClean ? "" : Describe();
     foreach (var key in FindKeysDown())
     {
       TestInput.Send(key, isDown: false, OwnInput.Marker);
     }
 
-    Assert.True(isClean, $"The test left a key or a hook behind. {facts}");
+    if (system.IsCapsLockOn())
+    {
+      TestInput.Press(TestInput.CapsLock, OwnInput.Marker);
+    }
+
+    Assert.True(isClean, $"The test left a key, Caps Lock or a hook behind. {facts}");
   }
 
   /// <summary>Sends a command to the test window, see its program.</summary>
