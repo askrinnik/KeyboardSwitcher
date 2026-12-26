@@ -25,6 +25,7 @@
     <Compile Include="..\KeyboardSwitcher.App.Tests\Telemetry\ProtobufMessage.cs" Link="Telemetry\ProtobufMessage.cs" />
     <Compile Include="..\KeyboardSwitcher.App.Tests\Telemetry\Received*.cs" LinkBase="Telemetry" />
     <Compile Include="..\KeyboardSwitcher.App.Tests\Telemetry\TestReceiver.cs" Link="Telemetry\TestReceiver.cs" />
+    <Compile Include="..\KeyboardSwitcher.App.Tests\Telemetry\ThreadNames.cs" Link="Telemetry\ThreadNames.cs" />
     <Compile Include="..\KeyboardSwitcher.App.Tests\Telemetry\TypedTextSearch.cs" Link="Telemetry\TypedTextSearch.cs" />
     <Compile Include="..\KeyboardSwitcher.Core.Tests\Layouts\StandardLayouts.cs" Link="StandardLayouts.cs" />
     <Compile Include="..\KeyboardSwitcher.Windows.Tests\Input\Recorder.cs" Link="Recorder.cs" />

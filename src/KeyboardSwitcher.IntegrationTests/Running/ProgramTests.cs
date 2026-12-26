@@ -170,21 +170,38 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
     Desktop.AssertTextAndCursor("ghbdtn |", folder.ReadLog);
     AssertLayout(English, folder);
 
+    // With Shift no window opens, so this part does not depend on the tools of the computer.
+    TestInput.Send(TestInput.Shift, isDown: true);
     TestInput.PressPrintScreen();
-    var hasOpened = SpinWait.SpinUntil(() => !Desktop.HasForeground, TimeSpan.FromSeconds(3));
+    TestInput.Send(TestInput.Shift, isDown: false);
+    TestInput.Press(TestInput.Pause);
+    Desktop.AssertTextAndCursor("привет |", folder.ReadLog);
+    AssertLayout(Russian, folder);
+
+    Begin(English);
+    TestInput.Type("ghbdtn ");
+    Desktop.AssertTextAndCursor("ghbdtn |", folder.ReadLog);
+
+    // The program keeps the text only for the windows of the screenshot tools that it knows, so a failure has to tell
+    // which windows had the foreground.
+    var windows = new List<string>();
+    TestInput.PressPrintScreen();
+    var hasOpened = WaitForForeground(isTestWindow: false, TimeSpan.FromSeconds(3), windows);
     if (hasOpened)
     {
       // With our marker, because only the way back matters here.
       TestInput.Press(TestInput.Escape, OwnInput.Marker);
-      Assert.True(InputDesktop.WaitFor(() => Desktop.HasForeground), "The window of the screenshot does not close.");
+      var hasClosed = WaitForForeground(isTestWindow: true, TimeSpan.FromSeconds(10), windows);
+      Assert.True(hasClosed, $"The window of the screenshot does not close. Foreground: {string.Join(" > ", windows)}");
 
-      // The program looks at the focus five times in a second.
-      Thread.Sleep(LayoutTime);
+      // The program looks at the focus five times in a second. Another window can still come.
+      _ = WaitForForeground(isTestWindow: false, LayoutTime, windows);
     }
 
-    TypingReport.Print("Print Screen opened a window", $"{hasOpened}");
+    TypingReport.Print("foreground after Print Screen", string.Join(" > ", windows));
     TestInput.Press(TestInput.Pause);
-    Desktop.AssertTextAndCursor("привет |", folder.ReadLog);
+    Desktop.AssertTextAndCursor(
+      "привет |", () => $"Foreground after Print Screen: {string.Join(" > ", windows)}. Log: {folder.ReadLog()}");
     AssertLayout(Russian, folder);
 
     Assert.DoesNotContain("Correction Automatic", folder.Stop(process), StringComparison.Ordinal);
@@ -278,10 +295,20 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
     Assert.True(delay < 400, $"The computer was too slow for this test: {delay} ms.");
     InputDesktop.WaitFor(() => Desktop.Text.EndsWith(" 123", StringComparison.Ordinal));
     var text = Desktop.Text;
+
+    // Both are right. Only the first one shows that the keys were still held at the end.
+    TypingReport.Print("text after the end of the program with held keys", text);
     Assert.True(text is "привет 123" or "ghbdtn 123", $"Got \"{text}\". Log: {log}");
   }
 
-  /// <summary>Windows removes the hook of a process that ends in any way.</summary>
+  /// <summary>
+  /// Windows removes the hook of a process that ends in any way. The process ends while it waits for the new layout and
+  /// holds the digits.
+  /// </summary>
+  /// <remarks>
+  /// The moment matters. Windows also stops a call that sends keys when the process of the call ends, and then a key that
+  /// was only pressed stays down. No program can repair that after its own end.
+  /// </remarks>
   [Fact(Explicit = true)]
   [Trait("Requirement", "NFR-6")]
   public void Kill_DuringACorrection_TheKeyboardWorks()
@@ -292,12 +319,20 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
     Begin(English);
 
     Desktop.Tell("hang");
-    TestInput.Type("ghbdtn 123");
+    TestInput.Type("ghbdtn ");
+    var start = Stopwatch.GetTimestamp();
+    TestInput.Type("123");
+
+    // The text is usually sent in less than 20 ms, see doc/quality.md. After 100 ms without the
+    // layout the shortcut follows, which sends keys again.
+    Thread.Sleep(40);
+    var delay = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     process.Kill();
     ProgramFolder.WaitForExit(process);
+    Assert.True(delay < 90, $"The computer was too slow for this test: {delay} ms.");
 
-    // The input that came before the end arrives only now. The keys that the process held are lost.
-    Assert.True(InputDesktop.WaitFor(() => Desktop.Text.Length >= "ghbdtn".Length), $"\"{Desktop.Text}\"");
+    // The input that came before the end arrives only now. The digits are lost with the process, so it did hold them.
+    Desktop.AssertText("привет ", folder.ReadLog);
     Thread.Sleep(LayoutTime);
     Desktop.Tell("clear");
     Desktop.Layout = English;
@@ -320,6 +355,7 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
     // The test with telemetry proves that both checks find a connection.
     Assert.Empty(NetworkUse.FindPorts(process));
     Assert.Empty(NetworkUse.FindLibraries(process));
+    PrintIdleTime(process, "without telemetry");
     folder.Stop(process);
   }
 
@@ -413,6 +449,7 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
     TypeUntilCorrected(folder);
     Begin(English);
     PrintResources(process, "after the start");
+    var before = ThreadNames.ReadProcessorTimes(process);
 
     for (var round = 0; round < Rounds; round++)
     {
@@ -422,12 +459,8 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
     }
 
     PrintResources(process, $"after {Rounds * Keys.Length} keys");
-    var busy = process.TotalProcessorTime;
-    await Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-    process.Refresh();
-    TypingReport.Print(
-      "processor time of the program while nobody types",
-      string.Create(CultureInfo.InvariantCulture, $"{(process.TotalProcessorTime - busy).TotalMilliseconds:F0} ms in 5 s"));
+    TypingReport.Print("processor time of the threads for the keys", DescribeThreads(process, before));
+    PrintIdleTime(process, "with telemetry");
 
     var log = folder.Stop(process);
     var telemetry = new ReceivedTelemetry(receiver.Requests);
@@ -471,6 +504,31 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
         $"working set {process.WorkingSet64 / 1048576.0:F0} MB, private memory {process.PrivateMemorySize64 / 1048576.0:F0} MB, "
         + $"processor time {process.TotalProcessorTime.TotalMilliseconds:F0} ms"));
   }
+
+  private static void PrintIdleTime(Process process, string condition)
+  {
+    process.Refresh();
+    var time = process.TotalProcessorTime;
+    var threads = ThreadNames.ReadProcessorTimes(process);
+
+    // Windows counts in steps of about 16 ms, so a shorter time tells little.
+    Thread.Sleep(TimeSpan.FromSeconds(10));
+    process.Refresh();
+    TypingReport.Print(
+      $"processor time of the program {condition} while nobody types",
+      string.Create(
+        CultureInfo.InvariantCulture,
+        $"{(process.TotalProcessorTime - time).TotalMilliseconds:F0} ms in 10 s: {DescribeThreads(process, threads)}"));
+  }
+
+  /// <summary>Shows the threads that have worked since an earlier moment.</summary>
+  private static string DescribeThreads(Process process, Dictionary<string, double> before) => string.Join(
+    ", ",
+    ThreadNames.ReadProcessorTimes(process)
+      .Select(thread => (thread.Key, Time: thread.Value - before.GetValueOrDefault(thread.Key)))
+      .Where(thread => thread.Time > 0)
+      .OrderByDescending(thread => thread.Time)
+      .Select(thread => string.Create(CultureInfo.InvariantCulture, $"{thread.Key} {thread.Time:F0} ms")));
 
   /// <summary>Returns the settings file. The layouts are chosen, because other tests of the same run can load more.</summary>
   /// <param name="more">Other sections of the file.</param>
@@ -536,6 +594,24 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
     Thread.Sleep(LayoutTime);
     Desktop.Tell($"fill {text}");
   }
+
+  /// <summary>Waits until the test window gets or loses the foreground.</summary>
+  /// <param name="isTestWindow">Whether the test window has to have it.</param>
+  /// <param name="time">The longest time.</param>
+  /// <param name="windows">Gets every window that has the foreground meanwhile, in their order.</param>
+  private bool WaitForForeground(bool isTestWindow, TimeSpan time, List<string> windows) => SpinWait.SpinUntil(
+    () =>
+    {
+      Thread.Sleep(5);
+      var window = InputDesktop.DescribeForeground();
+      if (windows.Count == 0 || windows[^1] != window)
+      {
+        windows.Add(window);
+      }
+
+      return Desktop.HasForeground == isTestWindow;
+    },
+    time);
 
   /// <summary>The layout changes a moment after the text.</summary>
   private void AssertLayout(nint expected, ProgramFolder folder) => Assert.True(

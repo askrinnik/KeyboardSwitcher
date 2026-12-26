@@ -142,11 +142,17 @@ public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
     Assert.True(InputDesktop.WaitFor(() => !program.Corrections.IsEmpty), program.Describe());
     program.WaitUntilIdle();
 
-    // The key of the user goes where the focus is, like without the program.
+    // The key of the user goes where the focus is, like without the program. The old and the new text are sent in one
+    // step, so one of the two fields would show it.
     Assert.True(InputDesktop.WaitFor(() => Desktop.Passwords == " "), $"\"{Desktop.Passwords}\" {program.Describe()}");
     Assert.Equal("ghbdtn", Desktop.Text);
     Assert.Equal(English, Desktop.Layout);
-    Assert.Equal(InputOutcome.FocusChanged, Assert.Single(program.Corrections).Outcome);
+
+    // Two threads see the move independently: the check of the replacement gives the first outcome. The focus thread can
+    // tell the engine earlier, and the engine then withdraws the request, which gives the second one.
+    var outcome = Assert.Single(program.Corrections).Outcome;
+    TypingReport.Print("focus moved before the replacement", $"{outcome}");
+    Assert.True(outcome is InputOutcome.FocusChanged or InputOutcome.Interrupted, $"{outcome}. {program.Describe()}");
     Assert.Empty(program.Problems);
   }
 

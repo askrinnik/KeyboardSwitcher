@@ -74,6 +74,7 @@ internal static partial class TestInput
     Send(Ctrl, isDown: false);
   }
 
+  /// <summary>Presses the key that usually opens the selection of a screenshot. With Shift it opens nothing.</summary>
   public static void PressPrintScreen()
   {
     var key = new KeyEvent(new(0x37, IsExtended: true), 0x2C);

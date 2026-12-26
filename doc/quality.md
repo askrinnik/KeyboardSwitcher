@@ -80,36 +80,38 @@ The program does not tell which keys were typed (TEL-3). So its numbers for one 
 that all slow events were of this kind.
 
 Conditions: GitHub-hosted `windows-latest` runner, Release build, 120 rounds of six words, two of which start a
-correction. The runner is shared, and the other test projects run at the same time.
-
-<!-- Fill in from the lines "[input measurement]" of the CI log. The numbers exist only there. -->
+correction. The runner is shared, and the other test projects run at the same time. All numbers of this section are from
+one CI run of 2026-12-26, so they show the size and not the variation.
 
 | Value | Median | 99th percentile | Maximum |
 |---|---|---|---|
-| Program: all key events | TO BE MEASURED | TO BE MEASURED | TO BE MEASURED |
-| Program: letters, upper limit | TO BE MEASURED | TO BE MEASURED | - |
-| Program: boundary keys, upper limit | TO BE MEASURED | TO BE MEASURED | - |
-| Same threads: letters | TO BE MEASURED | TO BE MEASURED | TO BE MEASURED |
-| Same threads: boundary keys | TO BE MEASURED | TO BE MEASURED | TO BE MEASURED |
+| Program: all key events (7,819) | at most 0.01 ms | at most 0.25 ms | 1.396 ms |
+| Program: letters (3,120), upper limit | at most 0.025 ms | at most 0.25 ms | - |
+| Program: boundary keys (720), upper limit | at most 0.1 ms | at most 0.5 ms | - |
+| Same threads: letters (2,760) | 0.017 ms | 0.184 ms | 0.338 ms |
+| Same threads: boundary keys (480) | 0.016 ms | 0.076 ms | 0.105 ms |
 
 The tests fail if a 99th percentile is not below 25 ms. The maximum has no limit in the PRD and none in the tests.
 
-A correction takes longer than its key event, because it runs on another thread while the next keys are held. One CI run
-of 2026-12-26 with the threads in the test process:
+A correction takes longer than its key event, because it runs on another thread while the next keys are held.
+With the threads in the test process:
 
 | Value | Median | 95th percentile | Maximum |
 |---|---|---|---|
-| Boundary key to the finished text (60 corrections) | 13.3 ms | 16.6 ms | 20.6 ms |
-| Boundary key to the confirmed layout (60 corrections) | 7.2 ms | 9.1 ms | 11.0 ms |
-| `Ctrl+Pause` to the converted text and the restored clipboard (40 conversions) | 42.9 ms | 44.0 ms | 47.1 ms |
+| Boundary key to the finished text (60 corrections) | 11.3 ms | 14.8 ms | 16.4 ms |
+| Boundary key to the confirmed layout (60 corrections) | 5.4 ms | 6.9 ms | 10.0 ms |
+| `Ctrl+Pause` to the converted text and the restored clipboard (40 conversions) | 38.7 ms | 39.5 ms | 40.6 ms |
 
 The PRD has no targets for the start, the memory and the processor time. The tests only show them:
 
 | Value | Result |
 |---|---|
-| Start of the process to the working hook | 318 ms in one CI run |
-| Working set and private memory after the start and after 3,840 keys | TO BE MEASURED |
-| Processor time for the keys, and in 5 s without a key | TO BE MEASURED |
+| Start of the process to the working hook | 339 ms |
+| Working set after the start and after 3,840 keys | 87 MB and 100 MB |
+| Private memory after the start and after 3,840 keys | 35 MB and 44 MB |
+| Processor time of the start | 625 ms |
+| Processor time for 3,840 keys with 240 corrections, telemetry on | 3,516 ms |
+| Processor time in 5 s without a key, telemetry on | 94 ms |
 
 ## Telemetry in the Aspire Dashboard
 

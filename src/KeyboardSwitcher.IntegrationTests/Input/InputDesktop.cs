@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using KeyboardSwitcher.Windows.Focus;
 using KeyboardSwitcher.Windows.Input;
 using KeyboardSwitcher.Windows.Layouts;
 using KeyboardSwitcher.Windows.Native;
@@ -35,6 +36,16 @@ public sealed class InputDesktop : IDisposable
 
   /// <summary>Whether the test window gets the keys, and not for example the Start menu.</summary>
   internal bool HasForeground => IsForeground();
+
+  /// <summary>Returns the program and the class of the window that gets the keys. The title can be private.</summary>
+  internal static string DescribeForeground()
+  {
+    var window = User32.GetForegroundWindow();
+    _ = User32.GetWindowThreadProcessId(window, out var processId);
+    Span<char> buffer = stackalloc char[256];
+    var length = User32.GetClassName(window, buffer, buffer.Length);
+    return window == 0 ? "no window" : $"{ProcessInformation.Read(processId).Name} {buffer[..length]}";
+  }
 
   /// <summary>The text of the large field.</summary>
   internal string Text => Ask("text");
@@ -161,20 +172,34 @@ public sealed class InputDesktop : IDisposable
 
   /// <summary>
   /// Tells the facts that separate the causes: another window, a key or a lock key that stayed on, a hook that swallows
-  /// keys, a desktop without input. There are no titles and no key codes, but the modifiers have names.
+  /// keys, a desktop without input. There are no titles and no key codes, but keys that type no text have names.
   /// </summary>
   private string Describe()
   {
     var down = FindKeysDown();
-    return $"Test window in the foreground: {IsForeground()}. "
+    return $"Test window in the foreground: {IsForeground()} ({DescribeForeground()}). "
       + $"Desktop gets input: {_system.IsDesktopActive()}. "
       + $"Keys down: {down.Length} (Shift {IsDown(0x10)}, Ctrl {IsDown(0x11)}, Alt {IsDown(0x12)}, "
-      + $"Win {IsDown(0x5B) || IsDown(0x5C)}). "
+      + $"Win {IsDown(0x5B) || IsDown(0x5C)}; others: {string.Join(", ", down.Select(GetName).Where(name => name != ""))}). "
       + $"Caps Lock: {_system.IsCapsLockOn()}. "
       + $"Hook of the last test still installed: {_system.HasHook}. "
       + $"The window received: {Ask("counts")}.";
 
     bool IsDown(byte key) => _system.IsKeyDown(key);
+
+    static string GetName(byte key) => key switch
+    {
+      0x08 => "Backspace",
+      0x0D => "Enter",
+      0x13 => "Pause",
+      0x1B => "Escape",
+      0x20 => "Space",
+      0x23 => "End",
+      0x2C => "Print Screen",
+      0xE7 => "Unicode character",
+      0x5B or 0x5C or (>= 0xA0 and <= 0xA5) => "",
+      _ => "another key",
+    };
   }
 
   /// <summary>Returns the keys that are down for Windows, but not the mouse buttons and the names without a side.</summary>

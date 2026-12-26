@@ -47,11 +47,13 @@ internal sealed class ReceivedTelemetry(IEnumerable<ReceivedRequest> requests)
   }
 
   /// <summary>Returns the attributes that can be a single key: a number with an unknown meaning or one character.</summary>
+  /// <remarks>A short duration is one character too, so for digits only the name tells the meaning.</remarks>
   public (string Name, string Value)[] PossibleKeys =>
   [
     .. Attributes.Where(attribute =>
-      attribute.Value.Length == 1
-      || (long.TryParse(attribute.Value, out _) && !AllowedNumbers.Contains(attribute.Name))),
+      long.TryParse(attribute.Value, out _)
+        ? !AllowedNumbers.Contains(attribute.Name)
+        : attribute.Value.Length == 1),
   ];
 
   /// <summary>Returns the last state of a histogram. Every export has the values since the start of the program.</summary>

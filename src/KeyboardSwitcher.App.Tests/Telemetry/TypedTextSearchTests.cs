@@ -91,6 +91,24 @@ public sealed class TypedTextSearchTests
     Assert.Contains(("Kind", nameof(CorrectionKind.Automatic)), telemetry.Attributes);
   }
 
+  /// <summary>One digit is a normal duration, but with any other name it can be a key.</summary>
+  [Fact]
+  public async Task PossibleKeys_OneCharacterOrUnknownNumber_IsFoundButNotAShortDuration()
+  {
+    await using var receiver = await TestReceiver.StartAsync();
+    var export = new TelemetryExport(
+      receiver.CreateSettings(), address => new OtlpExporters(address), TelemetryGroup.LongTime);
+    KeyValuePair<string, object?>[] attributes =
+      [new("Milliseconds", 7), new("Count", 65), new("digit", 7), new("code", 65), new("letter", "g"), new("mark", ";")];
+    export.CreateLogger("").Log(LogLevel.Information, 0, attributes, null, (_, _) => "planted");
+    export.Dispose();
+    await export.Work;
+
+    var telemetry = new ReceivedTelemetry(receiver.Requests);
+    Assert.Contains(("Milliseconds", "7"), telemetry.Attributes);
+    Assert.Equal([("digit", "7"), ("code", "65"), ("letter", "g"), ("mark", ";")], telemetry.PossibleKeys);
+  }
+
   [Fact]
   [Trait("Requirement", "NFR-1")]
   public async Task FindHistograms_ExportedDurations_HasTheirNumberBucketsAndMaximum()
