@@ -18,10 +18,18 @@ internal sealed class TrayIcon : IDisposable
   /// <summary>The taskbar can get its new size later than the programs hear about it.</summary>
   internal static readonly TimeSpan SizeDelay = TimeSpan.FromSeconds(2);
 
+  /// <summary>
+  /// The pauses between the attempts to add the icon again. With autostart the program can be ready before the Explorer,
+  /// which then refuses the icon for some seconds without telling it later.
+  /// </summary>
+  internal static readonly TimeSpan[] RepeatPauses =
+    [.. new[] { 2, 3, 5, 10, 20, 40, 60, 120 }.Select(seconds => TimeSpan.FromSeconds(seconds))];
+
   private readonly INotificationIcon _icon;
   private readonly Action<Action> _post;
   private readonly Func<int> _getSize;
   private readonly ITimer _sizeTimer;
+  private readonly ITimer _repeatTimer;
 
   // Windows gets a copy of a picture, but NotifyIcon needs the current one again when the Explorer starts. There are at
   // most two for each installed layout.
@@ -30,6 +38,7 @@ internal sealed class TrayIcon : IDisposable
 
   private TrayIconLook? _next;
   private TrayIconLook? _shown;
+  private int _repeats;
   private volatile bool _isEnded;
 
   /// <summary>Creates the icon. It is not visible before the first <see cref="Show"/>.</summary>
@@ -43,6 +52,8 @@ internal sealed class TrayIcon : IDisposable
     _post = post;
     _getSize = getSize;
     _sizeTimer = time.CreateTimer(_ => _post(Update), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+
+    _repeatTimer = time.CreateTimer(_ => _post(Repeat), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 
     // A change of the scaling comes as one or the other.
     SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
@@ -78,6 +89,7 @@ internal sealed class TrayIcon : IDisposable
     SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
     SystemEvents.UserPreferenceChanged -= OnDisplayChanged;
     _sizeTimer.Dispose();
+    _repeatTimer.Dispose();
     _icon.Dispose();
     ReleasePictures();
   }
@@ -125,7 +137,30 @@ internal sealed class TrayIcon : IDisposable
       Array.ForEach(old, picture => picture.Dispose());
     }
 
+    if (_shown is null)
+    {
+      WaitForRepeat();
+    }
+
     _shown = look;
+  }
+
+  private void Repeat()
+  {
+    if (!_isEnded)
+    {
+      _icon.Repeat();
+      WaitForRepeat();
+    }
+  }
+
+  private void WaitForRepeat()
+  {
+    if (_repeats < RepeatPauses.Length)
+    {
+      _repeatTimer.Change(RepeatPauses[_repeats], Timeout.InfiniteTimeSpan);
+      _repeats++;
+    }
   }
 
   private Icon GetPicture(TrayIconLook look)

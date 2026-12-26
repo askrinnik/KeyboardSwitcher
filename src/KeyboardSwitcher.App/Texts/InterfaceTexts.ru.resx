@@ -63,4 +63,58 @@
   <data name="TrayForeignLayout" xml:space="preserve">
     <value>посторонняя раскладка</value>
   </data>
+  <data name="SettingsTitle" xml:space="preserve">
+    <value>Настройки KeyboardSwitcher</value>
+  </data>
+  <data name="SettingsSections" xml:space="preserve">
+    <value>Разделы</value>
+  </data>
+  <data name="SettingsNoWriteAccess" xml:space="preserve">
+    <value>Изменение действует, но не сохранено: приложению запрещено писать в свою папку. Выйдите из приложения, перенесите его папку туда, где можно создавать файлы, например в «Документы», и запустите его оттуда.</value>
+  </data>
+  <data name="SettingsWriteFailed" xml:space="preserve">
+    <value>Изменение действует, но не сохранено. Проверьте, что на диске есть место и что файл settings.json не открыт в другой программе. Следующее изменение снова сохранит все настройки.</value>
+  </data>
+  <data name="GeneralName" xml:space="preserve">
+    <value>Общие</value>
+  </data>
+  <data name="GeneralAutoCorrectionHint" xml:space="preserve">
+    <value>Исправляет слова, набранные не в той раскладке. Горячие клавиши работают и без него.</value>
+  </data>
+  <data name="GeneralLetterCase" xml:space="preserve">
+    <value>Исправлять случайный Caps Lock</value>
+  </data>
+  <data name="GeneralLetterCaseHint" xml:space="preserve">
+    <value>«пРИВЕТ» становится «Привет», а Caps Lock выключается. Это часть автоисправления, она действует только в приложениях с обычным режимом.</value>
+  </data>
+  <data name="GeneralLanguage" xml:space="preserve">
+    <value>Язык интерфейса</value>
+  </data>
+  <data name="GeneralLanguageOfWindows" xml:space="preserve">
+    <value>Как в Windows</value>
+  </data>
+  <data name="GeneralAutostart" xml:space="preserve">
+    <value>Запускать вместе с Windows</value>
+  </data>
+  <data name="GeneralAutostartHint" xml:space="preserve">
+    <value>Приложение запускается при входе в систему. Права администратора не нужны.</value>
+  </data>
+  <data name="AutostartBlocked" xml:space="preserve">
+    <value>Windows не запускает приложение: оно отключено в диспетчере задач или в параметрах Windows. Включите его там.</value>
+  </data>
+  <data name="AutostartOpenPage" xml:space="preserve">
+    <value>Открыть автозагрузку Windows</value>
+  </data>
+  <data name="AutostartRefused" xml:space="preserve">
+    <value>Windows не приняла изменение. Причиной может быть защитная программа или правило вашей организации.</value>
+  </data>
+  <data name="AutostartTemporaryFolder" xml:space="preserve">
+    <value>Приложение запущено из временной папки, которую Windows может удалить. Сначала распакуйте его в постоянную папку.</value>
+  </data>
+  <data name="AutostartOtherCopy" xml:space="preserve">
+    <value>Windows запускает другую копию приложения, из другой папки. Включите, чтобы запускалась эта копия.</value>
+  </data>
+  <data name="AutostartRemovableDisk" xml:space="preserve">
+    <value>Приложение находится на съёмном или сетевом диске. Оно запустится, только если диск доступен при входе в систему.</value>
+  </data>
 </root>

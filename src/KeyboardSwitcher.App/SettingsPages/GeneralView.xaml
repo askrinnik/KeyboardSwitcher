@@ -1,0 +1,48 @@
+<UserControl x:Class="KeyboardSwitcher.App.SettingsPages.GeneralView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="clr-namespace:KeyboardSwitcher.App.SettingsPages">
+  <UserControl.Resources>
+    <ResourceDictionary Source="SettingsStyles.xaml" />
+  </UserControl.Resources>
+  <StackPanel>
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <pages:SettingCheckBox Content="{Binding Texts.MenuAutoCorrection}"
+                               Hint="{Binding Texts.GeneralAutoCorrectionHint}"
+                               IsChecked="{Binding IsAutoCorrectionOn}" />
+        <pages:SettingCheckBox Margin="0,12,0,0"
+                               Content="{Binding Texts.GeneralLetterCase}"
+                               Hint="{Binding Texts.GeneralLetterCaseHint}"
+                               IsChecked="{Binding IsLetterCaseCorrectionOn}" />
+      </StackPanel>
+    </Border>
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <TextBlock Margin="0,0,0,6" Text="{Binding Texts.GeneralLanguage}" TextWrapping="Wrap" />
+        <ComboBox MinWidth="200"
+                  HorizontalAlignment="Left"
+                  AutomationProperties.Name="{Binding Texts.GeneralLanguage}"
+                  DisplayMemberPath="Name"
+                  ItemsSource="{Binding Languages, Mode=OneTime}"
+                  SelectedItem="{Binding Language}" />
+      </StackPanel>
+    </Border>
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <pages:SettingCheckBox Content="{Binding Texts.GeneralAutostart}"
+                               Hint="{Binding Texts.GeneralAutostartHint}"
+                               IsChecked="{Binding IsAutostartOn}"
+                               IsEnabled="{Binding CanChangeAutostart}" />
+        <pages:MessageText Margin="0,12,0,0"
+                           Text="{Binding AutostartNote}"
+                           Visibility="{Binding HasAutostartNote, Converter={StaticResource ToVisibility}}" />
+        <Button Margin="0,8,0,0"
+                Command="{Binding OpenStartupPage}"
+                Content="{Binding Texts.AutostartOpenPage}"
+                Visibility="{Binding IsAutostartBlocked, Converter={StaticResource ToVisibility}}" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

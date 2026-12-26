@@ -18,5 +18,6 @@
     <Compile Include="..\KeyboardSwitcher.Windows.Tests\Layouts\FakeLayoutSystem.cs" Link="Fakes\FakeLayoutSystem.cs" />
     <Compile Include="..\KeyboardSwitcher.Windows.Tests\Replacement\FakeProgram.cs" Link="Fakes\FakeProgram.cs" />
     <Compile Include="..\KeyboardSwitcher.Windows.Tests\Selection\FakeClipboard.cs" Link="Fakes\FakeClipboard.cs" />
+    <Compile Include="..\KeyboardSwitcher.Windows.Tests\Startup\FakeRunKey.cs" Link="Fakes\FakeRunKey.cs" />
   </ItemGroup>
 </Project>

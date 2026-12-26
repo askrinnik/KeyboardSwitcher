@@ -1,13 +1,19 @@
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using KeyboardSwitcher.App.Settings;
+using KeyboardSwitcher.App.SettingsPages;
 using KeyboardSwitcher.App.Tray;
 using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.IntegrationTests.Input;
 using KeyboardSwitcher.IntegrationTests.Replacement;
+using KeyboardSwitcher.Windows.Native;
 using KeyboardSwitcher.Windows.Shell;
+using KeyboardSwitcher.Windows.Startup;
+using KeyboardSwitcher.Windows.Tests.Startup;
 
 namespace KeyboardSwitcher.IntegrationTests.Tray;
 
@@ -58,6 +64,31 @@ public sealed class TrayMenuFocusTests(InputDesktop desktop) : LiveTest(desktop)
     AssertFieldGetsKeys();
   }
 
+  /// <summary>The menu gives the focus back when it closes, but not in this case.</summary>
+  [Fact(Explicit = true)]
+  [Trait("Requirement", "FR-75")]
+  [Trait("Requirement", "FR-80")]
+  public void Settings_ChosenTwice_OpenOneWindowInFrontAndOnTheScreen()
+  {
+    using var icon = new IconWindow();
+    for (var round = 0; round < 2; round++)
+    {
+      icon.OpenMenu();
+      TestInput.Press(TestInput.Down);
+      TestInput.Press(TestInput.Down);
+      TestInput.Press(TestInput.Down);
+      TestInput.Press(TestInput.Enter);
+      icon.AssertSettingsInFront();
+
+      // The window could cover the test window. The next choice has to restore it.
+      icon.MinimizeSettings();
+      TestInput.ClickTitle(Desktop.Window);
+      Assert.True(InputDesktop.WaitFor(() => Desktop.HasForeground), InputDesktop.DescribeForeground());
+    }
+
+    Assert.Equal(1, icon.SettingsWindows);
+  }
+
   private void AssertFieldGetsKeys()
   {
     Assert.True(InputDesktop.WaitFor(() => Desktop.HasForeground), InputDesktop.DescribeForeground());
@@ -72,6 +103,9 @@ public sealed class TrayMenuFocusTests(InputDesktop desktop) : LiveTest(desktop)
     private readonly TaskCompletionSource<Dispatcher> _dispatcher = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private volatile AppSettings _settings = AppSettings.Default;
     private TrayMenuWindow? _menu;
+    private SettingsWindow? _settingsWindow;
+    private SettingsWindowOpener? _opener;
+    private int _settingsWindows;
 
     public IconWindow()
     {
@@ -98,23 +132,65 @@ public sealed class TrayMenuFocusTests(InputDesktop desktop) : LiveTest(desktop)
         $"The menu is not {(isOpen ? "open with the focus" : "closed")}. {InputDesktop.DescribeForeground()}");
     }
 
+    /// <summary>How many settings windows were created.</summary>
+    public int SettingsWindows => _dispatcher.Task.GetAwaiter().GetResult().Invoke(() => _settingsWindows);
+
+    /// <summary>Waits until the settings window has the keys, and checks that it is completely on the monitor.</summary>
+    public void AssertSettingsInFront()
+    {
+      var dispatcher = _dispatcher.Task.GetAwaiter().GetResult();
+      Assert.True(
+        InputDesktop.WaitFor(() => dispatcher.Invoke(
+          () => _settingsWindow is { IsActive: true, IsKeyboardFocusWithin: true } window
+            && User32.GetForegroundWindow() == new WindowInteropHelper(window).Handle)),
+        $"The settings window is not in front. {InputDesktop.DescribeForeground()}");
+      dispatcher.Invoke(() =>
+      {
+        var handle = new WindowInteropHelper(_settingsWindow!).Handle;
+        Assert.True(User32.GetWindowRect(handle, out var place));
+        Assert.True(User32.GetCursorPos(out var cursor));
+        var info = new User32.MonitorInfo { Size = (uint)Unsafe.SizeOf<User32.MonitorInfo>() };
+        Assert.True(User32.GetMonitorInfo(User32.MonitorFromPoint(cursor, User32.NearestMonitor), ref info));
+        Assert.InRange(place.Left, info.Work.Left, place.Right - 1);
+        Assert.InRange(place.Top, info.Work.Top, place.Bottom - 1);
+        Assert.InRange(place.Right, place.Left + 1, info.Work.Right);
+        Assert.InRange(place.Bottom, place.Top + 1, info.Work.Bottom);
+      });
+    }
+
+    public void MinimizeSettings() => _dispatcher.Task.GetAwaiter().GetResult().Invoke(
+      () => _settingsWindow!.WindowState = WindowState.Minimized);
+
     public void Dispose()
     {
       _dispatcher.Task.GetAwaiter().GetResult().InvokeShutdown();
       Assert.True(_thread.Join(TimeSpan.FromSeconds(10)), "The thread of the menu does not end.");
     }
 
+    private void OpenSettings() => _opener!.Open();
+
+    /// <summary>The entry of the autostart is not the one of Windows, so that nothing changes on the computer.</summary>
+    private SettingsWindow CreateSettings(SettingsChanges changes, ForegroundWindow foreground)
+    {
+      _settingsWindows++;
+      var autostart = new Autostart(new FakeRunKey(), "KeyboardSwitcher.exe", _ => true, ProgramPlace.Fixed);
+      return _settingsWindow = new(
+        new(changes, [new GeneralSection(changes, autostart, () => { }, _ => { })]), foreground.Remember);
+    }
+
     private void Run()
     {
       using var foreground = new ForegroundWindow();
-      var model = new TrayMenuModel(
+      var changes = new SettingsChanges(
         change =>
         {
           _settings = change(_settings);
           return null;
         },
-        _ => { },
-        () => { });
+        _ => { });
+      var model = new TrayMenuModel(changes, () => _menu!.OpenInstead(OpenSettings), () => { });
+
+      _opener = new(() => CreateSettings(changes, foreground));
 
       // In a corner, so that it does not cover the test window, and without the focus, like the taskbar.
       var icon = new Window
@@ -141,6 +217,7 @@ public sealed class TrayMenuFocusTests(InputDesktop desktop) : LiveTest(desktop)
       _dispatcher.SetResult(Dispatcher.CurrentDispatcher);
       _handle.SetResult(new WindowInteropHelper(icon).Handle);
       Dispatcher.Run();
+      _settingsWindow?.Close();
       icon.Close();
     }
   }

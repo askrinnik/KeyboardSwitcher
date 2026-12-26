@@ -26,6 +26,11 @@ internal sealed class IconRecorder : INotificationIcon
     OnShow(tooltip);
   }
 
+  /// <summary>How often the icon was added again.</summary>
+  public int Repeats { get; private set; }
+
+  public void Repeat() => Repeats++;
+
   public void Hide() => IsHidden = true;
 
   public void Dispose() => IsDisposed = true;

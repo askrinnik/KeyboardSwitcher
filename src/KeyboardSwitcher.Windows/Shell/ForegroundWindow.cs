@@ -33,6 +33,18 @@ public sealed class ForegroundWindow : IDisposable
   public static bool Take(nint window) => User32.SetForegroundWindow(window);
 
   /// <summary>
+  /// Remembers a window of this process in which the user works now. The windows of the other processes are remembered
+  /// without it.
+  /// </summary>
+  public void Remember(nint window)
+  {
+    if (window != 0 && IsOfUser(NotificationArea.GetClass(window)))
+    {
+      _last = window;
+    }
+  }
+
+  /// <summary>
   /// Hides a window of this process. If it, or another one of this process, is still in front, the last window of the
   /// user comes back; otherwise the user has chosen another window already.
   /// </summary>
@@ -64,12 +76,4 @@ public sealed class ForegroundWindow : IDisposable
   /// <summary>Whether the user can work in a window of this class. The taskbar is only the way to the menu.</summary>
   internal static bool IsOfUser(string className) =>
     className is not ("" or StagingClass) && !NotificationArea.IsTaskbar(className);
-
-  private void Remember(nint window)
-  {
-    if (window != 0 && IsOfUser(NotificationArea.GetClass(window)))
-    {
-      _last = window;
-    }
-  }
 }

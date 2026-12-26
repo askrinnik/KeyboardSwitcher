@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Windows.Forms;
+using KeyboardSwitcher.Windows.Shell;
 
 namespace KeyboardSwitcher.App.Tray;
 
@@ -29,6 +30,8 @@ internal sealed class NotificationIcon : INotificationIcon
     _icon.Text = tooltip;
     _icon.Visible = true;
   }
+
+  public void Repeat() => NotificationArea.AddIconsAgain();
 
   // It has a lock of its own, and Windows takes the request from every thread.
   public void Hide() => _icon.Visible = false;

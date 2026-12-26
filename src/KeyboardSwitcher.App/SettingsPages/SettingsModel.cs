@@ -1,0 +1,72 @@
+using System.Windows.Markup;
+using CommunityToolkit.Mvvm.ComponentModel;
+using KeyboardSwitcher.App.Settings;
+using KeyboardSwitcher.App.Texts;
+
+namespace KeyboardSwitcher.App.SettingsPages;
+
+/// <summary>The content of the settings window (FR-80). It follows the settings until it is disposed.</summary>
+internal sealed class SettingsModel : ObservableObject, IDisposable
+{
+  private readonly SettingsChanges _changes;
+  private SettingsSection _selected;
+
+  /// <summary>Creates the content.</summary>
+  /// <param name="changes">The settings.</param>
+  /// <param name="sections">The sections in the order of the list. There is at least one.</param>
+  public SettingsModel(SettingsChanges changes, IReadOnlyList<SettingsSection> sections)
+  {
+    _changes = changes;
+    Sections = sections;
+    _selected = sections[0];
+    changes.Changed += OnChanged;
+  }
+
+  public InterfaceTexts Texts => InterfaceTexts.For(_changes.Settings.InterfaceLanguage);
+
+  /// <summary>Tells a screen reader which voice it needs.</summary>
+  public XmlLanguage Language => XmlLanguage.GetLanguage(Texts.Culture.IetfLanguageTag);
+
+  public IReadOnlyList<SettingsSection> Sections { get; }
+
+  public SettingsSection Selected
+  {
+    get => _selected;
+    set => SetProperty(ref _selected, value);
+  }
+
+  /// <summary>Why the last change is not saved and what helps, or an empty text (FR-84, CFG-1).</summary>
+  public string SaveProblem => _changes.SaveError switch
+  {
+    null => "",
+    SettingsSaveError.NoWriteAccess => Texts.SettingsNoWriteAccess,
+    _ => Texts.SettingsWriteFailed,
+  };
+
+  public bool HasSaveProblem => _changes.SaveError is not null;
+
+  /// <summary>Called when the user comes to the window.</summary>
+  public void OnActivated()
+  {
+    foreach (var section in Sections)
+    {
+      section.OnActivated();
+    }
+  }
+
+  public void Dispose() => _changes.Changed -= OnChanged;
+
+  private void OnChanged(object? sender, EventArgs e)
+  {
+    foreach (var section in Sections)
+    {
+      section.Refresh();
+    }
+
+    // Not the list of the sections, because it would lose the focus.
+    OnPropertyChanged(nameof(Texts));
+    OnPropertyChanged(nameof(Language));
+    OnPropertyChanged(nameof(SaveProblem));
+    OnPropertyChanged(nameof(HasSaveProblem));
+  }
+}

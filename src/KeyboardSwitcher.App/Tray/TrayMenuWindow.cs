@@ -71,6 +71,16 @@ internal sealed class TrayMenuWindow(
     Menu.IsOpen = true;
   }
 
+  /// <summary>
+  /// Opens a window from the menu. The menu has the foreground, so Windows lets it pass that on, and the menu must not
+  /// give it back to the last window of the user afterwards.
+  /// </summary>
+  public void OpenInstead(Action openWindow)
+  {
+    openWindow();
+    Close();
+  }
+
   /// <summary>Closes the menu, if it is open.</summary>
   public void Close()
   {
