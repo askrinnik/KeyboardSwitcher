@@ -18,5 +18,9 @@
     <Compile Include="..\KeyboardSwitcher.Core.Tests\Layouts\StandardLayouts.cs" Link="StandardLayouts.cs" />
     <Compile Include="..\KeyboardSwitcher.Windows.Tests\Input\Recorder.cs" Link="Recorder.cs" />
     <Compile Include="..\KeyboardSwitcher.Windows.Tests\Focus\FocusRecorder.cs" Link="FocusRecorder.cs" />
+    <Compile Include="..\KeyboardSwitcher.Windows.Tests\Layouts\TestNative.cs" Link="TestNative.cs" />
+    <Compile Include="..\KeyboardSwitcher.Windows.Tests\Layouts\WindowsLayouts.cs" Link="WindowsLayouts.cs" />
+    <Compile Include="..\KeyboardSwitcher.Windows.Tests\Replacement\ShippedCorrector.cs" Link="ShippedCorrector.cs" />
+    <None Include="..\..\data\*.dat" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

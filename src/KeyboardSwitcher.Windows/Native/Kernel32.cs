@@ -29,4 +29,25 @@ internal static partial class Kernel32
   [LibraryImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", StringMarshalling = StringMarshalling.Utf16)]
   [return: MarshalAs(UnmanagedType.Bool)]
   internal static partial bool QueryFullProcessImageName(nint process, uint flags, Span<char> path, ref uint length);
+
+  internal const uint HighResolutionTimer = 0x2;
+  internal const uint AllTimerAccess = 0x1F0003;
+  internal const uint Infinite = 0xFFFFFFFF;
+
+  [LibraryImport("kernel32.dll", EntryPoint = "CreateWaitableTimerExW")]
+  internal static partial nint CreateWaitableTimerEx(nint attributes, nint name, uint flags, uint access);
+
+  /// <param name="timer">The timer.</param>
+  /// <param name="dueTime">In units of 100 ns; a negative value is relative to now.</param>
+  /// <param name="period">Zero for a single signal.</param>
+  /// <param name="routine">Not used.</param>
+  /// <param name="argument">Not used.</param>
+  /// <param name="canResume">Whether it wakes the computer.</param>
+  [LibraryImport("kernel32.dll")]
+  [return: MarshalAs(UnmanagedType.Bool)]
+  internal static partial bool SetWaitableTimer(
+    nint timer, in long dueTime, int period, nint routine, nint argument, [MarshalAs(UnmanagedType.Bool)] bool canResume);
+
+  [LibraryImport("kernel32.dll")]
+  internal static partial uint WaitForSingleObject(nint handle, uint milliseconds);
 }

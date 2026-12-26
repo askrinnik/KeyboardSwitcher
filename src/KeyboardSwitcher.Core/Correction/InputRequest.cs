@@ -24,7 +24,10 @@ public abstract class InputRequest
   {
   }
 
-  /// <summary>True if the engine no longer waits. A worker that has begun then ends without further steps.</summary>
+  /// <summary>
+  /// True if the engine no longer waits. A worker that has begun then ends without further steps, but it still types the
+  /// new text if the old one is deleted already.
+  /// </summary>
   public bool IsAbandoned => _isAbandoned;
 
   /// <summary>
