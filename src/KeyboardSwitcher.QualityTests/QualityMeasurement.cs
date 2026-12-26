@@ -64,13 +64,17 @@ internal sealed class QualityMeasurement
     return result;
   }
 
+  /// <summary>Divides a sentence at the white space, with the marks as people type them.</summary>
+  public static string[] SplitTyped(string sentence) => string
+    .Concat(sentence.Select(character => TypedMarks.GetValueOrDefault(character) ?? character.ToString()))
+    .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+
   private void Add(string sentence, Language language, TypingSimulator simulator)
   {
     var correct = default(TypingState);
     var wrongStart = new TypingState(IsLayoutWrong: true, Phrase: default);
     var wrongStartWords = new List<WordOutcome>();
-    var typed = string.Concat(sentence.Select(character => TypedMarks.GetValueOrDefault(character) ?? character.ToString()));
-    foreach (var text in typed.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+    foreach (var text in SplitTyped(sentence))
     {
       if (!simulator.TryGetKeys(text, language, out var keys, out var typedLanguage))
       {

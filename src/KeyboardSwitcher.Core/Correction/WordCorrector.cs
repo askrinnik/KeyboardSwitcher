@@ -198,7 +198,10 @@ public sealed class WordCorrector(LanguageDetector detector)
     && detection.Margin > _detector.Options.CarefulThreshold
     && ProtectedText.IsProof(reading, _detector.ModelOf(language).Words, isAfterQuotationMark);
 
-  /// <summary>Corrects the letter case of the chosen reading, unless the word list speaks against it.</summary>
+  /// <summary>
+  /// Corrects the letter case of the chosen reading, unless the word list speaks against it. An unknown word stays as
+  /// typed, also after a correction of the layout.
+  /// </summary>
   private LetterCaseCorrection CorrectLetterCase(
     ReadOnlySpan<char> text,
     ReadOnlySpan<KeyStroke> keys,
@@ -220,11 +223,18 @@ public sealed class WordCorrector(LanguageDetector detector)
     }
 
     var word = text.Slice(start, LanguageDetector.GetWordLength(text[start..]));
-    _detector.ModelOf(language).Words.TryGetWord(word, out var info);
+    var isKnown = _detector.ModelOf(language).Words.TryGetWord(word, out var info);
 
     // English terms have spellings such as "OAuth", "IPsec" and "iOS". Russian ones are written like all other words.
     var isOwnSpelling = language == Language.English && info.IsTechnicalTerm;
-    if (isOwnSpelling || (correction == LetterCaseCorrection.PossibleLongShift && info.LogFrequency < UsualWord))
+    var isProven = correction switch
+    {
+      // Names of types such as "IEnumerable" have the shape of a long Shift too (FR-21).
+      LetterCaseCorrection.LongShift => isKnown,
+      LetterCaseCorrection.PossibleLongShift => info.LogFrequency >= UsualWord,
+      _ => true,
+    };
+    if (isOwnSpelling || !isProven)
     {
       return LetterCaseCorrection.None;
     }

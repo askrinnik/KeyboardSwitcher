@@ -40,15 +40,36 @@ visible: at most 1% false corrections in the normal and 0.5% in the careful mode
 | Commands | 0 of 189 | 0 of 189 | 77% | 76% |
 | Paths | 0 of 65 | 0 of 65 | 80% | 80% |
 | Addresses | 0 of 34 | 0 of 34 | 93% | 93% |
-| Identifiers | 2 of 82 | 0 of 82 | 75% | 75% |
+| Identifiers | 0 of 82 | 0 of 82 | 78% | 75% |
 | Versions | 0 of 32 | 0 of 32 | 48% | 48% |
 | Code | 0 of 149 | 0 of 149 | 77% | 74% |
 | Log lines | 0 of 74 | 0 of 74 | 96% | 96% |
 | Chat | 0 of 216 | 0 of 216 | 87% | 85% |
-| **All** | **0.24% (2 of 841)** | **0.00% (0 of 841)** | **81%** | **80%** |
+| **All** | **0.00% (0 of 841)** | **0.00% (0 of 841)** | **81%** | **80%** |
 
 The tuning part gives nearly the same: 0.11% and 0% false corrections, 82% and 81% fixed. No constant of the core was
 changed after this measurement.
+
+## Long Shift
+
+A word such as `ПРивет` is corrected only if the word list has it (FR-21), because `IEnumerable` has the same shape. The
+condition has no constant. For the measurement, each word that the text writes with one capital is typed once with Shift
+held for two letters, in the normal mode. "Before" is without the condition. The word list decides, however rare the word
+is in it.
+
+| Repaired, final part | Russian, before | Russian, after | English, before | English, after |
+|---|---|---|---|---|
+| 4 letters and more | 99.94% (3,216 of 3,218) | 97.42% (3,135) | 99.77% (3,517 of 3,525) | 94.55% (3,333) |
+| 3 letters | 99.52% (1,672 of 1,680) | 99.52% | 95.17% (1,893 of 1,989) | 95.17% |
+| Typed in the wrong layout too, all lengths | 99.27% (4,862 of 4,898) | 97.69% (4,785) | 97.88% (5,397 of 5,514) | 94.58% (5,215) |
+
+- The condition loses 81 Russian and 184 English words. Most are names, for example `Татоэба` and `Ziri`; `Ziri`
+  alone is 49 of them.
+- If the layout is wrong too, it is still corrected, and an unknown word keeps its two capitals: `RHfvbyjh` becomes
+  `КРаминор`. The layout is right as often as before: 99.33% and 99.71%.
+- The tuning part gives nearly the same: 99.91% before and 97.02% after in Russian, 99.80% and 94.82% in English.
+- In the technical text, 41 instead of 43 of 77 words are repaired. Most of the others are parts of names with marks or
+  terms, which stay on purpose. In return, no correct word is changed any more: 0 instead of 2 of 841.
 
 ## Reduction of the known errors
 
@@ -222,10 +243,10 @@ quiet machine add `-class "*LatencyTests"`. In GitHub Actions the reports are on
 
 | Example | What happens | Cause |
 |---|---|---|
-| `IEnumerable`, `IDisposable` | Become `Ienumerable`, `Idisposable` in the normal mode | Two capitals and then small letters are the shape of a long Shift (FR-21). The careful mode does not change the letter case |
+| `ТАтоэба`, `ZIri` | Stay as typed | The word list does not have the name, so it can be a type such as `IEnumerable` (FR-21) |
 | `gb` in a Russian phrase | Becomes `пи` in the normal mode | Both readings are known, and the context decides |
 | `HFCs`; `v,` with a wrong context | Become `РАСы`, `мб` | The other reading is a known word |
-| `AEneas` | Becomes `Aeneas` | The shape of a long Shift |
+| `AEneas` | Becomes `Aeneas` in the normal mode | The shape of a long Shift, and the word list has the name with one capital |
 | `руку`, `луны`; `here` in a Russian phrase | Stay in the wrong layout | The keys are a frequent word of the other language: `here`, `keys`, `руку` |
 | `США`, `TV`, `OK` | Often stay in the wrong layout | A short word in capitals is protected as an abbreviation (FR-17) |
 | `"Да`, `"Я` | The word is fixed after Russian text, but the mark before it stays `@` | The mark is a boundary and keeps its character, like the one after a word (FR-13) |

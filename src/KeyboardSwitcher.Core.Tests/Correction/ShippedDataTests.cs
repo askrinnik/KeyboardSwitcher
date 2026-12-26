@@ -49,12 +49,45 @@ public class ShippedDataTests(ShippedDataTests.ShippedData data) : IClassFixture
   [Trait("Requirement", "FR-22")]
   public void Decide_DoNotCorrectRule_KeepsTheTwoCapitals()
   {
-    Assert.True(WordRule.TryCreate("DBase", WordRuleAction.DoNotCorrect, out var rule, out _));
+    Assert.True(WordRule.TryCreate("AEneas", WordRuleAction.DoNotCorrect, out var rule, out _));
     Assert.True(WordRuleSet.TryCreate([rule], StandardLayouts.Both, out var rules, out _));
 
-    Assert.Equal("Dbase", Decide("DBase").Text);
-    Assert.Equal("DBase", Decide("DBase", rules: rules).Text);
+    Assert.Equal("Aeneas", Decide("AEneas").Text);
+    Assert.Equal("AEneas", Decide("AEneas", rules: rules).Text);
   }
+
+  // Acceptance criterion 18 of the PRD.
+  [Theory]
+  [InlineData("IEnumerable")]
+  [InlineData("IDisposable")]
+  [InlineData("IQueryable")]
+  [InlineData("ТАтоэба")]
+  [InlineData("КРаминор")]
+  [InlineData("KRaminor")]
+  [Trait("Requirement", "FR-21")]
+  [Trait("Requirement", "AL-4")]
+  public void Decide_LongShiftInAnUnknownWord_Stays(string typed)
+  {
+    Assert.Equal(typed, Decide(typed).Text);
+    Assert.Equal(typed, Decide(typed, new(Language.Russian)).Text);
+  }
+
+  // Forms of Russian words are known too. "AEneas" is a known limit: the name with one capital is in the word list.
+  [Theory]
+  [InlineData("ПРивет", "Привет")]
+  [InlineData("ПРиветами", "Приветами")]
+  [InlineData("\"ПРивет\",", "\"Привет\",")]
+  [InlineData("HEllo", "Hello")]
+  [InlineData("\"HEllo\",", "\"Hello\",")]
+  [InlineData("GHbdtn", "Привет")]
+  [InlineData("РУддщ", "Hello")]
+  [InlineData("RHfvbyjh", "КРаминор")]
+  [InlineData("ШУтгьукфиду", "IEnumerable")]
+  [InlineData("ШВшызщыфиду", "IDisposable")]
+  [InlineData("AEneas", "Aeneas")]
+  [Trait("Requirement", "FR-21")]
+  public void Decide_LongShift_GivesOneCapitalOnlyToAKnownWord(string typed, string expected) =>
+    Assert.Equal(expected, Decide(typed).Text);
 
   [Theory]
   [InlineData("example.com")]

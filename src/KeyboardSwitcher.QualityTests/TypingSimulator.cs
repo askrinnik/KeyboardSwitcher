@@ -86,13 +86,13 @@ internal sealed class TypingSimulator(WorkingLayouts layouts, Decide decide, App
     {
       outcomes.Add(new WordOutcome(
         meant,
+        screen,
         language,
         HasContext: state.Phrase.Language is not null,
         StartedWrong: state.IsLayoutWrong,
         IsCorrected: firstCorrection is not null,
         IsCorrectedInside: firstCorrection < word.Length,
         isLetterCaseCorrected,
-        IsRight: screen == meant,
         isEndMarkRight,
         HasMarkKeyAtEdge: IsMarkKey(word[0]) || IsMarkKey(word[^1])));
     }

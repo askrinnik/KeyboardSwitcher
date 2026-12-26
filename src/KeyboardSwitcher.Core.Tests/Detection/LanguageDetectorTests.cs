@@ -48,7 +48,7 @@ public class LanguageDetectorTests
       ["a"] = 16,
     },
     terms: ["rgb", "jwt"],
-    unknown: ["skrinnik", "htlrjcnm"]);
+    unknown: ["kraminor", "htlrjcnm"]);
 
   private static readonly LanguageDetector Detector = new(RussianModel, EnglishModel);
 
@@ -117,7 +117,7 @@ public class LanguageDetectorTests
   }
 
   [Theory]
-  [InlineData("ылкшттшл", Language.English)]
+  [InlineData("лкфьштщк", Language.English)]
   [InlineData("ivzryedibcm", Language.Russian)]
   [Trait("Requirement", "AL-2")]
   public void Decide_UnknownWordInTheWrongLayout_UsesTheTrigrams(string typed, Language meant)
@@ -129,7 +129,7 @@ public class LanguageDetectorTests
   }
 
   [Theory]
-  [InlineData("skrinnik", Language.Russian)]
+  [InlineData("kraminor", Language.Russian)]
   [InlineData("шмякнувшись", Language.English)]
   [InlineData("xyzzy", null)]
   [Trait("Requirement", "AL-2")]
@@ -176,7 +176,7 @@ public class LanguageDetectorTests
   {
     var options = new DetectionOptions { EndOfWordThreshold = 0, UnknownWordThreshold = 100 };
 
-    Assert.False(Decide("ылкшттшл", options: options).IsCorrectionJustified);
+    Assert.False(Decide("лкфьштщк", options: options).IsCorrectionJustified);
     Assert.True(Decide("руддщ", options: options).IsCorrectionJustified);
   }
 
@@ -375,7 +375,7 @@ public class LanguageDetectorTests
   {
     KeyStroke[][] words =
     [
-      Keys("ghbdtn", Language.English), Keys("k.,k.", Language.English), Keys("skrinnik", Language.English), Keys("2024", Language.English),
+      Keys("ghbdtn", Language.English), Keys("k.,k.", Language.English), Keys("kraminor", Language.English), Keys("2024", Language.English),
     ];
 
     Allocations.AssertNone(() => DecideAll(words));
