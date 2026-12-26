@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using KeyboardSwitcher.App.Logging;
 using KeyboardSwitcher.App.Settings;
+using KeyboardSwitcher.App.Sounds;
 using KeyboardSwitcher.App.Telemetry;
 using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.Windows.Input;
@@ -214,6 +215,9 @@ public sealed class SwitcherProgram : IDisposable
   /// Logs an error of the thread of the windows that no code handled. Without a handler the process ends afterwards.
   /// </summary>
   public void OnInterfaceError(Exception exception) => _errors?.OnInterfaceError(exception);
+
+  /// <summary>Logs that a sound cannot be used.</summary>
+  public void OnSoundProblem(SoundEvent sound, SoundProblem problem) => _log?.OnSoundProblem(sound, problem);
 
   /// <summary>
   /// Ends everything in at most 5 seconds: the keyboard is free, the held keys are sent, the clipboard has its old

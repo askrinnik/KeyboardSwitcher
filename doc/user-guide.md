@@ -56,6 +56,23 @@ menu key. A left click does nothing.
 `Esc` or a click elsewhere closes the menu. The menu and the tooltip are in Russian if Windows is in Russian, otherwise in
 English. The menu is light or dark like the applications of Windows.
 
+## Sounds
+
+Two short, quiet sounds tell that the application changed text:
+
+| Sound | Melody | When |
+|---|---|---|
+| Automatic correction | Falls | The application corrected the layout or the letter case itself |
+| Hotkey | Rises | `Pause` or `Ctrl+Pause` changed text |
+
+There is no sound if the text did not change or if you only switch the layout. If corrections follow quickly, the new
+sound replaces the old one. The volume is the one of the application in the volume mixer of Windows.
+
+You can turn off all sounds in the menu, and each sound in the settings. There you can also choose your own WAV file for
+each sound: at most 5 seconds and 4 MB, uncompressed, one or two channels, on a disk of this computer. A path without a
+drive starts at the program folder. The application reads the file at the start and when you choose it or turn the sound
+on. If it cannot use the file, it plays its own sound and writes the reason to the log, without the path.
+
 ## Settings
 
 | Section | What you can change |

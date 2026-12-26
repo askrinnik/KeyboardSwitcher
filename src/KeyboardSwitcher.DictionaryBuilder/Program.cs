@@ -7,6 +7,7 @@ const int MaxPerAuthor = 120;
 var dataFolder = "data";
 var cacheFolder = Path.Combine(Path.GetTempPath(), "KeyboardSwitcher.DictionaryBuilder");
 var (russianExport, englishExport) = ("", "");
+var isForSounds = false;
 for (var i = 0; i < args.Length;)
 {
   switch (args.AsSpan(i))
@@ -26,17 +27,34 @@ for (var i = 0; i < args.Length;)
       i += 3;
       break;
 
+    case ["--sounds", ..]:
+      isForSounds = true;
+      i++;
+      break;
+
     default:
       Console.Error.WriteLine(
         """
         Usage: KeyboardSwitcher.DictionaryBuilder [--data <folder>] [--cache <folder>]
                KeyboardSwitcher.DictionaryBuilder --samples <Russian export> <English export> [--data <folder>]
+               KeyboardSwitcher.DictionaryBuilder --sounds [--data <folder>]
         """);
       return 1;
   }
 }
 
 Console.OutputEncoding = Encoding.UTF8;
+if (isForSounds)
+{
+  var folder = Directory.CreateDirectory(Path.Combine(dataFolder, "sounds")).FullName;
+  foreach (var (name, content) in SoundSynthesizer.CreateAll())
+  {
+    File.WriteAllBytes(Path.Combine(folder, name), content);
+  }
+
+  return 0;
+}
+
 if (russianExport.Length > 0)
 {
   string[] names = ["tuning", "final"];

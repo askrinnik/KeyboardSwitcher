@@ -1,7 +1,7 @@
 # Data files
 
-Data for the language detection of KeyboardSwitcher. The MIT licence of the repository covers the code, our own term
-lists and our own technical text. All other files here have their own licences.
+Data for the language detection and the sounds of KeyboardSwitcher. The MIT licence of the repository covers the code, our own term
+lists, our own technical text and our own sounds. All other files here have their own licences.
 
 | File | Content | Licence |
 |---|---|---|
@@ -9,6 +9,7 @@ lists and our own technical text. All other files here have their own licences.
 | `trigrams.ru.dat`, `trigrams.en.dat` | Probability of a letter after two other letters | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `technical-terms.ru.txt`, `technical-terms.en.txt` | Our own list of technical terms and abbreviations | MIT, see [LICENSE](../LICENSE) |
 | `technical-text.tsv` | Our own technical text for the quality tests, not part of the application. Each line has the part (`tuning` or `final`), the kind and the text, divided by tabs. Names and addresses are invented | MIT, see [LICENSE](../LICENSE) |
+| `sounds/auto-correction.wav`, `sounds/hotkey.wav` | Our own sounds, computed by `SoundSynthesizer`, no recording and no foreign sound | MIT, see [LICENSE](../LICENSE) |
 | `sentences.ru.*.tsv`, `sentences.en.*.tsv` | Sentences for the quality tests, not part of the application | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
 | `licenses/hunspell-ru.txt`, `licenses/hunspell-en_US.txt` | Unchanged notices of the Hunspell dictionaries | - |
 
@@ -22,6 +23,22 @@ filtered, the counts are rounded, and our own terms are added.
 | Hunspell `ru` | Alexander I. Lebedev | 1997-2008, affix file changed on 2012-08-24, from [wooorm/dictionaries](https://github.com/wooorm/dictionaries/tree/836d7c2032167880e639a1fe522748733e528c2d/dictionaries/ru) | BSD style, [notice](licenses/hunspell-ru.txt) |
 | Hunspell `en_US` | Kevin Atkinson (SCOWL) and others | 2020.12.07, from [wooorm/dictionaries](https://github.com/wooorm/dictionaries/tree/836d7c2032167880e639a1fe522748733e528c2d/dictionaries/en) | Permissive, [notices](licenses/hunspell-en_US.txt) |
 | [FrequencyWords](https://github.com/hermitdave/FrequencyWords/tree/525f9b560de45753a5ea01069454e72e9aa541c6/content/2018) `ru_full`, `en_full` | Hermit Dave, from the [OpenSubtitles 2018](http://opus.nlpl.eu/OpenSubtitles2018.php) corpus | 2018 | Content [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+
+## Sounds
+
+Author: KeyboardSwitcher contributors. Source: `src/KeyboardSwitcher.DictionaryBuilder/SoundSynthesizer.cs`. Both files
+are WAV with 48 kHz, 16 bits and one channel. A test checks that the source gives the same bytes.
+
+| File | Event | Melody | Length | Peak |
+|---|---|---|---|---|
+| `sounds/auto-correction.wav` | The program corrected something itself | Falls: G5 (784 Hz), C5 (523 Hz) | 140 ms | -14 dB |
+| `sounds/hotkey.wav` | The user pressed a hotkey | Rises: E5 (659 Hz), B5 (988 Hz) | 120 ms | -14 dB |
+
+To write them again:
+
+```shell
+dotnet run --project src/KeyboardSwitcher.DictionaryBuilder -- --sounds
+```
 
 ## Test sentences
 
