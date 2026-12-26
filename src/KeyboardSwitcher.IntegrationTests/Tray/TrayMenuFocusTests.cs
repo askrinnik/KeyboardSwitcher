@@ -80,14 +80,12 @@ public sealed class TrayMenuFocusTests(InputDesktop desktop) : LiveTest(desktop)
       TestInput.Press(TestInput.Enter);
       icon.AssertSettingsInFront();
 
-      // The window could cover the test window. The next choice has to restore it.
+      // The user works in another window, and the next choice has to restore the settings. There is no click on the test
+      // window: nothing tells when it has handled one, and until then it can take the next click, which belongs to the
+      // icon, for the end of a move. This process is in the foreground, so Windows lets it pass that on.
+      Assert.True(User32.SetForegroundWindow(Desktop.Window), InputDesktop.DescribeForeground());
       icon.MinimizeSettings();
-      TestInput.ClickTitle(Desktop.Window);
       Assert.True(InputDesktop.WaitFor(() => Desktop.HasForeground), InputDesktop.DescribeForeground());
-
-      // The window is in front as soon as the button is down. Until it has handled the end of the click it has the mouse
-      // for a possible move, and would also get the next click, which belongs to the icon.
-      Assert.True(InputDesktop.WaitFor(() => !HasMouse(Desktop.Window)), "The test window keeps the mouse.");
     }
 
     Assert.Equal(1, icon.SettingsWindows);
@@ -98,13 +96,6 @@ public sealed class TrayMenuFocusTests(InputDesktop desktop) : LiveTest(desktop)
     Assert.True(InputDesktop.WaitFor(() => Desktop.HasForeground), InputDesktop.DescribeForeground());
     TestInput.Type("1");
     Desktop.AssertText("1");
-  }
-
-  private static bool HasMouse(nint window)
-  {
-    var info = new User32.GuiThreadInfo { Size = (uint)Unsafe.SizeOf<User32.GuiThreadInfo>() };
-    Assert.True(User32.GetGUIThreadInfo(User32.GetWindowThreadProcessId(window, out _), ref info));
-    return info.CaptureWindow != 0 || info.MoveSizeWindow != 0;
   }
 
   private sealed class IconWindow : IDisposable

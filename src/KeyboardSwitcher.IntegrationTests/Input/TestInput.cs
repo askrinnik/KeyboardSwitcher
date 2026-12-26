@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using KeyboardSwitcher.Core.Input;
 using KeyboardSwitcher.Windows.Input;
+using KeyboardSwitcher.Windows.Native;
 
 namespace KeyboardSwitcher.IntegrationTests.Input;
 
@@ -105,17 +106,20 @@ internal static partial class TestInput
   public static void Click(nint window)
   {
     Assert.True(GetWindowRect(window, out var area));
-    Click((area.Left + area.Right) / 2, (area.Top + area.Bottom) / 2);
+    Click(window, (area.Left + area.Right) / 2, (area.Top + area.Bottom) / 2);
   }
 
   /// <summary>Clicks on the title of a window, where a click has no other effect than the foreground.</summary>
   public static void ClickTitle(nint window)
   {
     Assert.True(GetWindowRect(window, out var area));
-    Click((area.Left + area.Right) / 2, area.Top + 15);
+    Click(window, (area.Left + area.Right) / 2, area.Top + 15);
   }
 
-  /// <summary>Drags with the left button like a user: with steps and pauses.</summary>
+  /// <summary>
+  /// Drags over the place of a window with the left button like a user: with steps and pauses. The tool for screenshots
+  /// covers the window, so nothing checks which window is under the mouse.
+  /// </summary>
   public static void Drag(nint window)
   {
     Assert.True(GetWindowRect(window, out var area));
@@ -132,12 +136,23 @@ internal static partial class TestInput
     Send(new Input { Content = { Mouse = { Flags = LeftUp } } });
   }
 
-  private static void Click(int x, int y)
+  private static void Click(nint window, int x, int y)
   {
     Assert.True(SetCursorPos(x, y));
+
+    // A window that is still closing or changing its place would get the click instead.
+    nint target = 0;
+    Assert.True(
+      InputDesktop.WaitFor(() => (target = FindUnderMouse()) == window),
+      $"The window to click is {InputDesktop.Describe(window)}, but under the mouse is {InputDesktop.Describe(target)}.");
     Send(new Input { Content = { Mouse = { Flags = LeftDown } } });
     Send(new Input { Content = { Mouse = { Flags = LeftUp } } });
   }
+
+  /// <summary>Returns the top window that gets a click now.</summary>
+  private static nint FindUnderMouse() => User32.GetCursorPos(out var cursor)
+    ? User32.GetAncestor(User32.WindowFromPoint(cursor), User32.RootAncestor)
+    : 0;
 
   [LibraryImport("user32.dll", SetLastError = true)]
   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
