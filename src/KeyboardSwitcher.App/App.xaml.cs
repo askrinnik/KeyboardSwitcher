@@ -1,5 +1,6 @@
 using System.Windows;
 using KeyboardSwitcher.App.Running;
+using KeyboardSwitcher.App.Sounds;
 using KeyboardSwitcher.App.Tray;
 using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Settings;
@@ -43,6 +44,10 @@ public partial class App : Application
     var userInterface = new UserInterface(icon, action => Dispatcher.InvokeAsync(action));
     var program = new SwitcherProgram(AppContext.BaseDirectory, userInterface);
 
+    // The settings turn the sounds on, and they come after the log exists.
+    var sounds = userInterface.Sounds = new(
+      new SoundPlayer(), AppContext.BaseDirectory, program.OnSoundProblem, TimeProvider.System);
+
     // The settings window does not exist yet, so the menu does not offer it.
     var model = userInterface.Menu = new(program.ChangeSettings, program.OnInterfaceError, ExitByMenu);
     var foreground = new ForegroundWindow();
@@ -84,6 +89,7 @@ public partial class App : Application
       EndProgramAsync().GetAwaiter().GetResult();
       menu.Dispose();
       foreground.Dispose();
+      sounds.Dispose();
       icon.Dispose();
     }
   }
@@ -107,9 +113,12 @@ public partial class App : Application
 
     public TrayMenuModel? Menu { get; set; }
 
+    public SoundEffects? Sounds { get; set; }
+
     public void OnStateChanged(ProgramState state)
     {
       icon.Show(state);
+      Sounds?.ChangeSettings(state.Settings.Sounds);
       if (Menu is { } menu && state.Settings != _shown)
       {
         _shown = state.Settings;
@@ -117,9 +126,7 @@ public partial class App : Application
       }
     }
 
-    public void OnCorrection(CorrectionReport report)
-    {
-    }
+    public void OnCorrection(CorrectionReport report) => Sounds?.Play(report);
 
     public void OnRuleOffered(RuleOffer offer)
     {

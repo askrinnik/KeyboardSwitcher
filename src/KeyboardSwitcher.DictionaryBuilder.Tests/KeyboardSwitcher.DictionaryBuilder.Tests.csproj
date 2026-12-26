@@ -2,5 +2,6 @@
   <ItemGroup>
     <ProjectReference Include="..\KeyboardSwitcher.DictionaryBuilder\KeyboardSwitcher.DictionaryBuilder.csproj" />
     <None Include="..\..\data\*" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\sounds\*" LinkBase="data\sounds" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

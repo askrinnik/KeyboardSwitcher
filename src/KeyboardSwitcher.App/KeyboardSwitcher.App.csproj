@@ -8,6 +8,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- The language of the resource file without a language in its name. -->
     <NeutralLanguage>en</NeutralLanguage>
+    <!-- The generated code of LibraryImport needs it. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <!-- Windows Forms is only for the tray icon. Its types have the same names as the ones of WPF. -->
@@ -26,6 +28,7 @@
     <!-- The licences of the data ask for the names of the authors and for the notices next to the files. -->
     <None Include="..\..\data\*.dat;..\..\data\README.md" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\licenses\*" LinkBase="data\licenses" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\sounds\*" LinkBase="data\sounds" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>

@@ -1,4 +1,5 @@
 using KeyboardSwitcher.App.Settings;
+using KeyboardSwitcher.App.Sounds;
 using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Detection;
 using KeyboardSwitcher.Core.Layouts;
@@ -99,6 +100,9 @@ internal static partial class LogMessages
   [LoggerMessage(EventId = 43, Message = "Replacement problem {Problem}: {Error}, not logged before: {Hidden}")]
   public static partial void Problem(
     this ILogger logger, LogLevel level, ReplacementProblem problem, ErrorDetails error, int hidden);
+
+  [LoggerMessage(44, LogLevel.Warning, "Sound problem {Problem}: {Sound}")]
+  public static partial void SoundNotUsed(this ILogger logger, SoundProblem problem, SoundEvent sound);
 
   [LoggerMessage(50, LogLevel.Error, "Unhandled error, {Origin}: {Error}")]
   public static partial void UnhandledError(this ILogger logger, ErrorOrigin origin, ErrorDetails error);

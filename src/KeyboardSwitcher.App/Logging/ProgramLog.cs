@@ -1,4 +1,5 @@
 using KeyboardSwitcher.App.Settings;
+using KeyboardSwitcher.App.Sounds;
 using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Input;
 using KeyboardSwitcher.Core.Layouts;
@@ -207,6 +208,9 @@ public sealed class ProgramLog(ILogger logger, TimeProvider time)
       logger.Problem(level, problem, ErrorDetails.Of(exceptionType), hidden);
     }
   }
+
+  /// <summary>Logs that a sound is missing. The caller knows the path, but it must not get here.</summary>
+  public void OnSoundProblem(SoundEvent sound, SoundProblem problem) => logger.SoundNotUsed(problem, sound);
 
   internal static ChangedSettings Compare(AppSettings before, AppSettings after)
   {
