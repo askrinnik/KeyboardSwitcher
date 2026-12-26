@@ -38,9 +38,11 @@ public sealed class InputDesktop : IDisposable
   internal bool HasForeground => IsForeground();
 
   /// <summary>Returns the program and the class of the window that gets the keys. The title can be private.</summary>
-  internal static string DescribeForeground()
+  internal static string DescribeForeground() => Describe(User32.GetForegroundWindow());
+
+  /// <summary>Returns the program and the class of a window. The title can be private.</summary>
+  internal static string Describe(nint window)
   {
-    var window = User32.GetForegroundWindow();
     _ = User32.GetWindowThreadProcessId(window, out var processId);
     Span<char> buffer = stackalloc char[256];
     var length = User32.GetClassName(window, buffer, buffer.Length);
