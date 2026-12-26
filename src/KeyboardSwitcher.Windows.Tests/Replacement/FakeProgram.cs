@@ -256,6 +256,14 @@ internal sealed class FakeProgram(FakeTime time) : IReplacementSystem
     return count;
   }
 
+  /// <summary>Forgets the text and all recorded events, for tests that run for a long time.</summary>
+  public void Forget()
+  {
+    _screen.Clear();
+    Calls.Clear();
+    Events.Clear();
+  }
+
   public bool IsKeyDown(byte virtualKey) => _down.Contains(virtualKey);
 
   bool IReplacementSystem.IsCapsLockOn() => IsCapsLockOn;

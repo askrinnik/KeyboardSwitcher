@@ -29,6 +29,7 @@
     <Compile Include="..\KeyboardSwitcher.App.Tests\Telemetry\ThreadNames.cs" Link="Telemetry\ThreadNames.cs" />
     <Compile Include="..\KeyboardSwitcher.App.Tests\Telemetry\TypedTextSearch.cs" Link="Telemetry\TypedTextSearch.cs" />
     <Compile Include="..\KeyboardSwitcher.App.Tests\Tray\IconRecorder.cs" Link="Tray\IconRecorder.cs" />
+    <Compile Include="..\KeyboardSwitcher.App.Tests\ProcessMemory.cs" Link="ProcessMemory.cs" />
     <Compile Include="..\KeyboardSwitcher.App.Tests\InterfaceThread.cs" Link="InterfaceThread.cs" />
     <Compile Include="..\KeyboardSwitcher.App.Tests\Views\ViewPicture.cs" Link="ViewPicture.cs" />
     <Compile Include="..\KeyboardSwitcher.App.Tests\Tray\TimerClock.cs" Link="Tray\TimerClock.cs" />

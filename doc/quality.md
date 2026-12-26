@@ -208,7 +208,52 @@ The first menu loads WPF and its theme, so it takes much longer than the later o
 
 The test chooses "Settings" in the menu by UI Automation, like a screen reader. That needs some memory in the program, so
 without it the values after the first menu are a little lower. The memory grows by 2 to 3 MB with each further opening. Five
-rounds are too few to tell whether it stops growing.
+rounds are too few to tell whether it stops growing. The next section has longer measurements.
+
+## Memory after many windows and many keys
+
+No window and no menu stays in the managed memory after it was closed. The unit tests check that for the settings window
+with all its sections, the menu, the problems and the offer, with and without the objects that WPF creates for a screen
+reader.
+
+The numbers are from one computer with Windows 11 and two graphics cards, Release build, on 2026-12-26. Each row is a test
+process of its own. Its windows have a real handle but are never shown, so opening on the screen is not measured here. The
+managed memory is read after full collections. The values are after 1 / 10 / 50 / 100 windows.
+
+| Window | Managed memory | Private memory | Handles |
+|---|---|---|---|
+| Settings, all sections | 4.04 / 4.14 / 4.16 / 4.15 MB | 95 / 108 / 123 / 97 MB | 527 / 646 / 728 / 824 |
+| Settings, objects for a screen reader | 4.04 / 4.14 / 4.15 / 4.15 MB | 93 / 108 / 124 / 96 MB | 510 / 648 / 730 / 830 |
+| Settings, drawn by software | 4.04 / 4.14 / 4.15 / 4.15 MB | 93 / 89 / 101 / 86 MB | 489 / 490 / 492 / 492 |
+| Menu | 4.39 / 4.47 / 4.47 / 4.47 MB | 90 / 110 / 94 / 109 MB | 503 / 624 / 666 / 735 |
+| Menu, objects for a screen reader | 4.42 / 4.49 / 4.50 / 4.50 MB | 93 / 109 / 101 / 107 MB | 520 / 630 / 686 / 733 |
+| Menu, drawn by software | 4.39 / 4.47 / 4.47 / 4.47 MB | 85 / 97 / 85 / 91 MB | 478 / 478 / 476 / 473 |
+| Problem | 3.97 / 4.00 / 4.00 / 4.00 MB | 90 / 94 / 99 / 98 MB | 502 / 623 / 671 / 729 |
+| Problem, drawn by software | 3.97 / 4.00 / 4.01 / 4.00 MB | 85 / 82 / 85 / 82 MB | 477 / 477 / 475 / 473 |
+| Offer | 3.97 / 4.00 / 4.00 / 4.01 MB | 91 / 94 / 92 / 97 MB | 520 / 611 / 653 / 708 |
+| Offer, drawn by software | 3.97 / 4.00 / 4.00 / 4.00 MB | 84 / 82 / 86 / 83 MB | 477 / 477 / 475 / 473 |
+
+- **Managed memory:** the growth ends within the first 10 windows. It is the smallest part, about 4 MB.
+- **Private memory:** it goes up and down by some 10 MB; the cause was not measured. Drawn by software it did not grow in 200 settings windows and 400 messages. The objects for a screen
+  reader made no clear difference.
+- **GDI and USER objects:** at most 13 and 17, without growth.
+- **Handles:** with the graphics card each settings window leaves two handles, a section and a mutex, and each other window
+  about one. This did not end in 1,000 settings windows: from the 100th to the 1,000th the process got 1,799 handles and 51 MB
+  of private memory more. Drawn by software it got 1 handle and no memory more. In these two runs the
+  theme was a part of each window and not of the application. An empty window of WPF leaves such handles too, so they do not
+  come from the code of the program. The driver of the graphics card is the likely cause, but that is not proved.
+
+The typing was measured with all threads of the program, but without the real Windows, and without a window. 300,000 keys are
+about 17 hours of fast typing without a break (300 keys a minute).
+
+| Value | After the start | 50,000 keys | 150,000 keys | 300,000 keys |
+|---|---|---|---|---|
+| Corrections | 0 | 3,126 | 9,378 | 18,757 |
+| Managed memory | 10.38 MB | 10.40 MB | 10.40 MB | 10.40 MB |
+| Private memory | 40 MB | 52 MB | 44 MB | 42 MB |
+| Handles | 334 | 339 | 341 | 342 |
+
+The dictionaries are most of the managed memory: 8.5 MB, see above.
 
 ## Telemetry in the Aspire Dashboard
 
@@ -227,6 +272,17 @@ dotnet run --project src/KeyboardSwitcher.QualityTests -c Release --no-build -- 
 
 The input tests take the keyboard; the [README](../README.md#build) has their command. For the latency of the core on a
 quiet machine add `-class "*LatencyTests"`. In GitHub Actions the reports are on the summary page of the run.
+
+The memory after many windows and many keys, one case for each process, in the folder of the built
+`KeyboardSwitcher.App.Tests`:
+
+```shell
+./KeyboardSwitcher.App.Tests.exe -preEnumerateTheories -explicit only -displayName "*(kind: Menu, hasScreenReader: False, isSoftware: False)"
+./KeyboardSwitcher.App.Tests.exe -explicit only -class "*TypingMemoryTests"
+```
+
+The input tests `InterfaceMemoryTests` measure the real program from outside. They open 10 menus and settings windows; the
+variable `KEYBOARDSWITCHER_MEMORY_ROUNDS` sets another number.
 
 ## Limits
 
