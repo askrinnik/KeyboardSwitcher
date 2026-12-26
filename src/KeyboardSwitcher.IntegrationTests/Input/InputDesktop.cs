@@ -134,6 +134,20 @@ public sealed class InputDesktop : IDisposable
     Assert.True(isClean, $"The test left a key, Caps Lock or a hook behind. {facts}");
   }
 
+  /// <summary>
+  /// Starts a program from the test window. Only the program in the foreground, like the Explorer after a double click,
+  /// gives a new process the right to come to the front.
+  /// </summary>
+  /// <returns>The process id.</returns>
+  internal int StartProgram(string path)
+  {
+    AssertAllowed();
+    return int.Parse(Ask($"start {path}"), CultureInfo.InvariantCulture);
+  }
+
+  /// <summary>The exit code of the program from <see cref="StartProgram"/>, or an empty text while it runs.</summary>
+  internal string ExitCode => Ask("exit code");
+
   /// <summary>Sends a command to the test window, see its program.</summary>
   internal void Tell(string command) => Ask(command);
 

@@ -40,12 +40,28 @@ internal sealed partial class ProgramFolder : IDisposable
     File.WriteAllText(Path.Combine(_folder.FullName, "settings.json"), settings);
   }
 
+  /// <summary>The file of the program.</summary>
+  public string ProgramPath => Path.Combine(_folder.FullName, "KeyboardSwitcher.exe");
+
+  /// <summary>Ends a process of this folder that the test did not start itself, if it still runs at the end.</summary>
+  public void Watch(int processId)
+  {
+    try
+    {
+      _processes.Add(Process.GetProcessById(processId));
+    }
+    catch (ArgumentException)
+    {
+      // It has ended already.
+    }
+  }
+
   /// <summary>Starts the program with its keyboard hook, so it belongs only to a computer for input tests.</summary>
   public Process Start()
   {
     InputDesktop.AssertAllowed();
     var process = Process.Start(
-      new ProcessStartInfo(Path.Combine(_folder.FullName, "KeyboardSwitcher.exe")) { UseShellExecute = false })!;
+      new ProcessStartInfo(ProgramPath) { UseShellExecute = false })!;
     _processes.Add(process);
     return process;
   }

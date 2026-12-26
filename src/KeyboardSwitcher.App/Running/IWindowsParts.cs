@@ -32,6 +32,11 @@ internal interface IWindowsParts
   /// <param name="name">The name of the program file without its extension.</param>
   public bool IsProcessRunning(string name);
 
+  /// <summary>
+  /// Lets the instance that already runs bring its window to the front. Without success its window opens behind the others.
+  /// </summary>
+  public void PassForegroundToFirstInstance();
+
   /// <summary>Ends this process at once and without a report of an error to Windows.</summary>
   public void EndProcess();
 }

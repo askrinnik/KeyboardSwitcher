@@ -473,9 +473,49 @@ public sealed class SwitcherProgramTests : IDisposable
       Assert.Null(windows.FirstObstacles);
     }
 
+    Guard.WaitFor(() => _interface.SettingsRequests.SequenceEqual([true]));
+    Assert.Equal(1, windows.ForegroundPasses);
     _program.Dispose();
     using var third = Create(windows);
     Assert.True(third.Start());
+    Assert.Equal(1, windows.ForegroundPasses);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-100")]
+  public void Start_SecondInstanceDuringTheStart_OpensTheSettingsWhenTheyAreKnown()
+  {
+    bool? hasSecondStarted = null;
+    _windows.OnCreateLayouts = () =>
+    {
+      using var second = Create(new FakeWindows());
+      hasSecondStarted = second.Start();
+      Assert.Null(_program.State);
+    };
+
+    Assert.True(_program.Start());
+
+    Assert.False(hasSecondStarted);
+    Guard.WaitFor(() => _interface.SettingsRequests.SequenceEqual([true]));
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-100")]
+  public void Start_SecondInstanceDuringTheEnd_OpensNothingAndDoesNotStart()
+  {
+    bool? hasSecondStarted = null;
+    Assert.True(_program.Start());
+    _windows.Input.OnRemoveHook = () =>
+    {
+      using var second = Create(new FakeWindows());
+      hasSecondStarted = second.Start();
+    };
+
+    _directory.End(_program);
+
+    Assert.False(hasSecondStarted);
+    Assert.Empty(_interface.SettingsRequests);
+    Assert.DoesNotContain("[ERR]", _directory.ReadAll(), StringComparison.Ordinal);
   }
 
   [Fact]

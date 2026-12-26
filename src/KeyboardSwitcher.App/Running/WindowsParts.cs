@@ -8,6 +8,7 @@ using KeyboardSwitcher.Windows.Input;
 using KeyboardSwitcher.Windows.Layouts;
 using KeyboardSwitcher.Windows.Replacement;
 using KeyboardSwitcher.Windows.Selection;
+using KeyboardSwitcher.Windows.Shell;
 
 namespace KeyboardSwitcher.App.Running;
 
@@ -34,20 +35,11 @@ internal sealed class WindowsParts : IWindowsParts
 
   public bool IsProcessRunning(string name)
   {
-    Process[] found;
-    try
-    {
-      found = Process.GetProcessesByName(name);
-    }
-    catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
-    {
-      // Windows did not give the list. The next check tries it again.
-      return false;
-    }
-
     using var self = Process.GetCurrentProcess();
     var isRunning = false;
-    foreach (var process in found)
+
+    // If Windows does not give the list, the next check tries it again.
+    foreach (var process in FindProcesses(name))
     {
       isRunning |= IsInSession(process, self.SessionId);
       process.Dispose();
@@ -56,10 +48,62 @@ internal sealed class WindowsParts : IWindowsParts
     return isRunning;
   }
 
+  /// <remarks>
+  /// The first instance is the oldest process with the name of this one: the others are second instances too. A copy with
+  /// another file name is not found.
+  /// </remarks>
+  public void PassForegroundToFirstInstance()
+  {
+    using var self = Process.GetCurrentProcess();
+    (int Id, DateTime Start)? first = null;
+    foreach (var process in FindProcesses(self.ProcessName))
+    {
+      if (process.Id != self.Id
+        && IsInSession(process, self.SessionId)
+        && ReadStart(process) is { } start
+        && (first is null || start < first.Value.Start))
+      {
+        first = (process.Id, start);
+      }
+
+      process.Dispose();
+    }
+
+    if (first is { } found)
+    {
+      ForegroundWindow.PassOn(found.Id);
+    }
+  }
+
   public void EndProcess()
   {
     using var self = Process.GetCurrentProcess();
     self.Kill();
+  }
+
+  private static Process[] FindProcesses(string name)
+  {
+    try
+    {
+      return Process.GetProcessesByName(name);
+    }
+    catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
+    {
+      return [];
+    }
+  }
+
+  private static DateTime? ReadStart(Process process)
+  {
+    try
+    {
+      return process.StartTime;
+    }
+    catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
+    {
+      // It has just ended, or it belongs to another user.
+      return null;
+    }
   }
 
   private static bool IsInSession(Process process, int session)

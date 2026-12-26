@@ -35,6 +35,13 @@ public sealed class ForegroundWindow : IDisposable
   /// </summary>
   public static bool Take(nint window) => User32.SetForegroundWindow(window);
 
+  /// <summary>
+  /// Lets another process bring its window to the front. Windows gives this right to the program that the user has just
+  /// started, and it lasts until the next input of the user.
+  /// </summary>
+  /// <returns>False if this process does not have the right itself.</returns>
+  public static bool PassOn(int processId) => User32.AllowSetForegroundWindow((uint)processId);
+
   /// <summary>Returns the window that gets the keys, or zero.</summary>
   public static nint Find() => User32.GetForegroundWindow();
 

@@ -94,6 +94,8 @@ internal sealed class ProgramNotifier : IDisposable
 
   public void Offer(RuleOffer offer) => Add(() => _events.OnRuleOffered(offer));
 
+  public void RequestSettings() => Add(_events.OnSettingsRequested);
+
   /// <summary>
   /// Ends the reports. It does not wait for one that is running: that one can wait for the thread of the windows, which
   /// waits here.
