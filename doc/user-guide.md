@@ -17,6 +17,13 @@ use, it opens the settings with the section [Layouts](#layouts).
 
 Windows can hide new icons. Click the arrow next to the tray icons, and drag the icon to the taskbar to see it always.
 
+If you start the application again while it runs, the settings of the running application open. There is always only one
+running application. Two cases are different:
+
+- If the application is just ending, nothing opens. Wait some seconds and start it again.
+- If the application runs as administrator, or another user started it in your session, it is possible that nothing opens.
+  Use the icon in the tray.
+
 To start the application with Windows, see [Autostart](#autostart). To end it, choose "Exit" in the menu of the icon.
 
 To remove it, turn off autostart in the settings, exit the application and delete the folder.

@@ -52,8 +52,12 @@ internal sealed class FakeInputSystem : IInputSystem
     return CanInstallHook;
   }
 
+  /// <summary>Called on the input thread, for example when the program ends.</summary>
+  public Action OnRemoveHook { get; set; } = () => { };
+
   public void RemoveHook()
   {
+    OnRemoveHook();
     Calls.Add("no hook");
     Hook = null;
   }

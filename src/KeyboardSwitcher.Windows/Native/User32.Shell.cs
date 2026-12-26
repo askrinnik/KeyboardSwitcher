@@ -52,6 +52,11 @@ internal static partial class User32
   [return: MarshalAs(UnmanagedType.Bool)]
   internal static partial bool SetForegroundWindow(nint window);
 
+  /// <summary>Lets another process take the foreground. It fails if this process may not take it itself.</summary>
+  [LibraryImport("user32.dll")]
+  [return: MarshalAs(UnmanagedType.Bool)]
+  internal static partial bool AllowSetForegroundWindow(uint processId);
+
   [LibraryImport("user32.dll")]
   [return: MarshalAs(UnmanagedType.Bool)]
   internal static partial bool ShowWindow(nint window, int command);

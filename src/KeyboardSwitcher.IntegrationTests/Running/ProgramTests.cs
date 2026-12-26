@@ -34,7 +34,6 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
 
   [Fact(Explicit = true)]
   [Trait("Requirement", "FR-13")]
-  [Trait("Requirement", "FR-100")]
   [Trait("Requirement", "SEC-3")]
   public void Start_WrongWord_IsCorrectedAndTheProgramEndsCleanly()
   {
@@ -43,11 +42,6 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
     TypingReport.Print("process start to working hook", $"{folder.ReadStartTime()} ms");
     TypeUntilCorrected(folder);
     Assert.Equal(Russian, Desktop.Layout);
-
-    var second = folder.Start();
-    ProgramFolder.WaitForExit(second);
-    Assert.Equal(1, second.ExitCode);
-    Assert.False(process.HasExited);
 
     var log = folder.Stop(process);
     Assert.Contains("[INF] Correction Automatic: Completed", log, StringComparison.Ordinal);

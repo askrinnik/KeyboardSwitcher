@@ -274,5 +274,9 @@ public sealed class TrayIconTests : IDisposable
     public void OnProblemSolved(ProgramProblem problem)
     {
     }
+
+    public void OnSettingsRequested()
+    {
+    }
   }
 }

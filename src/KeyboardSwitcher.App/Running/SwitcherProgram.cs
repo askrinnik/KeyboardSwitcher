@@ -19,7 +19,7 @@ namespace KeyboardSwitcher.App.Running;
 /// <remarks>
 /// <code>
 /// start                      failure
-/// 1. mark of the instance    another one runs: nothing starts
+/// 1. mark of the instance    another one runs: it is asked to open its settings, and nothing starts
 /// 2. settings                the defaults apply; the interface is told
 /// 3. log                     the program works without it
 /// 4. telemetry               the program works without it
@@ -27,6 +27,8 @@ namespace KeyboardSwitcher.App.Running;
 /// 6. layouts                 no correction until they are there; the interface is told
 /// 7. focus, first decision   the regular check goes on; the first decision is slower
 /// 8. keyboard hook           nothing is corrected; the interface is told
+/// 9. requests of a second    a second start has no visible effect
+///    start for the settings
 ///
 /// end                        limit
 /// 1. hook, held keys, replacement, clipboard, focus    1.5 s together, also if a thread hangs
@@ -125,6 +127,13 @@ public sealed class SwitcherProgram : IDisposable
       _instance = new(_instanceName);
       if (!_instance.IsOnlyOne)
       {
+        if (_instance.CanRequestSettings)
+        {
+          // Before the request, because the window can open at once.
+          _windows.PassForegroundToFirstInstance();
+          _instance.RequestSettings();
+        }
+
         return false;
       }
 
@@ -159,6 +168,8 @@ public sealed class SwitcherProgram : IDisposable
         return false;
       }
 
+      // Not earlier: the window needs the settings. A request that came meanwhile waits in the signal.
+      _instance.Listen(OnSettingsRequested);
       return true;
     }
   }
@@ -313,6 +324,15 @@ public sealed class SwitcherProgram : IDisposable
   /// <summary>The focus thread must not wait for the file.</summary>
   private void OnLayoutsChanged() => Task.Run(
     () => ChangeSettings(settings => State is { } state ? ChooseLayouts(settings, state.Layouts) : settings));
+
+  /// <summary>During the end a request is dropped: no window may open any more.</summary>
+  private void OnSettingsRequested()
+  {
+    if (!_isStopRequested)
+    {
+      _notifier.RequestSettings();
+    }
+  }
 
   private void OnPuntoSwitcherChanged(bool isRunning)
   {

@@ -27,7 +27,7 @@ namespace KeyboardSwitcher.App;
 /// <remarks>It ends with the menu or with the session of the user, both in the same way.</remarks>
 public partial class App : Application
 {
-  /// <summary>The exit code of a second instance (FR-100).</summary>
+  /// <summary>The exit code of a second instance, also if the first one opens its settings now (FR-100).</summary>
   private const int NotStarted = 1;
 
   /// <summary>The page of the Windows settings with the programs that start with the session.</summary>
@@ -77,6 +77,7 @@ public partial class App : Application
     var offerWindow = new MessageWindow(offers, () => InterfaceTheme.Load(this));
     var problemWindow = new MessageWindow(problems, () => InterfaceTheme.Load(this));
     menu = new(new(changes, OpenSettings, ExitByMenu, offers, problems), foreground, NotificationArea.FindMenuPosition);
+    userInterface.OpenSettings = OpenSettings;
     Exit += (_, _) => End();
 
     // Not only at the exit: Windows can end the process as soon as this event is answered.
@@ -214,6 +215,8 @@ public partial class App : Application
 
     public ProblemModel? Problems { get; set; }
 
+    public Action? OpenSettings { get; set; }
+
     public void OnStateChanged(ProgramState state)
     {
       icon.Show(state);
@@ -238,5 +241,7 @@ public partial class App : Application
     public void OnProblem(ProgramProblem problem) => post(() => Problems?.Report(problem));
 
     public void OnProblemSolved(ProgramProblem problem) => post(() => Problems?.Solve(problem));
+
+    public void OnSettingsRequested() => post(() => OpenSettings?.Invoke());
   }
 }

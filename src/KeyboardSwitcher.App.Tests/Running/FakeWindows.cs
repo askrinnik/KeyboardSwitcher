@@ -66,10 +66,20 @@ internal sealed class FakeWindows : IWindowsParts
 
   public int Ends { get; private set; }
 
+  /// <summary>How often this instance let the first one come to the front.</summary>
+  public int ForegroundPasses { get; private set; }
+
+  /// <summary>Called during the start, before the settings are known to the interface.</summary>
+  public Action OnCreateLayouts { get; set; } = () => { };
+
   /// <summary>What the engine lacked when it was created, before the hook.</summary>
   public AutoCorrectionObstacles? FirstObstacles { get; private set; }
 
-  public LayoutReader CreateLayouts(LayoutSettings settings, TimeProvider time) => new(settings, time, Layouts);
+  public LayoutReader CreateLayouts(LayoutSettings settings, TimeProvider time)
+  {
+    OnCreateLayouts();
+    return new(settings, time, Layouts);
+  }
 
   public InputThread CreateInput(
     CorrectionEngine engine, ICorrectionCommands commands, IInputEvents events, TimeProvider time)
@@ -103,6 +113,8 @@ internal sealed class FakeWindows : IWindowsParts
     new(layouts, getFocus, events, _time, Program, Clipboard);
 
   public bool IsProcessRunning(string name) => name == OtherProcess;
+
+  public void PassForegroundToFirstInstance() => ForegroundPasses++;
 
   public void EndProcess() => Ends++;
 

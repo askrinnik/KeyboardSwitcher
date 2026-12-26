@@ -27,6 +27,8 @@ namespace KeyboardSwitcher.TestWindow;
 /// unlock clipboard       closes it again
 /// paste late             the large field is busy for 700 ms before the next Ctrl+V
 /// ignore request         the large field ignores the next request to change the layout
+/// start C:\some.exe      starts a program like the Explorer does after a double click, and answers its process id
+/// exit code              the exit code of this program, or nothing while it runs
 /// hang                   answers and then handles no message for three seconds
 /// </code>
 /// </remarks>
@@ -38,6 +40,7 @@ internal static partial class Program
   private static int _releases;
   private static int _characters;
   private static bool _isClipboardLocked;
+  private static Process? _started;
 
   [STAThread]
   private static void Main()
@@ -157,15 +160,24 @@ internal static partial class Program
           moveFocus(command["focus ".Length..]);
         }
 
+        if (command.StartsWith("start ", StringComparison.Ordinal))
+        {
+          // With the shell the new process inherits no handle, so it cannot keep the output of this one open.
+          _started?.Dispose();
+          _started = Process.Start(new ProcessStartInfo(command["start ".Length..]) { UseShellExecute = true });
+          return Encode($"{_started!.Id}");
+        }
+
         var answer = command switch
         {
+          "exit code" => _started is { HasExited: true } ? $"{_started.ExitCode}" : "",
           "counts" => $"{_presses} presses, {_releases} releases, {_characters} characters, focus {field.Focused}, "
             + field.Describe(),
           "cursor" => field.Text.Insert(field.SelectionStart + field.SelectionLength, "|"),
           "passwords" => readPasswords(),
           _ => field.Text,
         };
-        return Convert.ToBase64String(Encoding.UTF8.GetBytes(answer));
+        return Encode(answer);
       });
       if (command == "hang")
       {
@@ -176,6 +188,8 @@ internal static partial class Program
     }
 
     window.Invoke(window.Close);
+
+    static string Encode(string text) => Convert.ToBase64String(Encoding.UTF8.GetBytes(text));
   }
 
   [LibraryImport("user32.dll")]

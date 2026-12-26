@@ -25,4 +25,10 @@ public interface IProgramEvents
 
   /// <summary>A problem does not exist any more.</summary>
   public void OnProblemSolved(ProgramProblem problem);
+
+  /// <summary>
+  /// The user started the program again, so the settings window has to come to the front (FR-100). It comes only after
+  /// the first <see cref="OnStateChanged"/>, so the settings are known.
+  /// </summary>
+  public void OnSettingsRequested();
 }

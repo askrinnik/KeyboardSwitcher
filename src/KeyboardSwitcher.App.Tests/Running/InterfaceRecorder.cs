@@ -17,6 +17,9 @@ internal sealed class InterfaceRecorder : IProgramEvents
 
   public ConcurrentQueue<ProgramProblem> Solved { get; } = [];
 
+  /// <summary>For each request to open the settings, whether the settings were known.</summary>
+  public ConcurrentQueue<bool> SettingsRequests { get; } = [];
+
   /// <summary>Called at every correction, for example to simulate an error.</summary>
   public Action OnReport { get; set; } = () => { };
 
@@ -33,4 +36,6 @@ internal sealed class InterfaceRecorder : IProgramEvents
   public void OnProblem(ProgramProblem problem) => Problems.Enqueue(problem);
 
   public void OnProblemSolved(ProgramProblem problem) => Solved.Enqueue(problem);
+
+  public void OnSettingsRequested() => SettingsRequests.Enqueue(!States.IsEmpty);
 }
