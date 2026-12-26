@@ -152,41 +152,42 @@ The second run also shows the threads. Windows counts this time in steps of abou
 ## Interface
 
 The input tests measure the interface on the same runners. Only the icon has a limit in the PRD: 300 ms (FR-73). For the
-rest the PRD has no targets, so the tests only show it. The numbers with two values are from two
-CI runs of `main` on 2026-12-26, written as "first / second".
+rest the PRD has no targets, so the tests only show it. The numbers are from three
+CI runs of the same commit on 2026-12-26, written as "first / second / third". The runners differ in speed.
 
 | Time from a change to the new tray icon (30 rounds) | Median | 95th percentile | Maximum |
 |---|---|---|---|
-| Layout changed without a key | 96.0 / 101.8 ms | 196.2 / 197.6 ms | 200.1 / 209.0 ms |
-| Another field | 2.2 / 2.6 ms | 3.0 / 3.5 ms | 3.8 / 3.6 ms |
-| A setting | 0.4 / 0.4 ms | 0.8 / 0.7 ms | 1.6 / 1.8 ms |
+| Layout changed without a key | 103.8 / 103.1 / 115.7 ms | 200.2 / 204.7 / 207.8 ms | 202.4 / 206.0 / 208.1 ms |
+| Another field | 1.3 / 2.2 / 2.4 ms | 2.5 / 3.8 / 9.7 ms | 8.8 / 4.0 / 47.2 ms |
+| A setting | 0.2 / 0.4 / 0.5 ms | 0.4 / 0.9 / 1.6 ms | 1.1 / 1.6 / 2.0 ms |
 
 All are below 300 ms. The program asks Windows for the layout five times a second, so a change without a key takes up to
 200 ms.
 
 | Start | Result |
 |---|---|
-| Start of the process to the working hook (one start) | 422 / 345 ms |
-| Start of the process to the tray icon (5 starts) | TODO(CI): `process start to the tray icon` |
-| Start of the process to the working hook (5 starts) | TODO(CI): `process start to working hook, with the interface` |
+| Start of the process to the working hook (one start) | 257 / 413 / 437 ms |
+| Start of the process to the tray icon (5 starts) | 244 / 384 / 404 ms |
+| Start of the process to the working hook (5 starts) | 255 / 405 / 426 ms |
 
 | Opening | First time | Later (4 times), median and maximum |
 |---|---|---|
-| Menu | TODO(CI): `first opening of the menu` | TODO(CI): `later opening of the menu` |
-| Settings window | TODO(CI): `first opening of the settings window` | TODO(CI): `later opening of the settings window` |
+| Menu | 201 / 332 / 385 ms | 42 / 43 / 52 ms, at most 71 ms |
+| Settings window | 91 / 149 / 201 ms | 46 / 73 / 71 ms, at most 93 ms |
 
 The first menu loads WPF and its theme, so it takes much longer than the later ones.
 
 | Memory of the program with the interface | Working set | Private memory |
 |---|---|---|
-| After the start | 100 / 100 MB | 38 / 38 MB |
-| After the first menu | TODO(CI) | TODO(CI) |
-| After the first settings window, still open | TODO(CI) | TODO(CI) |
-| After closing it | TODO(CI) | TODO(CI) |
-| After 5 menus and settings windows | TODO(CI) | TODO(CI) |
+| After the start | 87 / 86 / 87 MB | 31 / 30 / 30 MB |
+| After the first menu | 141 / 140 / 141 MB | 62 / 62 / 61 MB |
+| After the first settings window, still open | 158 / 159 / 159 MB | 69 / 70 / 69 MB |
+| After closing it | 154 / 154 / 154 MB | 67 / 67 / 67 MB |
+| After 5 menus and settings windows | 171 / 169 / 170 MB | 78 / 77 / 79 MB |
 
 The test chooses "Settings" in the menu by UI Automation, like a screen reader. That needs some memory in the program, so
-without it the values after the first menu are a little lower.
+without it the values after the first menu are a little lower. The memory grows by 2 to 3 MB with each further opening. Five
+rounds are too few to tell whether it stops growing.
 
 ## Telemetry in the Aspire Dashboard
 
