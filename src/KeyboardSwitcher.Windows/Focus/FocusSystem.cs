@@ -5,8 +5,8 @@ namespace KeyboardSwitcher.Windows.Focus;
 /// <summary>Asks Windows. No member sends a message, so a program that hangs cannot block it.</summary>
 internal sealed class FocusSystem : IFocusSystem
 {
-  private const string FrameClass = "ApplicationFrameWindow";
-  private const string CoreWindowClass = "Windows.UI.Core.CoreWindow";
+  internal const string FrameClass = "ApplicationFrameWindow";
+  internal const string CoreWindowClass = "Windows.UI.Core.CoreWindow";
 
   // The shell gives it the foreground for a moment while it changes the window (assumed, not documented).
   private const string StagingClass = "ForegroundStaging";
@@ -35,11 +35,8 @@ internal sealed class FocusSystem : IFocusSystem
     }
 
     var topClass = GetClass(target.TopWindow);
-    if (topClass == FrameClass
-      && User32.FindWindowEx(target.TopWindow, 0, CoreWindowClass, 0) is not 0 and var content
-      && GetProcessId(content) is not 0 and var contentProcessId)
+    if (topClass == FrameClass && FindContentProcess(target.TopWindow) is not 0 and var contentProcessId)
     {
-      // The frame of a store application belongs to a process of Windows, only the content to the application.
       processId = contentProcessId;
     }
 
@@ -85,7 +82,14 @@ internal sealed class FocusSystem : IFocusSystem
     name.Contains("edit", StringComparison.OrdinalIgnoreCase)
     || name.Equals("ThunderRT6TextBox", StringComparison.OrdinalIgnoreCase);
 
-  private static uint GetProcessId(nint window) =>
+  /// <summary>
+  /// Returns the process of a store application, or zero. The frame around it belongs to a process of Windows, only the
+  /// content to the application.
+  /// </summary>
+  internal static uint FindContentProcess(nint frame) =>
+    User32.FindWindowEx(frame, 0, CoreWindowClass, 0) is not 0 and var content ? GetProcessId(content) : 0;
+
+  internal static uint GetProcessId(nint window) =>
     User32.GetWindowThreadProcessId(window, out var processId) == 0 ? 0 : processId;
 
   private static string GetClass(nint window)

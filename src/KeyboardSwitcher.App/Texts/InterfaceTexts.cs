@@ -123,6 +123,92 @@ internal sealed class InterfaceTexts
 
   public string HotkeysReset => Get();
 
+  public string ProgramsName => Get();
+
+  public string ProgramsAdd => Get();
+
+  public string ProgramsAddHint => Get();
+
+  public string ProgramsAddButton => Get();
+
+  public string ProgramsShowRunning => Get();
+
+  public string ProgramsHideRunning => Get();
+
+  public string ProgramsRunning => Get();
+
+  public string ProgramsNoRunning => Get();
+
+  public string ProgramsRunningFailed => Get();
+
+  public string ProgramsNameEmpty => Get();
+
+  public string ProgramsNameInvalid => Get();
+
+  public string ProgramsNameShortcut => Get();
+
+  public string ProgramsNameOwn => Get();
+
+  public string ProgramsList => Get();
+
+  public string ProgramsListHint => Get();
+
+  public string ProgramsBuiltIn => Get();
+
+  public string ProgramsBuiltInChanged => Get();
+
+  public string ProgramsOwn => Get();
+
+  public string ProgramsConsole => Get();
+
+  public string ProgramsMode => Get();
+
+  public string ProgramsNormal => Get();
+
+  public string ProgramsNormalHint => Get();
+
+  public string ProgramsCareful => Get();
+
+  public string ProgramsCarefulHint => Get();
+
+  public string ProgramsManualOnly => Get();
+
+  public string ProgramsManualOnlyHint => Get();
+
+  public string ProgramsOff => Get();
+
+  public string ProgramsOffHint => Get();
+
+  public string ProgramsText => Get();
+
+  public string ProgramsUnicode => Get();
+
+  public string ProgramsUnicodeHint => Get();
+
+  public string ProgramsKeyCodes => Get();
+
+  public string ProgramsKeyCodesHint => Get();
+
+  public string ProgramsDelay => Get();
+
+  public string ProgramsDelayHint => Get();
+
+  public string ProgramsNoDelay => Get();
+
+  public string ProgramsLayout => Get();
+
+  public string ProgramsRequest => Get();
+
+  public string ProgramsRequestHint => Get();
+
+  public string ProgramsShortcut => Get();
+
+  public string ProgramsShortcutHint => Get();
+
+  public string ProgramsReset => Get();
+
+  public string ProgramsRemove => Get();
+
   public string KeySpace => Get();
 
   public string KeyLeft => Get();
@@ -161,6 +247,12 @@ internal sealed class InterfaceTexts
   public string HotkeysUsedTwice(string hotkey) => string.Format(Culture, Get(), hotkey);
 
   public string HotkeysUsedByPrograms(string hotkey) => string.Format(Culture, Get(), hotkey);
+
+  public string ProgramsNameTwice(string name) => string.Format(Culture, Get(), name);
+
+  public string ProgramsAdded(string name) => string.Format(Culture, Get(), name);
+
+  public string ProgramsDelayTime(int milliseconds) => string.Format(Culture, Get(), milliseconds);
 
   public string KeyNumpad(string key) => string.Format(Culture, Get(), key);
 

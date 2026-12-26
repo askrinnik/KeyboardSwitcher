@@ -21,17 +21,20 @@ internal sealed class SettingsDesk
   /// <param name="english">The chosen layout for English, or null.</param>
   /// <param name="hotkeys">The hotkeys, or null for the default ones.</param>
   /// <param name="language">The language of the interface.</param>
+  /// <param name="applications">The programs, or null for the built-in ones.</param>
   /// <param name="installed">The installed layouts, see <see cref="FakeLayoutSystem"/>.</param>
   public SettingsDesk(
     string? russian = RussianId,
     string? english = EnglishId,
     (string Word, string Selection)? hotkeys = null,
     InterfaceLanguage language = InterfaceLanguage.English,
+    ApplicationProfiles? applications = null,
     params int[] installed)
   {
     Saved = AppSettings.Default with
     {
       InterfaceLanguage = language,
+      Applications = applications ?? ApplicationProfiles.Default,
       Layouts = CreateLayouts(russian, english),
       Hotkeys = hotkeys is var (word, selection) ? CreateHotkeys(word, selection) : HotkeySettings.Default,
     };

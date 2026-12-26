@@ -192,6 +192,144 @@
   <data name="HotkeysReset" xml:space="preserve">
     <value>Reset to Pause and Ctrl+Pause</value>
   </data>
+  <data name="ProgramsName" xml:space="preserve">
+    <value>Programs</value>
+  </data>
+  <data name="ProgramsAdd" xml:space="preserve">
+    <value>Add a program</value>
+  </data>
+  <data name="ProgramsAddHint" xml:space="preserve">
+    <value>The name of its file, for example notepad. You can also paste the path of the file.</value>
+  </data>
+  <data name="ProgramsAddButton" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="ProgramsShowRunning" xml:space="preserve">
+    <value>Choose from the running programs</value>
+  </data>
+  <data name="ProgramsHideRunning" xml:space="preserve">
+    <value>Hide the running programs</value>
+  </data>
+  <data name="ProgramsRunning" xml:space="preserve">
+    <value>Running programs</value>
+  </data>
+  <data name="ProgramsNoRunning" xml:space="preserve">
+    <value>No other program has an open window. Start the program and open this list again, or enter its name.</value>
+  </data>
+  <data name="ProgramsRunningFailed" xml:space="preserve">
+    <value>The running programs cannot be read. Enter the name of the program instead.</value>
+  </data>
+  <data name="ProgramsNameEmpty" xml:space="preserve">
+    <value>Enter the name of the program, or choose a running one.</value>
+  </data>
+  <data name="ProgramsNameInvalid" xml:space="preserve">
+    <value>This is not the name of a program file. A name has at most 255 characters and none of these: : * ? " &lt; &gt; |</value>
+  </data>
+  <data name="ProgramsNameShortcut" xml:space="preserve">
+    <value>This is a shortcut and not the program itself. Open the properties of the shortcut and copy the path from the field "Target".</value>
+  </data>
+  <data name="ProgramsNameOwn" xml:space="preserve">
+    <value>This is KeyboardSwitcher itself. It never corrects text in its own windows.</value>
+  </data>
+  <data name="ProgramsNameTwice" xml:space="preserve">
+    <value>{0} is already in the list. It is selected below.</value>
+  </data>
+  <data name="ProgramsAdded" xml:space="preserve">
+    <value>{0} is added. Now choose its mode below.</value>
+  </data>
+  <data name="ProgramsList" xml:space="preserve">
+    <value>Programs with their own settings</value>
+  </data>
+  <data name="ProgramsListHint" xml:space="preserve">
+    <value>Select a program to change its settings below. In all other programs the normal mode applies.</value>
+  </data>
+  <data name="ProgramsBuiltIn" xml:space="preserve">
+    <value>Built-in</value>
+  </data>
+  <data name="ProgramsBuiltInChanged" xml:space="preserve">
+    <value>Built-in, changed</value>
+  </data>
+  <data name="ProgramsOwn" xml:space="preserve">
+    <value>Added by you</value>
+  </data>
+  <data name="ProgramsConsole" xml:space="preserve">
+    <value>Console windows</value>
+  </data>
+  <data name="ProgramsMode" xml:space="preserve">
+    <value>Mode</value>
+  </data>
+  <data name="ProgramsNormal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="ProgramsNormalHint" xml:space="preserve">
+    <value>Corrects words while you type them and at their end.</value>
+  </data>
+  <data name="ProgramsCareful" xml:space="preserve">
+    <value>Careful</value>
+  </data>
+  <data name="ProgramsCarefulHint" xml:space="preserve">
+    <value>Corrects only at the end of a word, only when the mistake is very clear, and never after Caps Lock. For program code and commands.</value>
+  </data>
+  <data name="ProgramsManualOnly" xml:space="preserve">
+    <value>Manual only</value>
+  </data>
+  <data name="ProgramsManualOnlyHint" xml:space="preserve">
+    <value>Corrects nothing by itself. The hotkeys work.</value>
+  </data>
+  <data name="ProgramsOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="ProgramsOffHint" xml:space="preserve">
+    <value>Does nothing in this program, also not with the hotkeys. For example for games.</value>
+  </data>
+  <data name="ProgramsText" xml:space="preserve">
+    <value>How the text is replaced</value>
+  </data>
+  <data name="ProgramsUnicode" xml:space="preserve">
+    <value>Ready characters</value>
+  </data>
+  <data name="ProgramsUnicodeHint" xml:space="preserve">
+    <value>Works in almost every program.</value>
+  </data>
+  <data name="ProgramsKeyCodes" xml:space="preserve">
+    <value>Key presses</value>
+  </data>
+  <data name="ProgramsKeyCodesHint" xml:space="preserve">
+    <value>Types the word like you on the keyboard. Choose it if the corrected word does not appear or has wrong characters.</value>
+  </data>
+  <data name="ProgramsDelay" xml:space="preserve">
+    <value>Pause before the new text</value>
+  </data>
+  <data name="ProgramsDelayHint" xml:space="preserve">
+    <value>Choose a pause if letters of the old word stay or the first letters of the new one are missing. Begin with a short one, because it makes each correction slower.</value>
+  </data>
+  <data name="ProgramsNoDelay" xml:space="preserve">
+    <value>No pause</value>
+  </data>
+  <data name="ProgramsDelayTime" xml:space="preserve">
+    <value>{0} ms</value>
+  </data>
+  <data name="ProgramsLayout" xml:space="preserve">
+    <value>How the layout is switched</value>
+  </data>
+  <data name="ProgramsRequest" xml:space="preserve">
+    <value>Request to the program</value>
+  </data>
+  <data name="ProgramsRequestHint" xml:space="preserve">
+    <value>Works in almost every program. If the layout stays the same, the shortcut of Windows follows.</value>
+  </data>
+  <data name="ProgramsShortcut" xml:space="preserve">
+    <value>Shortcut of Windows</value>
+  </data>
+  <data name="ProgramsShortcutHint" xml:space="preserve">
+    <value>Presses the shortcut of Windows at once. Choose it if the layout changes late or not at all.</value>
+  </data>
+  <data name="ProgramsReset" xml:space="preserve">
+    <value>Reset to the built-in settings</value>
+  </data>
+  <data name="ProgramsRemove" xml:space="preserve">
+    <value>Remove from the list</value>
+  </data>
   <data name="KeySpace" xml:space="preserve">
     <value>Space</value>
   </data>

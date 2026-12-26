@@ -123,6 +123,47 @@ public class ApplicationProfilesTests
   public void TryCreate_NotAProcessName_IsRefused(string? text) => Assert.False(ProcessName.TryCreate(text, out _));
 
   [Theory]
+  [InlineData("notepad", "notepad")]
+  [InlineData(@" C:\Tools\My app.EXE ", "My app")]
+  [InlineData(@"""C:\Tools\app.exe""", "app")]
+  [InlineData(@"""C:\Tools\app.exe"" --new ""C:\file""", "app")]
+  [InlineData("C:/Tools/app.v2.exe", "app.v2")]
+  [InlineData(@"\\server\share\app.exe", "app")]
+  [Trait("Requirement", "FR-42")]
+  public void TryCreateFromInput_NameOrPath_KeepsOnlyTheName(string text, string expected)
+  {
+    Assert.True(ProcessName.TryCreateFromInput(text, out var name));
+    Assert.Equal(expected, name.Value);
+  }
+
+  [Theory]
+  [InlineData(null)]
+  [InlineData(" ")]
+  [InlineData("\"")]
+  [InlineData("\"\"")]
+  [InlineData(@"C:\Tools\")]
+  [InlineData("C:")]
+  [InlineData("a|b")]
+  [Trait("Requirement", "FR-42")]
+  public void TryCreateFromInput_NoName_IsRefused(string? text) =>
+    Assert.False(ProcessName.TryCreateFromInput(text, out _));
+
+  [Theory]
+  [InlineData(255, true)]
+  [InlineData(256, false)]
+  [Trait("Requirement", "FR-42")]
+  public void TryCreateFromInput_Length_IsTheOneOfAFileName(int length, bool isName) =>
+    Assert.Equal(isName, ProcessName.TryCreateFromInput(new('a', length), out _));
+
+  [Fact]
+  [Trait("Requirement", "FR-41")]
+  public void Find_Process_IsItsBuiltInProfileOrNothing()
+  {
+    Assert.Equal("devenv", BuiltInProfiles.Find(CreateName("DEVENV"))?.Process.Value);
+    Assert.Null(BuiltInProfiles.Find(CreateName("notepad")));
+  }
+
+  [Theory]
   [InlineData(-1)]
   [InlineData(ApplicationBehavior.MaxTextDelayMilliseconds + 1)]
   [Trait("Requirement", "FR-43")]

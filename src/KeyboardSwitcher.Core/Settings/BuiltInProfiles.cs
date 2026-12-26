@@ -63,6 +63,10 @@ public static class BuiltInProfiles
       new ApplicationBehavior { Mode = ApplicationMode.Careful, IsTerminal = true, IsSelectionHotkeyOn = false }),
   ];
 
+  /// <summary>Returns the built-in profile of a process, or null.</summary>
+  public static ApplicationProfile? Find(ProcessName process) =>
+    All.FirstOrDefault(profile => profile.Process.Equals(process));
+
   private static IEnumerable<ApplicationProfile> Create(string[] names, ApplicationBehavior behavior) =>
     names.Select(name => ProcessName.TryCreate(name, out var process)
       ? new ApplicationProfile(process, behavior)

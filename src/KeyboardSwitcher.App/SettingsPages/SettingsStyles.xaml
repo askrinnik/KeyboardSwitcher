@@ -29,6 +29,15 @@
     <Setter Property="Padding" Value="16,12" />
   </Style>
 
+  <!-- A message that gets the colour of an error when IsError of its data is true. -->
+  <Style x:Key="MessageOrError" TargetType="pages:MessageText">
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding IsError}" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
   <DataTemplate x:Key="SettingWithHint">
     <StackPanel Margin="4,0,0,0">
       <TextBlock Text="{Binding}" TextWrapping="Wrap" />
