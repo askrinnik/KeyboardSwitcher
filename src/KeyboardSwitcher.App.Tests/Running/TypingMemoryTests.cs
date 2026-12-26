@@ -92,5 +92,9 @@ public sealed class TypingMemoryTests
     public void OnProblemSolved(ProgramProblem problem)
     {
     }
+
+    public void OnSettingsRequested()
+    {
+    }
   }
 }
