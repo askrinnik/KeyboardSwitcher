@@ -29,6 +29,8 @@ internal sealed class FakeProgram(FakeTime time) : IReplacementSystem
   private ushort _lonelyModifier;
   private readonly Queue<Action> _unread = [];
   private int _looks;
+  private readonly Queue<long> _changes = [];
+  private long _shortcutReadyAt = long.MinValue;
 
   /// <summary>The text after the program has read all its keys.</summary>
   public string Screen
@@ -70,6 +72,13 @@ internal sealed class FakeProgram(FakeTime time) : IReplacementSystem
         _requested = 0;
       }
 
+      while (_changes.TryPeek(out var dueAt) && time.GetTimestamp() >= dueAt)
+      {
+        _changes.Dequeue();
+        _layout = Layouts[(Layouts.IndexOf(_layout) + 1) % Layouts.Count];
+        _shortcutReadyAt = time.GetTimestamp() + (ShortcutPause * TimeSpan.TicksPerMillisecond);
+      }
+
       return _layout;
     }
     set => _layout = value;
@@ -85,6 +94,15 @@ internal sealed class FakeProgram(FakeTime time) : IReplacementSystem
   public int? RequestDelay { get; set; } = 1;
 
   public bool IsShortcutOn { get; set; } = true;
+
+  /// <summary>How many milliseconds after a change the shell ignores the shortcut.</summary>
+  public int ShortcutPause { get; set; }
+
+  /// <summary>How many milliseconds the shell needs for each of the next presses. Later ones have an effect at once.</summary>
+  public Queue<int> ShortcutDelays { get; } = [];
+
+  /// <summary>How many of the next presses the shell ignores.</summary>
+  public int LostShortcuts { get; set; }
 
   public bool IsUnicodeIgnored { get; set; }
 
@@ -175,8 +193,17 @@ internal sealed class FakeProgram(FakeTime time) : IReplacementSystem
 
     if (_down.Contains(ModifierKeys.LeftWin) && key.VirtualKey == Space && IsShortcutOn)
     {
-      Layout = Layouts[(Layouts.IndexOf(Layout) + 1) % Layouts.Count];
       Shortcuts++;
+      _ = Layout;
+      if (LostShortcuts > 0)
+      {
+        LostShortcuts--;
+      }
+      else if (time.GetTimestamp() >= _shortcutReadyAt)
+      {
+        var delay = ShortcutDelays.TryDequeue(out var next) ? next : 0;
+        _changes.Enqueue(time.GetTimestamp() + (delay * TimeSpan.TicksPerMillisecond));
+      }
     }
 
     var modifiers = ModifierKeys.Read(this).Kinds;

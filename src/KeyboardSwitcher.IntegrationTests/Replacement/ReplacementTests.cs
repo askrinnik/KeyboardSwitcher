@@ -7,6 +7,7 @@ using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.IntegrationTests.Input;
 using KeyboardSwitcher.Windows.Input;
 using KeyboardSwitcher.Windows.Native;
+using KeyboardSwitcher.Windows.Tests.Layouts;
 
 namespace KeyboardSwitcher.IntegrationTests.Replacement;
 
@@ -204,28 +205,52 @@ public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
     Assert.Empty(program.Problems);
   }
 
+  /// <summary>
+  /// With three layouts the shortcut leads to the other English layout first, so the correction needs a second press.
+  /// </summary>
   [Theory(Explicit = true)]
-  [InlineData(LayoutSwitchMethod.Shortcut)]
-  [InlineData(LayoutSwitchMethod.Request)]
+  [InlineData(LayoutSwitchMethod.Shortcut, 2)]
+  [InlineData(LayoutSwitchMethod.Shortcut, 3)]
+  [InlineData(LayoutSwitchMethod.Request, 2)]
+  [InlineData(LayoutSwitchMethod.Request, 3)]
   [Trait("Requirement", "FR-11")]
   [Trait("Requirement", "FR-43")]
-  public void Type_LayoutNeedsTheShortcut_ChangesAndLeavesNoMenuOpen(LayoutSwitchMethod method)
+  public void Type_LayoutNeedsTheShortcut_ChangesAndLeavesNoMenuOpen(LayoutSwitchMethod method, int installedLayouts)
   {
-    var program = Start(AtTheEnd with { LayoutSwitch = method });
-    if (method == LayoutSwitchMethod.Request)
+    using var list = WindowsLayouts.ReserveList();
+    if (installedLayouts == 3 && WindowsLayouts.IsRunner)
     {
-      Desktop.Tell("ignore request");
+      // The shell has to know it, see the base class.
+      Assert.NotEqual(0, TestNative.LoadKeyboardLayout("00020409", 0));
     }
 
-    // An open menu would get the keys of the second word.
-    TestInput.Type("ghbdtn rfr ");
+    Layouts.KeepOnly(installedLayouts == 2
+      ? [English, Russian]
+      : [English, Russian, Layouts.GetHandle("00020409")]);
+    var program = Start(AtTheEnd with { LayoutSwitch = method });
+    for (var round = 0; round < 10; round++)
+    {
+      Desktop.Tell("clear");
+      Desktop.Layout = English;
+      program.WaitForLayout(Language.English);
+      if (method == LayoutSwitchMethod.Request)
+      {
+        Desktop.Tell("ignore request");
+      }
 
-    Desktop.AssertText("привет как ", program.Describe);
-    program.WaitUntilIdle();
-    Assert.True(Desktop.Layout == Russian && Desktop.HasForeground, program.Describe());
-    var correction = Assert.Single(program.Corrections);
-    Assert.True(correction.Outcome == InputOutcome.Completed, program.Describe());
-    TypingReport.Print($"layout by the shortcut, method {method}", [correction.Duration.TotalMilliseconds]);
+      // An open menu would get the keys of the second word.
+      TestInput.Type("ghbdtn rfr ");
+
+      Desktop.AssertText("привет как ", program.Describe);
+      program.WaitUntilIdle();
+      Assert.True(Desktop.Layout == Russian && Desktop.HasForeground, program.Describe());
+      Assert.True(program.Corrections.Count == round + 1, program.Describe());
+      Assert.True(program.Corrections.All(report => report.Outcome == InputOutcome.Completed), program.Describe());
+    }
+
+    TypingReport.Print(
+      $"layout by the shortcut, method {method}, {installedLayouts} layouts",
+      program.Corrections.Select(report => report.Duration.TotalMilliseconds));
     Assert.Empty(program.Problems);
   }
 

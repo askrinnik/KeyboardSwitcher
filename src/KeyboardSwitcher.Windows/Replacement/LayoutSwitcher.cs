@@ -14,9 +14,10 @@ namespace KeyboardSwitcher.Windows.Replacement;
 /// request to the window --> on within 100 ms? --yes--> done
 ///                                |no
 ///                                v
-/// Win+Space --> another layout? --> the right one? --yes--> done
-///     ^                                   |no
-///     +-----------------------------------+    at most once per installed layout
+/// Win+Space --> another layout? --yes--> the right one? --yes--> done
+///   ^   ^             |no                      |no
+///   |   +-- once more, if the program reads    |
+///   +-------------- after a pause -------------+    at most once per installed layout
 /// </code>
 /// </remarks>
 internal sealed class LayoutSwitcher(
@@ -34,11 +35,26 @@ internal sealed class LayoutSwitcher(
   /// </summary>
   internal const int LooksPerEvent = 6;
 
+  /// <summary>
+  /// The pause after a change before the next press. Windows documents no limit. Measured: a press 1.4 ms after the
+  /// change had no effect at all. This pause is as short as between the fast presses of a person.
+  /// </summary>
+  internal static readonly TimeSpan PressInterval = TimeSpan.FromMilliseconds(50);
+
+  /// <summary>
+  /// How long a press may take. Measured: at most 16 ms. Nothing proves that a press is lost, so there is only one
+  /// repeated press, and the layout is checked once more after it.
+  /// </summary>
+  internal static readonly TimeSpan EffectPatience = TimeSpan.FromMilliseconds(80);
+
   private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(1);
   private static readonly PhysicalKey SpaceKey = new(0x39);
   private const byte Space = 0x20;
 
   private int _unreadEvents;
+
+  // The next correction can follow at once, so the pause is kept between the requests too.
+  private long _nextPressAt = long.MinValue;
 
   /// <summary>
   /// Has to be called after key codes were sent. A program takes a request before the keys that wait for it, and then
@@ -68,8 +84,7 @@ internal sealed class LayoutSwitcher(
     WaitForReading(request, window, deadline);
     if (method == LayoutSwitchMethod.Request && system.RequestLayout(window, handle))
     {
-      var patience = time.GetTimestamp() + (long)(RequestPatience.TotalSeconds * time.TimestampFrequency);
-      if (WaitUntil(() => IsOn(window, target), request, Math.Min(patience, deadline)))
+      if (WaitUntil(() => IsOn(window, target), request, Earlier(deadline, RequestPatience)))
       {
         return true;
       }
@@ -85,8 +100,7 @@ internal sealed class LayoutSwitcher(
   /// </summary>
   private void WaitForReading(InputRequest request, nint window, long deadline)
   {
-    var end = Math.Min(
-      deadline, time.GetTimestamp() + (long)(ReadingPatience.TotalSeconds * time.TimestampFrequency));
+    var end = Earlier(deadline, ReadingPatience);
     for (var looks = _unreadEvents * LooksPerEvent; looks > 0 && !request.IsAbandoned; looks--)
     {
       var rest = end - time.GetTimestamp();
@@ -103,31 +117,84 @@ internal sealed class LayoutSwitcher(
 
   private bool PressShortcut(InputRequest request, nint window, Language target, long deadline)
   {
-    for (var rest = layouts.Current.Installed.Count; rest > 0; rest--)
+    var presses = layouts.Current.Installed.Count;
+    var isRepeated = false;
+    while (true)
     {
       // Read again before every press: a slow program may have followed the request meanwhile, and the shortcut would
       // lead away from the right layout.
       var before = system.GetActiveLayout(window);
       if (IsLayoutOf(before, target))
       {
-        return true;
+        // If the repeated press was not lost but late, it still leads away.
+        if (!isRepeated || !WaitUntil(() => !IsOn(window, target), request, Earlier(deadline, PressInterval)))
+        {
+          return true;
+        }
+
+        continue;
       }
 
-      if (request.IsAbandoned
+      if (presses == 0
+        || request.IsAbandoned
         || time.GetTimestamp() >= deadline
         || ModifierKeys.Read(system).Kinds != HotkeyModifiers.None
-        || !system.IsInForeground(window)
-        || !SendShortcut()
-        || !WaitUntil(() => system.GetActiveLayout(window) != before, request, deadline))
+        || !system.IsInForeground(window))
       {
-        // Without a visible effect there is no second press: the first one may only be late, and both together would
-        // skip a layout.
+        return false;
+      }
+
+      if (time.GetTimestamp() < _nextPressAt)
+      {
+        WaitUntil(() => false, request, Math.Min(deadline, _nextPressAt));
+        continue;
+      }
+
+      if (!SendShortcut())
+      {
+        return false;
+      }
+
+      presses--;
+      if (!WaitUntil(HasEffect, request, Earlier(deadline, EffectPatience)))
+      {
+        if (isRepeated || !IsReading(window, deadline))
+        {
+          // The press may only be late, and one more would skip a layout.
+          return WaitUntil(HasEffect, request, deadline) && IsOn(window, target);
+        }
+
+        // A program that reads its messages would have followed, so the shell has probably ignored the press.
+        isRepeated = true;
+        presses++;
+      }
+
+      _nextPressAt = After(PressInterval);
+
+      bool HasEffect() => system.GetActiveLayout(window) != before;
+    }
+  }
+
+  /// <summary>Whether the program handles messages now, so that a change of the layout does not wait for it.</summary>
+  private bool IsReading(nint window, long deadline)
+  {
+    for (var looks = LooksPerEvent; looks > 0; looks--)
+    {
+      var rest = deadline - time.GetTimestamp();
+      if (rest <= 0
+        || !system.WaitForMessageLoop(window, TimeSpan.FromSeconds((double)rest / time.TimestampFrequency)))
+      {
         return false;
       }
     }
 
-    return IsOn(window, target);
+    return true;
   }
+
+  private long After(TimeSpan span) =>
+    time.GetTimestamp() + (long)(span.TotalSeconds * time.TimestampFrequency);
+
+  private long Earlier(long deadline, TimeSpan span) => Math.Min(deadline, After(span));
 
   /// <summary>
   /// One step for all four events. Space comes before the release of Win, so the Start menu stays closed, and the release

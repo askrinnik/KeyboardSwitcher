@@ -10,6 +10,12 @@ internal static partial class TestNative
   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
   internal static partial nint LoadKeyboardLayout(string id, uint flags);
 
+  /// <summary>Changes the keyboard list of the user too.</summary>
+  [LibraryImport("user32.dll")]
+  [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+  [return: MarshalAs(UnmanagedType.Bool)]
+  internal static partial bool UnloadKeyboardLayout(nint layout);
+
   [LibraryImport("user32.dll", EntryPoint = "CreateWindowExW", StringMarshalling = StringMarshalling.Utf16)]
   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
   internal static partial nint CreateWindowEx(

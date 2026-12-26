@@ -19,14 +19,15 @@ public abstract class LiveTest : IDisposable
       Assert.NotEqual(0, TestNative.LoadKeyboardLayout("00000419", 0));
     }
 
-    var layouts = new WindowsLayouts();
-    English = layouts.GetHandle("00000409");
-    Russian = layouts.GetHandle("00000419");
+    English = Layouts.GetHandle("00000409");
+    Russian = Layouts.GetHandle("00000419");
 
     desktop.Prepare();
     Desktop = desktop;
     Desktop.Layout = English;
   }
+
+  private protected WindowsLayouts Layouts { get; } = new();
 
   private protected InputDesktop Desktop { get; }
 
