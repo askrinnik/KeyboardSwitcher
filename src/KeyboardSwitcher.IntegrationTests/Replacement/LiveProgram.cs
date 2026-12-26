@@ -37,6 +37,7 @@ internal sealed class LiveProgram
   private readonly SelectionThread _selection;
   private readonly FocusThread _focus;
   private ActiveLayout? _knownLayout;
+  private PostedReading? _lastReading;
 
   /// <summary>Starts everything and waits until the focused field is known.</summary>
   /// <param name="behavior">The profile of the test window.</param>
@@ -102,10 +103,18 @@ internal sealed class LiveProgram
         .Prepend($"Installed layouts: {installed}. Problems: {string.Join(", ", Problems)}. Steps:"));
   }
 
-  /// <summary>Waits until the engine knows the layout of the window.</summary>
+  /// <summary>
+  /// Waits until the engine knows a layout that the test has set. Only a reading after the call counts: the focus thread
+  /// may still have an older one of the same layout, while the engine itself has changed the layout since.
+  /// </summary>
   public void WaitForLayout(Language language)
   {
-    Assert.True(InputDesktop.WaitFor(() => _focus.Current.Layout.Language == language), "The layout is not seen.");
+    var start = TimeProvider.System.GetTimestamp();
+    Assert.True(
+      InputDesktop.WaitFor(() => Volatile.Read(ref _lastReading) is { } last
+        && last.ObservedAt >= start
+        && last.Language == language),
+      "The layout is not seen.");
     Flush();
   }
 
@@ -195,6 +204,7 @@ internal sealed class LiveProgram
     }
 
     _input.Post(engine => engine.ChangeLayout(layout.Active, layout.ObservedAt));
+    Volatile.Write(ref _lastReading, new(layout.Active.Language, layout.ObservedAt));
   }
 
   public void OnLayoutsChanged(LayoutSnapshot layouts)
@@ -221,4 +231,7 @@ internal sealed class LiveProgram
     _input.Post(_ => done.Set());
     Assert.True(done.Wait(TimeSpan.FromSeconds(10)));
   }
+
+  /// <summary>A reading that is on its way to the engine.</summary>
+  private sealed record PostedReading(Language? Language, long ObservedAt);
 }
