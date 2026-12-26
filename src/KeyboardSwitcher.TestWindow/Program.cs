@@ -4,11 +4,15 @@ namespace KeyboardSwitcher.TestWindow;
 
 /// <summary>
 /// A window with one text field. It writes its handle to the standard output and then answers every line of the standard
-/// input: <c>text</c> gives the text in Base64, <c>clear</c> deletes it. It ends with the end of the input, so it cannot
-/// outlive the test.
+/// input in Base64: <c>text</c> gives the text, <c>clear</c> deletes it, <c>counts</c> tells how many key events came
+/// since then. It ends with the end of the input, so it cannot outlive the test.
 /// </summary>
 internal static class Program
 {
+  private static int _presses;
+  private static int _releases;
+  private static int _characters;
+
   [STAThread]
   private static void Main()
   {
@@ -21,6 +25,9 @@ internal static class Program
       ClientSize = new Size(400, 200),
     };
     window.Controls.Add(field);
+    field.KeyDown += (_, _) => _presses++;
+    field.KeyUp += (_, _) => _releases++;
+    field.KeyPress += (_, _) => _characters++;
     window.Shown += (_, _) =>
     {
       window.Activate();
@@ -40,9 +47,13 @@ internal static class Program
         if (command == "clear")
         {
           field.Clear();
+          _presses = _releases = _characters = 0;
         }
 
-        return Convert.ToBase64String(Encoding.UTF8.GetBytes(field.Text));
+        var text = command == "counts"
+          ? $"{_presses} presses, {_releases} releases, {_characters} characters, focus {field.Focused}"
+          : field.Text;
+        return Convert.ToBase64String(Encoding.UTF8.GetBytes(text));
       });
       Console.WriteLine(answer);
     }

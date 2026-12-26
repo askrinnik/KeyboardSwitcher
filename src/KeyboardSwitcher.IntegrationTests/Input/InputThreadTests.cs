@@ -27,10 +27,17 @@ public sealed class InputThreadTests : IDisposable
     desktop.Prepare();
     _desktop = desktop;
     _thread = new(_recorder.Engine, _recorder, _recorder, TimeProvider.System, _system);
+
+    // Without this the release of Ctrl after Ctrl+Pause would be lost, and Ctrl would stay down.
+    _recorder.SendKey = TestInput.Replay;
     _thread.Start();
   }
 
-  public void Dispose() => _thread.Dispose();
+  public void Dispose()
+  {
+    _thread.Dispose();
+    _desktop.AssertClean(_system);
+  }
 
   [Fact(Explicit = true)]
   [Trait("Requirement", "FR-30")]
@@ -148,11 +155,10 @@ public sealed class InputThreadTests : IDisposable
     TestInput.Type("b");
 
     Assert.True(InputDesktop.WaitFor(() => _recorder.Released.Count == 2));
-
-    // The recorder does not send them, so this shows that the hook had swallowed the key.
-    _desktop.AssertText("a");
     TestInput.Type("c");
-    _desktop.AssertText("ac");
+
+    // The hook swallowed the key, or it would be there twice.
+    _desktop.AssertText("abc");
   }
 
   [Fact(Explicit = true)]

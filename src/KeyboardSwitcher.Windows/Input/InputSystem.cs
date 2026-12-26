@@ -15,6 +15,9 @@ internal sealed class InputSystem : IInputSystem
   private nint _desktopSwitchHook;
   private nint _powerRegistration;
 
+  /// <summary>Whether this object still has a hook. Windows does not tell if it has removed the hook.</summary>
+  internal bool HasHook => _hook != 0;
+
   public bool IsKeyDown(byte virtualKey) => User32.GetAsyncKeyState(virtualKey) < 0;
 
   // The asynchronous state has no lock keys. This call brings the state of the thread up to date first.

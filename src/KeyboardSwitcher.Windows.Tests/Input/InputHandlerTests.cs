@@ -340,6 +340,23 @@ public sealed class InputHandlerTests : IDisposable
   }
 
   [Fact]
+  [Trait("Requirement", "NFR-6")]
+  public void Stop_ReleaseOfCtrlIsHeld_SendsIt()
+  {
+    // The program got the press of Ctrl, so without the release Ctrl would stay down.
+    _handler.HandleKey(Hook(LeftCtrl, 0x1D));
+    _system.Down.Add(LeftCtrl);
+    Assert.True(_handler.HandleKey(Hook(0x03, 0x46, isExtended: true)));
+    Assert.True(_handler.HandleKey(Hook(0x03, 0x46, isDown: false, isExtended: true)));
+    Assert.True(_handler.HandleKey(Hook(LeftCtrl, 0x1D, isDown: false)));
+
+    _handler.Stop();
+
+    var key = Assert.Single(_recorder.Released);
+    Assert.Equal((LeftCtrl, false), (key.VirtualKey, key.IsDown));
+  }
+
+  [Fact]
   [Trait("Requirement", "NFR-1")]
   public void HandleKey_OrdinaryKey_DoesNotAllocate() =>
     Allocations.AssertNone(() =>

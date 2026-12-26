@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using KeyboardSwitcher.Core.Input;
+using KeyboardSwitcher.Windows.Input;
 
 namespace KeyboardSwitcher.IntegrationTests.Input;
 
@@ -40,6 +42,15 @@ internal static partial class TestInput
     var scanCode = virtualKey == Pause ? (ushort)0x45 : (ushort)MapVirtualKey(virtualKey, 0);
     Send(new KeyInput { VirtualKey = virtualKey, ScanCode = scanCode, Flags = isDown ? 0 : KeyUp, ExtraInfo = marker });
   }
+
+  /// <summary>Sends a key that the hook held, as the program does it.</summary>
+  public static void Replay(KeyEvent key) => Send(new KeyInput
+  {
+    VirtualKey = key.VirtualKey,
+    ScanCode = key.Key.ScanCode,
+    Flags = (key.IsDown ? 0 : KeyUp) | (key.Key.IsExtended ? Extended : 0),
+    ExtraInfo = OwnInput.Marker,
+  });
 
   /// <summary>Sends what a keyboard sends for Ctrl+Pause. Windows itself chooses the virtual key.</summary>
   public static void PressBreak()

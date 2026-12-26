@@ -34,6 +34,12 @@ internal sealed class Recorder : ICorrectionCommands, ICorrectionEvents, IInputE
   /// <summary>Called at every reset of the buffer, for example to simulate an error inside the engine.</summary>
   public Action<BufferResetReason> OnReset { get; set; } = _ => { };
 
+  /// <summary>
+  /// Called for every released key. Tests with a real keyboard have to send it: the hook swallowed the event, so without
+  /// it the key stays down for Windows.
+  /// </summary>
+  public Action<KeyEvent> SendKey { get; set; } = _ => { };
+
   /// <summary>Called when keys are released.</summary>
   public Action OnRelease { get; set; } = () => { };
 
@@ -48,6 +54,7 @@ internal sealed class Recorder : ICorrectionCommands, ICorrectionEvents, IInputE
     foreach (var key in keys.ToArray())
     {
       Released.Enqueue(key);
+      SendKey(key);
     }
 
     OnRelease();

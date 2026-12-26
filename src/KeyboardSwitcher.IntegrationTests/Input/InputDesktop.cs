@@ -8,15 +8,14 @@ namespace KeyboardSwitcher.IntegrationTests.Input;
 
 /// <summary>
 /// The window of another process that gets the keys of the tests. The first use checks that there is a desktop for real
-/// input; without one every test fails with this reason and not with a wrong text.
+/// input; a failure tells the state of the keyboard and not only a wrong text.
 /// </summary>
 public sealed class InputDesktop : IDisposable
 {
-  private const string NoDesktop = "There is no interactive desktop: ";
-
   private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
   private Process? _process;
+  private InputSystem _system = new();
 
   internal nint Window { get; private set; }
 
@@ -44,20 +43,39 @@ public sealed class InputDesktop : IDisposable
     AssertAllowed();
     if (_process is null)
     {
-      Assert.True(new InputSystem().IsDesktopActive(), NoDesktop + "the session is locked or has no input.");
+      Assert.True(
+        _system.IsDesktopActive(), "There is no interactive desktop: the session is locked or gets no input.");
       Open();
     }
 
     if (!IsForeground())
     {
       // Windows can refuse the foreground to a new program, but not to a click.
-      Assert.True(WaitFor(IsForeground) || ClickForForeground(), NoDesktop + "the window does not get the foreground.");
+      Check(WaitFor(IsForeground) || ClickForForeground(), "The test window does not get the foreground.");
     }
 
     Ask("clear");
     TestInput.Type("0");
-    Assert.True(WaitFor(() => Ask("text") == "0"), NoDesktop + "a probe key does not arrive.");
+    Check(WaitFor(() => Ask("text") == "0"), "The probe key did not arrive in the test window.");
     Ask("clear");
+  }
+
+  /// <summary>
+  /// Checks after a test that it left nothing behind. Keys that are still down are released, so that only the test that
+  /// caused it fails and not all later ones.
+  /// </summary>
+  /// <param name="system">The keyboard of the ended input thread.</param>
+  internal void AssertClean(InputSystem system)
+  {
+    _system = system;
+    var isClean = SpinWait.SpinUntil(() => FindKeysDown().Length == 0, TimeSpan.FromSeconds(1)) && !system.HasHook;
+    var facts = isClean ? "" : Describe();
+    foreach (var key in FindKeysDown())
+    {
+      TestInput.Send(key, isDown: false, OwnInput.Marker);
+    }
+
+    Assert.True(isClean, $"The test left a key or a hook behind. {facts}");
   }
 
   /// <summary>Waits for a text in the field and shows what is there instead.</summary>
@@ -92,6 +110,30 @@ public sealed class InputDesktop : IDisposable
     })!;
     Window = nint.Parse(ReadLine(), CultureInfo.InvariantCulture);
   }
+
+  private void Check(bool isTrue, string problem) => Assert.True(isTrue, isTrue ? null : $"{problem} {Describe()}");
+
+  /// <summary>
+  /// Tells the facts that separate the causes: another window, a key or a lock key that stayed on, a hook that swallows
+  /// keys, a desktop without input. There are no titles and no key codes, but the modifiers have names.
+  /// </summary>
+  private string Describe()
+  {
+    var down = FindKeysDown();
+    return $"Test window in the foreground: {IsForeground()}. "
+      + $"Desktop gets input: {_system.IsDesktopActive()}. "
+      + $"Keys down: {down.Length} (Shift {IsDown(0x10)}, Ctrl {IsDown(0x11)}, Alt {IsDown(0x12)}, "
+      + $"Win {IsDown(0x5B) || IsDown(0x5C)}). "
+      + $"Caps Lock: {_system.IsCapsLockOn()}. "
+      + $"Hook of the last test still installed: {_system.HasHook}. "
+      + $"The window received: {Ask("counts")}.";
+
+    bool IsDown(byte key) => _system.IsKeyDown(key);
+  }
+
+  /// <summary>Returns the keys that are down for Windows, but not the mouse buttons and the names without a side.</summary>
+  private byte[] FindKeysDown() =>
+    [.. Enumerable.Range(0x08, 0xF7).Select(key => (byte)key).Where(key => key is not (0x10 or 0x11 or 0x12) && _system.IsKeyDown(key))];
 
   private bool IsForeground()
   {
