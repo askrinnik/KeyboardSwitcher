@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>$(WindowsTargetFramework)</TargetFramework>
-    <!-- No tests yet: accept exit code 8 (zero tests). Remove this property together with the first test. -->
-    <TestingPlatformCommandLineArguments>--ignore-exit-code 8</TestingPlatformCommandLineArguments>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\KeyboardSwitcher.Windows\KeyboardSwitcher.Windows.csproj" />
+    <Compile Include="..\KeyboardSwitcher.Core.Tests\Layouts\StandardLayouts.cs" Link="StandardLayouts.cs" />
   </ItemGroup>
 </Project>
