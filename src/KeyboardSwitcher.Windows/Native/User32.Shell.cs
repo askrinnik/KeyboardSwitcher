@@ -77,6 +77,18 @@ internal static partial class User32
   internal const uint KeepOrder = 0x0004;
   internal const uint KeepInactive = 0x0010;
 
+  // HWND_TOPMOST and SWP_SHOWWINDOW.
+  internal const nint AboveOthers = -1;
+  internal const uint ShowWithoutFocus = 0x0040 | KeepInactive;
+
+  /// <summary>Converts a point in the content of a window to the point of the screen.</summary>
+  [LibraryImport("user32.dll")]
+  [return: MarshalAs(UnmanagedType.Bool)]
+  internal static partial bool ClientToScreen(nint window, ref Point point);
+
+  [LibraryImport("user32.dll")]
+  internal static partial nint MonitorFromWindow(nint window, uint flags);
+
   [LibraryImport("user32.dll")]
   internal static partial nint MonitorFromPoint(Point point, uint flags);
 

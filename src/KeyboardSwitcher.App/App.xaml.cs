@@ -1,12 +1,14 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using KeyboardSwitcher.App.Offers;
 using KeyboardSwitcher.App.Running;
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.App.SettingsPages;
 using KeyboardSwitcher.App.Sounds;
 using KeyboardSwitcher.App.Tray;
 using KeyboardSwitcher.Core.Correction;
+using KeyboardSwitcher.Core.Rules;
 using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.Windows.Layouts;
 using KeyboardSwitcher.Windows.Shell;
@@ -16,8 +18,8 @@ using Forms = System.Windows.Forms;
 namespace KeyboardSwitcher.App;
 
 /// <summary>
-/// The process with its message loop. It starts and ends <see cref="SwitcherProgram"/> and connects it with the tray icon
-/// and the settings window. Only the log tells about problems yet.
+/// The process with its message loop. It starts and ends <see cref="SwitcherProgram"/> and connects it with the tray
+/// icon, the settings window and the offer of a rule. Only the log tells about problems yet.
 /// </summary>
 /// <remarks>It ends with the menu or with the session of the user, both in the same way.</remarks>
 public partial class App : Application
@@ -64,7 +66,10 @@ public partial class App : Application
     var autostart = new Autostart();
     var foreground = new ForegroundWindow();
     var settings = new SettingsWindowOpener(CreateSettingsWindow);
-    menu = new(new(changes, OpenSettings, ExitByMenu), foreground, NotificationArea.FindMenuPosition);
+    var offers = userInterface.Offers = new(
+      changes, OpenRule, UserAttention.IsFree, action => Dispatcher.InvokeAsync(action), TimeProvider.System);
+    var offerWindow = new RuleOfferWindow(offers, () => InterfaceTheme.Load(this));
+    menu = new(new(changes, OpenSettings, ExitByMenu, offers), foreground, NotificationArea.FindMenuPosition);
     Exit += (_, _) => End();
 
     // Not only at the exit: Windows can end the process as soon as this event is answered.
@@ -91,7 +96,11 @@ public partial class App : Application
       }
     }
 
-    void OpenSettings()
+    void OpenSettings() => OpenWindow(settings.Open);
+
+    void OpenRule(WordRule rule) => OpenWindow(() => settings.OpenRule(rule));
+
+    void OpenWindow(Action open)
     {
       if (_end is not null)
       {
@@ -101,7 +110,7 @@ public partial class App : Application
       try
       {
         InterfaceTheme.Load(this);
-        menu?.OpenInstead(settings.Open);
+        menu?.OpenInstead(open);
       }
       catch (Exception exception)
       {
@@ -120,6 +129,7 @@ public partial class App : Application
           new HotkeyFieldsSection(changes),
           new ProgramsSection(
             changes, Path.GetFileName(Environment.ProcessPath), new RunningPrograms().Read, program.OnInterfaceError),
+          new RulesSection(changes),
         ]),
       foreground.Remember);
 
@@ -129,6 +139,7 @@ public partial class App : Application
     async void ExitByMenu()
     {
       icon.Hide();
+      offers.Dispose();
       settings.Close();
       await EndProgramAsync();
       Shutdown();
@@ -137,6 +148,8 @@ public partial class App : Application
     void End()
     {
       EndProgramAsync().GetAwaiter().GetResult();
+      offers.Dispose();
+      offerWindow.Dispose();
       menu.Dispose();
       foreground.Dispose();
       sounds.Dispose();
@@ -171,6 +184,8 @@ public partial class App : Application
 
     public SoundEffects? Sounds { get; set; }
 
+    public RuleOfferModel? Offers { get; set; }
+
     public void OnStateChanged(ProgramState state)
     {
       icon.Show(state);
@@ -190,9 +205,7 @@ public partial class App : Application
 
     public void OnCorrection(CorrectionReport report) => Sounds?.Play(report);
 
-    public void OnRuleOffered(RuleOffer offer)
-    {
-    }
+    public void OnRuleOffered(RuleOffer offer) => post(() => Offers?.Offer(offer.Word));
 
     public void OnProblem(ProgramProblem problem)
     {

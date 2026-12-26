@@ -1,3 +1,5 @@
+using KeyboardSwitcher.Core.Rules;
+
 namespace KeyboardSwitcher.App.SettingsPages;
 
 /// <summary>Opens the settings window, but never a second one. It belongs to the thread of the windows.</summary>
@@ -15,6 +17,13 @@ internal sealed class SettingsWindowOpener(Func<ISettingsWindow> create)
     }
 
     _window.BringToFront();
+  }
+
+  /// <summary>Opens the window at a word rule.</summary>
+  public void OpenRule(WordRule rule)
+  {
+    Open();
+    _window?.ShowRule(rule);
   }
 
   /// <summary>Closes the window, if it is open.</summary>

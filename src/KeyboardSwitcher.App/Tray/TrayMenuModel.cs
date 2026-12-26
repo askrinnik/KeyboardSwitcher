@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using KeyboardSwitcher.App.Offers;
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.App.Texts;
 
@@ -15,8 +16,11 @@ internal sealed class TrayMenuModel : ObservableObject
   /// <param name="changes">The settings.</param>
   /// <param name="openSettings">Opens the settings window.</param>
   /// <param name="exit">Ends the program.</param>
-  public TrayMenuModel(SettingsChanges changes, Action openSettings, Action exit)
+  /// <param name="offer">The offer of a word rule, or null if there is never one.</param>
+  public TrayMenuModel(SettingsChanges changes, Action openSettings, Action exit, RuleOfferModel? offer = null)
   {
+    Offer = offer;
+    offer?.PropertyChanged += (_, _) => OnPropertyChanged(nameof(HasOffer));
     _changes = changes;
     _openSettings = openSettings;
     _exit = exit;
@@ -26,6 +30,10 @@ internal sealed class TrayMenuModel : ObservableObject
   }
 
   public InterfaceTexts Texts => InterfaceTexts.For(_changes.Settings.InterfaceLanguage);
+
+  public RuleOfferModel? Offer { get; }
+
+  public bool HasOffer => Offer is { IsOpen: true };
 
   /// <summary>The hotkeys work in both states (FR-76).</summary>
   public bool IsAutoCorrectionOn

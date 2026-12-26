@@ -137,7 +137,8 @@ internal static partial class TestInput
     Send(new Input { Content = { Mouse = { Flags = LeftUp } } });
   }
 
-  private static void Click(nint window, int x, int y)
+  /// <summary>Clicks on a place of the screen as soon as the window is there under the mouse.</summary>
+  public static void Click(nint window, int x, int y)
   {
     Assert.True(SetCursorPos(x, y));
 

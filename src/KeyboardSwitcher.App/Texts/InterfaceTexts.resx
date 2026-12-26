@@ -330,6 +330,174 @@
   <data name="ProgramsRemove" xml:space="preserve">
     <value>Remove from the list</value>
   </data>
+  <data name="RulesName" xml:space="preserve">
+    <value>Rules</value>
+  </data>
+  <data name="RulesList" xml:space="preserve">
+    <value>Words with a rule of their own</value>
+  </data>
+  <data name="RulesListHint" xml:space="preserve">
+    <value>Select a rule to change it below. A rule is stronger than the automatic correction. The hotkeys do not follow the rules.</value>
+  </data>
+  <data name="RulesNew" xml:space="preserve">
+    <value>New rule</value>
+  </data>
+  <data name="RulesSearch" xml:space="preserve">
+    <value>Find a word</value>
+  </data>
+  <data name="RulesEmpty" xml:space="preserve">
+    <value>There are no rules. The application itself decides about all words.</value>
+  </data>
+  <data name="RulesNothingFound" xml:space="preserve">
+    <value>No rule has this text.</value>
+  </data>
+  <data name="RulesWord" xml:space="preserve">
+    <value>Word</value>
+  </data>
+  <data name="RulesWordHint" xml:space="preserve">
+    <value>Press Enter or leave the field to save the changed word.</value>
+  </data>
+  <data name="RulesNewWordHint" xml:space="preserve">
+    <value>One word without spaces, for example VS. The rule works after you add it.</value>
+  </data>
+  <data name="RulesAction" xml:space="preserve">
+    <value>What to do</value>
+  </data>
+  <data name="RulesKeep" xml:space="preserve">
+    <value>Do not correct</value>
+  </data>
+  <data name="RulesKeepHint" xml:space="preserve">
+    <value>The word stays as you typed it, also its capital and small letters.</value>
+  </data>
+  <data name="RulesVariant" xml:space="preserve">
+    <value>Always this variant</value>
+  </data>
+  <data name="RulesVariantHint" xml:space="preserve">
+    <value>The word becomes exactly as in the rule, even if you typed it in the other layout. For example, with the rule VS the application changes МЫ to VS.</value>
+  </data>
+  <data name="RulesMatch" xml:space="preserve">
+    <value>Where the rule applies</value>
+  </data>
+  <data name="RulesWholeWord" xml:space="preserve">
+    <value>Whole word</value>
+  </data>
+  <data name="RulesWholeWordHint" xml:space="preserve">
+    <value>Only this word, not longer ones.</value>
+  </data>
+  <data name="RulesStart" xml:space="preserve">
+    <value>Beginning of a word</value>
+  </data>
+  <data name="RulesStartHint" xml:space="preserve">
+    <value>All words that begin like this.</value>
+  </data>
+  <data name="RulesAnyPart" xml:space="preserve">
+    <value>Any part of a word</value>
+  </data>
+  <data name="RulesAnyPartHint" xml:space="preserve">
+    <value>All words that have this in them.</value>
+  </data>
+  <data name="RulesOnlyWholeWord" xml:space="preserve">
+    <value>“Always this variant” is possible only for a whole word.</value>
+  </data>
+  <data name="RulesCase" xml:space="preserve">
+    <value>Tell capital and small letters apart</value>
+  </data>
+  <data name="RulesCaseHint" xml:space="preserve">
+    <value>If it is on, the rule VS does not apply to vs and Vs.</value>
+  </data>
+  <data name="RulesExactCase" xml:space="preserve">
+    <value>Exact capital letters</value>
+  </data>
+  <data name="RulesAnyCase" xml:space="preserve">
+    <value>Any capital letters</value>
+  </data>
+  <data name="RulesNotUsed" xml:space="preserve">
+    <value>Not used</value>
+  </data>
+  <data name="RulesNotUsedHint" xml:space="preserve">
+    <value>This rule is not used, because it does not go together with the rule “{0}”. Change or delete one of them.</value>
+  </data>
+  <data name="RulesAdd" xml:space="preserve">
+    <value>Add the rule</value>
+  </data>
+  <data name="RulesAdded" xml:space="preserve">
+    <value>Added: {0}.</value>
+  </data>
+  <data name="RulesCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="RulesDiscard" xml:space="preserve">
+    <value>Undo the change</value>
+  </data>
+  <data name="RulesRemove" xml:space="preserve">
+    <value>Delete the rule</value>
+  </data>
+  <data name="RulesShowOther" xml:space="preserve">
+    <value>Show the rule “{0}”</value>
+  </data>
+  <data name="RulesDuplicate" xml:space="preserve">
+    <value>The rule “{0}” does the same already.</value>
+  </data>
+  <data name="RulesContradiction" xml:space="preserve">
+    <value>This contradicts the rule “{0}” ({1}).</value>
+  </data>
+  <data name="RulesSameKeys" xml:space="preserve">
+    <value>Both words are typed with the same keys.</value>
+  </data>
+  <data name="RulesOldStays" xml:space="preserve">
+    <value>The change is not saved.</value>
+  </data>
+  <data name="RulesChangeLost" xml:space="preserve">
+    <value>The change of the rule “{0}” was not saved.</value>
+  </data>
+  <data name="RulesWordEmpty" xml:space="preserve">
+    <value>Enter a word.</value>
+  </data>
+  <data name="RulesWordSpaces" xml:space="preserve">
+    <value>A rule is for one word, without spaces.</value>
+  </data>
+  <data name="RulesWordLong" xml:space="preserve">
+    <value>A word can have at most {0} characters.</value>
+  </data>
+  <data name="RulesOneLanguage" xml:space="preserve">
+    <value>“Always this variant” needs a word with only English or only Russian letters.</value>
+  </data>
+  <data name="RulesCannotMatch" xml:space="preserve">
+    <value>This rule would never work. The text has a character that is not in your layout, or one that ends a word, such as a hyphen. Enter only one part of the word.</value>
+  </data>
+  <data name="OfferTitle" xml:space="preserve">
+    <value>Do not correct “{0}” any more?</value>
+  </data>
+  <data name="OfferText" xml:space="preserve">
+    <value>You undid this correction twice. If you add a rule, the word is saved in the settings on this computer.</value>
+  </data>
+  <data name="OfferConflictTitle" xml:space="preserve">
+    <value>“{0}” is corrected by your rule “{1}”</value>
+  </data>
+  <data name="OfferConflictText" xml:space="preserve">
+    <value>You undid this correction twice. You can change or delete the rule.</value>
+  </data>
+  <data name="OfferAdd" xml:space="preserve">
+    <value>Add the rule</value>
+  </data>
+  <data name="OfferOpenRule" xml:space="preserve">
+    <value>Show the rule</value>
+  </data>
+  <data name="OfferDecline" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="OfferClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="OfferNotSaved" xml:space="preserve">
+    <value>The rule works, but only until you exit the application</value>
+  </data>
+  <data name="OfferMenuHint" xml:space="preserve">
+    <value>The answer is in the menu of the tray icon.</value>
+  </data>
+  <data name="MenuKeepWord" xml:space="preserve">
+    <value>Do not correct “{0}” any more</value>
+  </data>
   <data name="KeySpace" xml:space="preserve">
     <value>Space</value>
   </data>

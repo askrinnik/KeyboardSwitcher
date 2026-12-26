@@ -353,6 +353,27 @@ public class WordRuleSetTests
   }
 
   [Fact]
+  [Trait("Requirement", "FR-58")]
+  public void FindConflict_NewRule_NamesTheRuleInTheWay()
+  {
+    WordRule[] rules = [Keep("one"), Always("VS")];
+
+    Assert.Equal(WordRuleConflictKind.Contradiction, Find(Keep("МЫ"), StandardLayouts.Both, out var other));
+    Assert.Same(rules[1], other);
+    Assert.Equal(WordRuleConflictKind.Duplicate, Find(Keep("ONE", isCaseSensitive: false), StandardLayouts.Both, out other));
+    Assert.Same(rules[0], other);
+    Assert.Null(Find(Keep("two"), StandardLayouts.Both, out other));
+    Assert.Null(other);
+
+    // Without layouts nobody knows the keys, but the same text is still the same.
+    Assert.Null(Find(Keep("МЫ"), null, out _));
+    Assert.Equal(WordRuleConflictKind.Contradiction, Find(Keep("VS"), null, out _));
+
+    WordRuleConflictKind? Find(WordRule rule, WorkingLayouts? layouts, out WordRule? found) =>
+      WordRuleSet.FindConflict(rule, rules, layouts, out found);
+  }
+
+  [Fact]
   [Trait("Requirement", "FR-16")]
   public void WriteReplacement_DecisionWithoutReplacement_Throws() =>
     Assert.Throws<InvalidOperationException>(() => default(WordRuleDecision).WriteReplacement("МЫ", "VS", new char[2]));

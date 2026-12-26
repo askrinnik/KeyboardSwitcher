@@ -327,6 +327,174 @@
   <data name="ProgramsRemove" xml:space="preserve">
     <value>Удалить из списка</value>
   </data>
+  <data name="RulesName" xml:space="preserve">
+    <value>Правила</value>
+  </data>
+  <data name="RulesList" xml:space="preserve">
+    <value>Слова с отдельным правилом</value>
+  </data>
+  <data name="RulesListHint" xml:space="preserve">
+    <value>Выберите правило, чтобы изменить его ниже. Правило важнее автоисправления. На горячие клавиши правила не действуют.</value>
+  </data>
+  <data name="RulesNew" xml:space="preserve">
+    <value>Новое правило</value>
+  </data>
+  <data name="RulesSearch" xml:space="preserve">
+    <value>Найти слово</value>
+  </data>
+  <data name="RulesEmpty" xml:space="preserve">
+    <value>Правил нет. Приложение само решает обо всех словах.</value>
+  </data>
+  <data name="RulesNothingFound" xml:space="preserve">
+    <value>Правил с таким текстом нет.</value>
+  </data>
+  <data name="RulesWord" xml:space="preserve">
+    <value>Слово</value>
+  </data>
+  <data name="RulesWordHint" xml:space="preserve">
+    <value>Чтобы сохранить изменённое слово, нажмите Enter или перейдите к другому полю.</value>
+  </data>
+  <data name="RulesNewWordHint" xml:space="preserve">
+    <value>Одно слово без пробелов, например VS. Правило начнёт действовать, когда вы его добавите.</value>
+  </data>
+  <data name="RulesAction" xml:space="preserve">
+    <value>Что делать</value>
+  </data>
+  <data name="RulesKeep" xml:space="preserve">
+    <value>Не исправлять</value>
+  </data>
+  <data name="RulesKeepHint" xml:space="preserve">
+    <value>Слово остаётся таким, как вы его набрали, вместе с заглавными и строчными буквами.</value>
+  </data>
+  <data name="RulesVariant" xml:space="preserve">
+    <value>Всегда этот вариант</value>
+  </data>
+  <data name="RulesVariantHint" xml:space="preserve">
+    <value>Слово становится точно таким, как в правиле, даже если набрано в другой раскладке. Например, с правилом VS приложение заменяет МЫ на VS.</value>
+  </data>
+  <data name="RulesMatch" xml:space="preserve">
+    <value>Где действует правило</value>
+  </data>
+  <data name="RulesWholeWord" xml:space="preserve">
+    <value>Слово целиком</value>
+  </data>
+  <data name="RulesWholeWordHint" xml:space="preserve">
+    <value>Только это слово, а не более длинные.</value>
+  </data>
+  <data name="RulesStart" xml:space="preserve">
+    <value>Начало слова</value>
+  </data>
+  <data name="RulesStartHint" xml:space="preserve">
+    <value>Все слова, которые так начинаются.</value>
+  </data>
+  <data name="RulesAnyPart" xml:space="preserve">
+    <value>Любая часть слова</value>
+  </data>
+  <data name="RulesAnyPartHint" xml:space="preserve">
+    <value>Все слова, в которых это есть.</value>
+  </data>
+  <data name="RulesOnlyWholeWord" xml:space="preserve">
+    <value>«Всегда этот вариант» возможен только для слова целиком.</value>
+  </data>
+  <data name="RulesCase" xml:space="preserve">
+    <value>Различать заглавные и строчные буквы</value>
+  </data>
+  <data name="RulesCaseHint" xml:space="preserve">
+    <value>Если включено, правило VS не действует на vs и Vs.</value>
+  </data>
+  <data name="RulesExactCase" xml:space="preserve">
+    <value>С учётом регистра</value>
+  </data>
+  <data name="RulesAnyCase" xml:space="preserve">
+    <value>Без учёта регистра</value>
+  </data>
+  <data name="RulesNotUsed" xml:space="preserve">
+    <value>Не действует</value>
+  </data>
+  <data name="RulesNotUsedHint" xml:space="preserve">
+    <value>Это правило не действует, потому что несовместимо с правилом «{0}». Измените или удалите одно из них.</value>
+  </data>
+  <data name="RulesAdd" xml:space="preserve">
+    <value>Добавить правило</value>
+  </data>
+  <data name="RulesAdded" xml:space="preserve">
+    <value>Добавлено: {0}.</value>
+  </data>
+  <data name="RulesCancel" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="RulesDiscard" xml:space="preserve">
+    <value>Вернуть как было</value>
+  </data>
+  <data name="RulesRemove" xml:space="preserve">
+    <value>Удалить правило</value>
+  </data>
+  <data name="RulesShowOther" xml:space="preserve">
+    <value>Показать правило «{0}»</value>
+  </data>
+  <data name="RulesDuplicate" xml:space="preserve">
+    <value>То же самое уже делает правило «{0}».</value>
+  </data>
+  <data name="RulesContradiction" xml:space="preserve">
+    <value>Это противоречит правилу «{0}» ({1}).</value>
+  </data>
+  <data name="RulesSameKeys" xml:space="preserve">
+    <value>Оба слова набираются одними и теми же клавишами.</value>
+  </data>
+  <data name="RulesOldStays" xml:space="preserve">
+    <value>Изменение не сохранено.</value>
+  </data>
+  <data name="RulesChangeLost" xml:space="preserve">
+    <value>Изменение правила «{0}» не сохранено.</value>
+  </data>
+  <data name="RulesWordEmpty" xml:space="preserve">
+    <value>Введите слово.</value>
+  </data>
+  <data name="RulesWordSpaces" xml:space="preserve">
+    <value>Правило задаётся для одного слова без пробелов.</value>
+  </data>
+  <data name="RulesWordLong" xml:space="preserve">
+    <value>В слове может быть не больше {0} символов.</value>
+  </data>
+  <data name="RulesOneLanguage" xml:space="preserve">
+    <value>Для «Всегда этот вариант» в слове должны быть только русские или только английские буквы.</value>
+  </data>
+  <data name="RulesCannotMatch" xml:space="preserve">
+    <value>Такое правило никогда не сработает. В тексте есть символ, которого нет в вашей раскладке, или символ, который заканчивает слово, например дефис. Введите только одну часть слова.</value>
+  </data>
+  <data name="OfferTitle" xml:space="preserve">
+    <value>Больше не исправлять «{0}»?</value>
+  </data>
+  <data name="OfferText" xml:space="preserve">
+    <value>Вы дважды отменили это исправление. Если добавить правило, слово сохранится в настройках на этом компьютере.</value>
+  </data>
+  <data name="OfferConflictTitle" xml:space="preserve">
+    <value>«{0}» исправляется по вашему правилу «{1}»</value>
+  </data>
+  <data name="OfferConflictText" xml:space="preserve">
+    <value>Вы дважды отменили это исправление. Правило можно изменить или удалить.</value>
+  </data>
+  <data name="OfferAdd" xml:space="preserve">
+    <value>Добавить правило</value>
+  </data>
+  <data name="OfferOpenRule" xml:space="preserve">
+    <value>Показать правило</value>
+  </data>
+  <data name="OfferDecline" xml:space="preserve">
+    <value>Нет</value>
+  </data>
+  <data name="OfferClose" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
+  <data name="OfferNotSaved" xml:space="preserve">
+    <value>Правило действует, но только до выхода из приложения</value>
+  </data>
+  <data name="OfferMenuHint" xml:space="preserve">
+    <value>Ответить можно в меню значка приложения.</value>
+  </data>
+  <data name="MenuKeepWord" xml:space="preserve">
+    <value>Больше не исправлять «{0}»</value>
+  </data>
   <data name="KeySpace" xml:space="preserve">
     <value>Пробел</value>
   </data>

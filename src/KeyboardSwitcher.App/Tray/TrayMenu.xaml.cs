@@ -15,6 +15,8 @@ internal sealed partial class TrayMenu : ContextMenu
     InitializeComponent();
   }
 
+  private void OnOfferClick(object sender, RoutedEventArgs e) => _model.Offer?.Accept.Execute(null);
+
   private void OnSettingsClick(object sender, RoutedEventArgs e) => _model.OpenSettings();
 
   private void OnExitClick(object sender, RoutedEventArgs e) => _model.Exit();

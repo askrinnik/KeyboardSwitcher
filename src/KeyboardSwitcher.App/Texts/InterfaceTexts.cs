@@ -209,6 +209,98 @@ internal sealed class InterfaceTexts
 
   public string ProgramsRemove => Get();
 
+  public string RulesName => Get();
+
+  public string RulesList => Get();
+
+  public string RulesListHint => Get();
+
+  public string RulesNew => Get();
+
+  public string RulesSearch => Get();
+
+  public string RulesEmpty => Get();
+
+  public string RulesNothingFound => Get();
+
+  public string RulesWord => Get();
+
+  public string RulesWordHint => Get();
+
+  public string RulesNewWordHint => Get();
+
+  public string RulesAction => Get();
+
+  public string RulesKeep => Get();
+
+  public string RulesKeepHint => Get();
+
+  public string RulesVariant => Get();
+
+  public string RulesVariantHint => Get();
+
+  public string RulesMatch => Get();
+
+  public string RulesWholeWord => Get();
+
+  public string RulesWholeWordHint => Get();
+
+  public string RulesStart => Get();
+
+  public string RulesStartHint => Get();
+
+  public string RulesAnyPart => Get();
+
+  public string RulesAnyPartHint => Get();
+
+  public string RulesOnlyWholeWord => Get();
+
+  public string RulesCase => Get();
+
+  public string RulesCaseHint => Get();
+
+  public string RulesExactCase => Get();
+
+  public string RulesAnyCase => Get();
+
+  public string RulesNotUsed => Get();
+
+  public string RulesAdd => Get();
+
+  public string RulesCancel => Get();
+
+  public string RulesDiscard => Get();
+
+  public string RulesRemove => Get();
+
+  public string RulesSameKeys => Get();
+
+  public string RulesOldStays => Get();
+
+  public string RulesWordEmpty => Get();
+
+  public string RulesWordSpaces => Get();
+
+  public string RulesOneLanguage => Get();
+
+  public string RulesCannotMatch => Get();
+
+  public string OfferText => Get();
+
+  public string OfferConflictText => Get();
+
+  public string OfferAdd => Get();
+
+  public string OfferOpenRule => Get();
+
+  public string OfferDecline => Get();
+
+  public string OfferClose => Get();
+
+  public string OfferNotSaved => Get();
+
+  public string OfferMenuHint => Get();
+
   public string KeySpace => Get();
 
   public string KeyLeft => Get();
@@ -253,6 +345,26 @@ internal sealed class InterfaceTexts
   public string ProgramsAdded(string name) => string.Format(Culture, Get(), name);
 
   public string ProgramsDelayTime(int milliseconds) => string.Format(Culture, Get(), milliseconds);
+
+  public string RulesNotUsedHint(string word) => string.Format(Culture, Get(), word);
+
+  public string RulesAdded(string word) => string.Format(Culture, Get(), word);
+
+  public string RulesShowOther(string word) => string.Format(Culture, Get(), word);
+
+  public string RulesDuplicate(string word) => string.Format(Culture, Get(), word);
+
+  public string RulesContradiction(string word, string other) => string.Format(Culture, Get(), word, other);
+
+  public string RulesChangeLost(string word) => string.Format(Culture, Get(), word);
+
+  public string RulesWordLong(int length) => string.Format(Culture, Get(), length);
+
+  public string OfferTitle(string word) => string.Format(Culture, Get(), word);
+
+  public string OfferConflictTitle(string word, string other) => string.Format(Culture, Get(), word, other);
+
+  public string MenuKeepWord(string word) => string.Format(Culture, Get(), word);
 
   public string KeyNumpad(string key) => string.Format(Culture, Get(), key);
 

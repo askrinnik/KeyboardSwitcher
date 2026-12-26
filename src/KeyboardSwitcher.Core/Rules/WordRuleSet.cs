@@ -94,6 +94,33 @@ public sealed class WordRuleSet
     return new WordRuleSet([.. kept.Select(item => item.Rule)]);
   }
 
+  /// <summary>Finds the first rule that cannot be together with a new one (FR-58).</summary>
+  /// <param name="rule">The new rule.</param>
+  /// <param name="others">The rules that stay.</param>
+  /// <param name="layouts">
+  /// The working layouts, or null if one is missing. Then only the texts are compared, not the keys.
+  /// </param>
+  /// <param name="other">The rule in the way, or null.</param>
+  /// <returns>The reason, or null if there is no conflict.</returns>
+  public static WordRuleConflictKind? FindConflict(
+    WordRule rule, IEnumerable<WordRule> others, WorkingLayouts? layouts, out WordRule? other)
+  {
+    ArgumentNullException.ThrowIfNull(rule);
+    ArgumentNullException.ThrowIfNull(others);
+
+    foreach (var candidate in others)
+    {
+      if (FindConflict(candidate, rule, layouts) is { } kind)
+      {
+        other = candidate;
+        return kind;
+      }
+    }
+
+    other = null;
+    return null;
+  }
+
   /// <summary>Tells what the rules say about a word.</summary>
   /// <param name="typed">
   /// The word as typed: the reading in the active layout, without the boundary. It may have marks at its edges.
@@ -154,12 +181,12 @@ public sealed class WordRuleSet
     return false;
   }
 
-  private static WordRuleConflictKind? FindConflict(WordRule first, WordRule second, WorkingLayouts layouts)
+  private static WordRuleConflictKind? FindConflict(WordRule first, WordRule second, WorkingLayouts? layouts)
   {
     // Rules with different match types have an order, so they never contradict each other.
     if (first.Match != second.Match
       || first.Text.Length != second.Text.Length
-      || !(HaveSameText(first, second) || HaveSameKeys(first, second, layouts)))
+      || !(HaveSameText(first, second) || (layouts is not null && HaveSameKeys(first, second, layouts))))
     {
       return null;
     }

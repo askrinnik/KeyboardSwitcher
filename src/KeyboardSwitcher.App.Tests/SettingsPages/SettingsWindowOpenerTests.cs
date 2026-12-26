@@ -1,4 +1,5 @@
 using KeyboardSwitcher.App.SettingsPages;
+using KeyboardSwitcher.Core.Rules;
 
 namespace KeyboardSwitcher.App.Tests.SettingsPages;
 
@@ -32,6 +33,20 @@ public sealed class SettingsWindowOpenerTests
     Assert.Equal([1, 1], _windows.Select(window => window.Requests));
   }
 
+  [Fact]
+  [Trait("Requirement", "FR-50")]
+  public void OpenRule_ClosedOrOpenWindow_ShowsTheRule()
+  {
+    var opener = Create();
+    var rule = WordRuleSet.DefaultRules[0];
+
+    opener.OpenRule(rule);
+    opener.OpenRule(rule);
+
+    var window = Assert.Single(_windows);
+    Assert.Equal((2, 2), (window.Requests, window.Rules.Count));
+  }
+
   private SettingsWindowOpener Create() => new(() =>
   {
     var window = new FakeWindow();
@@ -46,6 +61,10 @@ public sealed class SettingsWindowOpenerTests
     public int Requests { get; private set; }
 
     public void BringToFront() => Requests++;
+
+    public List<WordRule> Rules { get; } = [];
+
+    public void ShowRule(WordRule rule) => Rules.Add(rule);
 
     public void Close() => Closed?.Invoke(this, EventArgs.Empty);
   }

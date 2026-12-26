@@ -1,3 +1,5 @@
+using KeyboardSwitcher.Core.Rules;
+
 namespace KeyboardSwitcher.App.SettingsPages;
 
 /// <summary>A settings window that is open or will be. Tests replace it, because a real one appears on the screen.</summary>
@@ -8,6 +10,9 @@ internal interface ISettingsWindow
 
   /// <summary>Shows the window in front of the others, also if it is minimised or already open.</summary>
   public void BringToFront();
+
+  /// <summary>Goes to a word rule. A rule that does not exist any more changes nothing.</summary>
+  public void ShowRule(WordRule rule);
 
   public void Close();
 }
