@@ -189,6 +189,144 @@
   <data name="HotkeysReset" xml:space="preserve">
     <value>Вернуть Pause и Ctrl+Pause</value>
   </data>
+  <data name="ProgramsName" xml:space="preserve">
+    <value>Программы</value>
+  </data>
+  <data name="ProgramsAdd" xml:space="preserve">
+    <value>Добавить программу</value>
+  </data>
+  <data name="ProgramsAddHint" xml:space="preserve">
+    <value>Имя файла программы, например notepad. Можно вставить и путь к файлу.</value>
+  </data>
+  <data name="ProgramsAddButton" xml:space="preserve">
+    <value>Добавить</value>
+  </data>
+  <data name="ProgramsShowRunning" xml:space="preserve">
+    <value>Выбрать из запущенных</value>
+  </data>
+  <data name="ProgramsHideRunning" xml:space="preserve">
+    <value>Скрыть запущенные</value>
+  </data>
+  <data name="ProgramsRunning" xml:space="preserve">
+    <value>Запущенные программы</value>
+  </data>
+  <data name="ProgramsNoRunning" xml:space="preserve">
+    <value>Нет других программ с открытым окном. Запустите нужную программу и снова откройте этот список или введите её имя.</value>
+  </data>
+  <data name="ProgramsRunningFailed" xml:space="preserve">
+    <value>Не удалось получить список запущенных программ. Введите имя программы.</value>
+  </data>
+  <data name="ProgramsNameEmpty" xml:space="preserve">
+    <value>Введите имя программы или выберите запущенную.</value>
+  </data>
+  <data name="ProgramsNameInvalid" xml:space="preserve">
+    <value>Это не имя файла программы. В имени не больше 255 символов и нет символов : * ? " &lt; &gt; |</value>
+  </data>
+  <data name="ProgramsNameShortcut" xml:space="preserve">
+    <value>Это ярлык, а не сама программа. Откройте свойства ярлыка и скопируйте путь из поля «Объект».</value>
+  </data>
+  <data name="ProgramsNameOwn" xml:space="preserve">
+    <value>Это сам KeyboardSwitcher. В своих окнах он никогда не исправляет текст.</value>
+  </data>
+  <data name="ProgramsNameTwice" xml:space="preserve">
+    <value>{0} уже есть в списке. Строка выбрана ниже.</value>
+  </data>
+  <data name="ProgramsAdded" xml:space="preserve">
+    <value>Добавлено: {0}. Теперь выберите режим ниже.</value>
+  </data>
+  <data name="ProgramsList" xml:space="preserve">
+    <value>Программы с отдельными настройками</value>
+  </data>
+  <data name="ProgramsListHint" xml:space="preserve">
+    <value>Выберите программу, чтобы изменить её настройки ниже. Во всех остальных программах действует обычный режим.</value>
+  </data>
+  <data name="ProgramsBuiltIn" xml:space="preserve">
+    <value>Встроенная</value>
+  </data>
+  <data name="ProgramsBuiltInChanged" xml:space="preserve">
+    <value>Встроенная, изменена</value>
+  </data>
+  <data name="ProgramsOwn" xml:space="preserve">
+    <value>Добавлена вами</value>
+  </data>
+  <data name="ProgramsConsole" xml:space="preserve">
+    <value>Окна консоли</value>
+  </data>
+  <data name="ProgramsMode" xml:space="preserve">
+    <value>Режим</value>
+  </data>
+  <data name="ProgramsNormal" xml:space="preserve">
+    <value>Обычный</value>
+  </data>
+  <data name="ProgramsNormalHint" xml:space="preserve">
+    <value>Исправляет слова во время набора и в конце слова.</value>
+  </data>
+  <data name="ProgramsCareful" xml:space="preserve">
+    <value>Осторожный</value>
+  </data>
+  <data name="ProgramsCarefulHint" xml:space="preserve">
+    <value>Исправляет только в конце слова, только явные ошибки и не исправляет случайный Caps Lock. Для кода и команд.</value>
+  </data>
+  <data name="ProgramsManualOnly" xml:space="preserve">
+    <value>Только вручную</value>
+  </data>
+  <data name="ProgramsManualOnlyHint" xml:space="preserve">
+    <value>Сам ничего не исправляет. Горячие клавиши работают.</value>
+  </data>
+  <data name="ProgramsOff" xml:space="preserve">
+    <value>Отключено</value>
+  </data>
+  <data name="ProgramsOffHint" xml:space="preserve">
+    <value>Ничего не делает в этой программе, даже по горячим клавишам. Например, для игр.</value>
+  </data>
+  <data name="ProgramsText" xml:space="preserve">
+    <value>Как заменяется текст</value>
+  </data>
+  <data name="ProgramsUnicode" xml:space="preserve">
+    <value>Готовые символы</value>
+  </data>
+  <data name="ProgramsUnicodeHint" xml:space="preserve">
+    <value>Работает почти во всех программах.</value>
+  </data>
+  <data name="ProgramsKeyCodes" xml:space="preserve">
+    <value>Нажатия клавиш</value>
+  </data>
+  <data name="ProgramsKeyCodesHint" xml:space="preserve">
+    <value>Набирает слово, как вы на клавиатуре. Выберите, если исправленное слово не появляется или в нём неверные символы.</value>
+  </data>
+  <data name="ProgramsDelay" xml:space="preserve">
+    <value>Пауза перед новым текстом</value>
+  </data>
+  <data name="ProgramsDelayHint" xml:space="preserve">
+    <value>Выберите паузу, если остаются буквы старого слова или пропадают первые буквы нового. Начните с короткой: она замедляет каждое исправление.</value>
+  </data>
+  <data name="ProgramsNoDelay" xml:space="preserve">
+    <value>Без паузы</value>
+  </data>
+  <data name="ProgramsDelayTime" xml:space="preserve">
+    <value>{0} мс</value>
+  </data>
+  <data name="ProgramsLayout" xml:space="preserve">
+    <value>Как переключается раскладка</value>
+  </data>
+  <data name="ProgramsRequest" xml:space="preserve">
+    <value>Запрос программе</value>
+  </data>
+  <data name="ProgramsRequestHint" xml:space="preserve">
+    <value>Работает почти во всех программах. Если раскладка не изменилась, нажимается сочетание клавиш Windows.</value>
+  </data>
+  <data name="ProgramsShortcut" xml:space="preserve">
+    <value>Сочетание клавиш Windows</value>
+  </data>
+  <data name="ProgramsShortcutHint" xml:space="preserve">
+    <value>Сразу нажимает сочетание клавиш Windows. Выберите, если раскладка меняется с задержкой или не меняется.</value>
+  </data>
+  <data name="ProgramsReset" xml:space="preserve">
+    <value>Вернуть встроенные настройки</value>
+  </data>
+  <data name="ProgramsRemove" xml:space="preserve">
+    <value>Удалить из списка</value>
+  </data>
   <data name="KeySpace" xml:space="preserve">
     <value>Пробел</value>
   </data>

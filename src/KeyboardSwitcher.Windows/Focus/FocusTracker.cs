@@ -70,7 +70,7 @@ internal sealed class FocusTracker(
   // A layout that cannot be read would otherwise need the registry at every check.
   private static readonly TimeSpan NeededRefreshInterval = TimeSpan.FromSeconds(1);
 
-  private const string ConsoleClass = "ConsoleWindowClass";
+  internal const string ConsoleClass = "ConsoleWindowClass";
 
   // Browsers of the Chromium family and Electron. The first question makes them build the information about their fields,
   // and until then the answer is only the window.

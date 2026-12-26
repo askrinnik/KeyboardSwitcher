@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using KeyboardSwitcher.App.Running;
 using KeyboardSwitcher.App.Settings;
@@ -117,6 +118,8 @@ public partial class App : Application
           new GeneralSection(changes, autostart, () => OpenPage(StartupPage), program.OnInterfaceError),
           new WorkingLayoutsSection(changes, () => OpenPage(LanguagePage), program.OnInterfaceError),
           new HotkeyFieldsSection(changes),
+          new ProgramsSection(
+            changes, Path.GetFileName(Environment.ProcessPath), new RunningPrograms().Read, program.OnInterfaceError),
         ]),
       foreground.Remember);
 

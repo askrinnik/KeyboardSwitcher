@@ -33,13 +33,34 @@ internal readonly record struct ProcessInformation(string? Name, bool IsElevated
     }
   }
 
-  private static string? ReadName(nint process)
+  /// <summary>Returns the path of the program file, or null if it cannot be read.</summary>
+  internal static string? ReadPath(uint processId)
+  {
+    var process = Kernel32.OpenProcess(Kernel32.QueryLimitedInformation, false, processId);
+    if (process == 0)
+    {
+      return null;
+    }
+
+    try
+    {
+      return ReadPath(process);
+    }
+    finally
+    {
+      Kernel32.CloseHandle(process);
+    }
+  }
+
+  private static string? ReadName(nint process) => Path.GetFileNameWithoutExtension(ReadPath(process));
+
+  private static string? ReadPath(nint process)
   {
     Span<char> path = stackalloc char[LongestPath];
     var length = (uint)path.Length;
 
     return Kernel32.QueryFullProcessImageName(process, 0, path, ref length)
-      ? Path.GetFileNameWithoutExtension(path[..(int)length]).ToString()
+      ? path[..(int)length].ToString()
       : null;
   }
 

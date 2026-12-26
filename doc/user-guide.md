@@ -81,7 +81,7 @@ on. If it cannot use the file, it plays its own sound and writes the reason to t
 | General | Automatic correction, Caps Lock correction, interface language, autostart |
 | Layouts | Which installed layouts stand for Russian and English |
 | Hotkeys | Keys for the last word and for the selected text |
-| Applications | Mode of each application |
+| Programs | Mode, replacement method and pause for each program |
 | Rules | Words with special treatment |
 | Sounds | Each sound and its WAV file |
 | Diagnostics | Log level, log retention, telemetry |
@@ -144,7 +144,10 @@ programs react to a hotkey, change it in one of them.
   The section "General" tells you about it and has a button that opens the page.
 - Autostart cannot be turned on in a temporary folder, for example if you started the application inside an archive.
 
-### Application modes
+### Programs
+
+The section "Programs" lists the programs that do not simply use the normal mode. Development environments and terminals
+are there from the beginning, marked "Built-in", with the mode "Careful". Select a program to change its settings.
 
 | Mode | Automatic correction | Hotkeys |
 |---|---|---|
@@ -152,6 +155,31 @@ programs react to a hotkey, change it in one of them.
 | Careful | Only at the end of a word and only when the error is very clear | Yes |
 | Manual only | No | Yes |
 | Off | No | No |
+
+**Add a program** in one of two ways:
+
+- Enter the name of its file, for example `notepad`, or paste the path of the file. `.exe` and the letter case do not
+  matter. The application keeps only the name, not the path.
+- Choose it from the running programs. The application reads this list only when you open it. It shows the names of the
+  programs, never the titles of their windows. A program about which Windows tells nothing is missing; enter its name.
+
+A new program has the normal mode until you choose another one. The settings belong to the name, so all programs with the
+same file name share them.
+
+**Remove or reset:** press `Delete` in the list, or use the button below, to remove a program that you added. A built-in
+program cannot be removed, but the button "Reset to the built-in settings" undoes your changes. Only programs that you
+changed keep your settings; the others follow later versions of the application.
+
+If the correction does not work well in one program, change these settings for it:
+
+| Problem | Setting |
+|---|---|
+| The corrected word does not appear or has wrong characters | How the text is replaced: "Key presses" |
+| Letters of the old word stay, or the first letters of the new one are missing | Pause before the new text: 10 to 200 ms. Begin with a short one, because it makes each correction slower |
+| The layout changes late or not at all | How the layout is switched: "Shortcut of Windows" |
+
+Command Prompt and PowerShell have no windows of their own. For their settings, use "Windows Terminal", or "Console
+windows" for the older window without tabs. An entry with the name `cmd` or `powershell` has no effect.
 
 ### Word rules
 

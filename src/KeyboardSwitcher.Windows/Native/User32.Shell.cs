@@ -15,6 +15,27 @@ internal static partial class User32
 
   internal const int HideCommand = 0;
 
+  internal const int ExtendedWindowStyle = -20;
+
+  /// <summary>A window that is not in the taskbar (WS_EX_TOOLWINDOW).</summary>
+  internal const int ToolWindowStyle = 0x80;
+
+  /// <summary>A window that a click does not activate (WS_EX_NOACTIVATE).</summary>
+  internal const int InactiveWindowStyle = 0x08000000;
+
+  /// <summary>A window that is in the taskbar in any case (WS_EX_APPWINDOW).</summary>
+  internal const int TaskbarWindowStyle = 0x40000;
+
+  /// <returns>False to end the enumeration.</returns>
+  [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+  [return: MarshalAs(UnmanagedType.Bool)]
+  internal delegate bool TopWindowProcedure(nint window, nint argument);
+
+  /// <summary>Calls the procedure for each top window, before it returns.</summary>
+  [LibraryImport("user32.dll")]
+  [return: MarshalAs(UnmanagedType.Bool)]
+  internal static partial bool EnumWindows(TopWindowProcedure procedure, nint argument);
+
   /// <summary>SM_CXSMICON: the width of a small icon, which the notification area shows.</summary>
   internal const int SmallIconWidth = 49;
 
