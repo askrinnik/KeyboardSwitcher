@@ -1,0 +1,40 @@
+<UserControl x:Class="KeyboardSwitcher.App.SettingsPages.SoundFieldView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="clr-namespace:KeyboardSwitcher.App.SettingsPages">
+  <UserControl.Resources>
+    <ResourceDictionary Source="SettingsStyles.xaml" />
+  </UserControl.Resources>
+  <StackPanel>
+    <pages:SettingCheckBox Content="{Binding Name}" Hint="{Binding Hint}" IsChecked="{Binding IsOn}" />
+    <TextBlock Margin="0,8,0,0"
+               Text="{Binding FileText}"
+               TextWrapping="Wrap"
+               ToolTip="{Binding FullPath}" />
+    <pages:MessageText Margin="0,8,0,0"
+                       Style="{StaticResource MessageOrError}"
+                       Text="{Binding Message}"
+                       Visibility="{Binding HasMessage, Converter={StaticResource ToVisibility}}" />
+    <WrapPanel>
+      <Button x:Name="TryButton"
+              Margin="0,8,8,0"
+              AutomationProperties.HelpText="{Binding FileText}"
+              AutomationProperties.Name="{Binding TryName}"
+              Command="{Binding Try}"
+              Content="{Binding Texts.SoundsTry}" />
+      <Button Margin="0,8,8,0"
+              AutomationProperties.HelpText="{Binding FileText}"
+              AutomationProperties.Name="{Binding ChooseName}"
+              Command="{Binding Choose}"
+              Content="{Binding Texts.SoundsChoose}" />
+      <Button x:Name="ResetButton"
+              Margin="0,8,0,0"
+              AutomationProperties.Name="{Binding ResetName}"
+              Click="OnResetClick"
+              Command="{Binding Reset}"
+              Content="{Binding Texts.SoundsReset}"
+              Visibility="{Binding HasFile, Converter={StaticResource ToVisibility}}" />
+    </WrapPanel>
+  </StackPanel>
+</UserControl>

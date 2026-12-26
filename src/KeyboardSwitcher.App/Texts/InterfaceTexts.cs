@@ -285,6 +285,92 @@ internal sealed class InterfaceTexts
 
   public string RulesCannotMatch => Get();
 
+  public string SoundsName => Get();
+
+  public string SoundsHint => Get();
+
+  public string SoundsAutoCorrection => Get();
+
+  public string SoundsAutoCorrectionHint => Get();
+
+  public string SoundsHotkey => Get();
+
+  public string SoundsHotkeyHint => Get();
+
+  public string SoundsOwn => Get();
+
+  public string SoundsTry => Get();
+
+  public string SoundsChoose => Get();
+
+  public string SoundsReset => Get();
+
+  public string SoundsFileType => Get();
+
+  public string SoundsNotFound => Get();
+
+  public string SoundsNotReadable => Get();
+
+  public string SoundsOnNetwork => Get();
+
+  public string SoundsDamaged => Get();
+
+  public string SoundsUnknownFormat => Get();
+
+  public string SoundsNotPlayed => Get();
+
+  public string SoundsOwnMissing => Get();
+
+  public string DiagnosticsName => Get();
+
+  public string DiagnosticsLog => Get();
+
+  public string DiagnosticsLogHint => Get();
+
+  public string DiagnosticsLevel => Get();
+
+  public string DiagnosticsErrors => Get();
+
+  public string DiagnosticsErrorsHint => Get();
+
+  public string DiagnosticsWarnings => Get();
+
+  public string DiagnosticsWarningsHint => Get();
+
+  public string DiagnosticsEverything => Get();
+
+  public string DiagnosticsEverythingHint => Get();
+
+  public string DiagnosticsDays => Get();
+
+  public string DiagnosticsDaysHint => Get();
+
+  public string DiagnosticsSize => Get();
+
+  public string DiagnosticsOpenFolder => Get();
+
+  public string DiagnosticsNoFolder => Get();
+
+  public string DiagnosticsFolderFailed => Get();
+
+  public string DiagnosticsTelemetry => Get();
+
+  public string DiagnosticsTelemetryHint => Get();
+
+  public string DiagnosticsAddress => Get();
+
+  public string DiagnosticsAddressHint => Get();
+
+  public string DiagnosticsAddressScheme => Get();
+
+  public string DiagnosticsAddressNotLocal => Get();
+
+  public string DiagnosticsAddressPort => Get();
+
+  public string DiagnosticsProcessNames => Get();
+
+  public string DiagnosticsProcessNamesHint => Get();
+
   public string OfferText => Get();
 
   public string OfferConflictText => Get();
@@ -359,6 +445,22 @@ internal sealed class InterfaceTexts
   public string RulesChangeLost(string word) => string.Format(Culture, Get(), word);
 
   public string RulesWordLong(int length) => string.Format(Culture, Get(), length);
+
+  public string SoundsFile(string name) => string.Format(Culture, Get(), name);
+
+  public string SoundsRefused(string name, string reason) => string.Format(Culture, Get(), name, reason);
+
+  public string SoundsFallback(string reason) => string.Format(Culture, Get(), reason);
+
+  public string SoundsTooLarge(int megabytes) => string.Format(Culture, Get(), megabytes);
+
+  public string SoundsTooLong(int seconds) => string.Format(Culture, Get(), seconds);
+
+  public string DiagnosticsSizeHint(int files) => string.Format(Culture, Get(), files);
+
+  public string DiagnosticsAddressStays(string address) => string.Format(Culture, Get(), address);
+
+  public string DiagnosticsAddressRestore(string address) => string.Format(Culture, Get(), address);
 
   public string OfferTitle(string word) => string.Format(Culture, Get(), word);
 

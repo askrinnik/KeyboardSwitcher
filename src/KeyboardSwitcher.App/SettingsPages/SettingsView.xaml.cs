@@ -29,4 +29,14 @@ internal sealed partial class SettingsView : UserControl
     SectionList.Focus();
     SectionList.MoveFocus(new(FocusNavigationDirection.First));
   }
+
+  /// <summary>Not only the arrow keys change the section, and with large texts the list is higher than the window.</summary>
+  private void OnSectionChanged(object sender, SelectionChangedEventArgs e)
+  {
+    // The list boxes of the sections send the same event through this view.
+    if (e.OriginalSource == SectionList && SectionList.SelectedItem is { } selected)
+    {
+      SectionList.ScrollIntoView(selected);
+    }
+  }
 }

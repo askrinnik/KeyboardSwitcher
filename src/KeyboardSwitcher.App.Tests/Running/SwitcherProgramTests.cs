@@ -3,6 +3,7 @@ using System.Diagnostics.Metrics;
 using KeyboardSwitcher.App.Offers;
 using KeyboardSwitcher.App.Running;
 using KeyboardSwitcher.App.Settings;
+using KeyboardSwitcher.App.SettingsPages;
 using KeyboardSwitcher.App.Tests.Logging;
 using KeyboardSwitcher.App.Tests.Telemetry;
 using KeyboardSwitcher.App.Tests.Tray;
@@ -146,6 +147,60 @@ public sealed class SwitcherProgramTests : IDisposable
     Assert.False(new SettingsStore(_directory.ProgramFolder).Load().Settings.Log.IsOn);
     _directory.End(_program);
     Assert.DoesNotContain("Stopped", _directory.ReadAll(), StringComparison.Ordinal);
+  }
+
+  /// <summary>The section "Diagnostics" with the running program: the log and the telemetry follow without a restart.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-84")]
+  [Trait("Requirement", "LOG-3")]
+  [Trait("Requirement", "TEL-1")]
+  [Trait("Requirement", "TEL-4")]
+  public async Task Diagnostics_ChangedWhileRunning_ApplyAtOnce()
+  {
+    await using var receiver = await TestReceiver.StartAsync();
+    Assert.True(_program.Start());
+    _windows.WaitForField();
+    var changes = new SettingsChanges(_program.ChangeSettings, error => throw error);
+    changes.Show(_program.State!.Settings);
+    var section = new DiagnosticsSection(changes, _directory.LogFolder, _ => { }, error => throw error);
+
+    section.Level = section.Levels.Single(level => level.Value == LogSeverity.Error);
+    await changes.LastChange;
+    _windows.Type("ghbdtn ");
+    _windows.WaitUntilIdle();
+    Guard.WaitFor(() => _interface.Corrections.Count == 1);
+    Assert.Equal(0, receiver.Connections);
+
+    section.Level = section.Levels.Single(level => level.Value == LogSeverity.Info);
+    section.AreProcessNamesAllowed = true;
+    section.Address = $"http://127.0.0.1:{receiver.Port}";
+    section.FinishAddress();
+    section.IsTelemetryOn = true;
+    await changes.LastChange;
+
+    // The change of the settings returns before the export has started. The log entry comes with every try.
+    Guard.WaitFor(() =>
+    {
+      _program.ChangeSettings(settings => settings with { IsLetterCaseCorrectionOn = !settings.IsLetterCaseCorrectionOn });
+      Thread.Sleep(200);
+      return !receiver.Requests.IsEmpty;
+    });
+    _windows.Layouts.Active = FakeLayoutSystem.English;
+    Guard.WaitFor(() => _program.State.ActiveLayout?.Handle == FakeLayoutSystem.English);
+    _windows.Type("ghbdtn ");
+    _windows.WaitUntilIdle();
+    Guard.WaitFor(() => new ReceivedTelemetry(receiver.Requests).Attributes
+      .Contains(("keyboardswitcher.process.name", "editor")));
+
+    section.IsTelemetryOn = false;
+    await changes.LastChange;
+    Guard.WaitFor(() => receiver.OpenConnections == 0);
+    _directory.End(_program);
+    var log = _directory.ReadAll();
+    Assert.Equal(1, Count("Correction Automatic: Completed"));
+    Assert.DoesNotContain("editor", log, StringComparison.Ordinal);
+
+    int Count(string text) => log.Split(text).Length - 1;
   }
 
   [Fact]
