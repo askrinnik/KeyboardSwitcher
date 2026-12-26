@@ -58,6 +58,57 @@ public sealed class KeySenderTests : IDisposable
     Assert.False(desk.AreKeysStuck);
   }
 
+  /// <summary>
+  /// The order of a failed input test: the right Alt is pressed in the English layout, and it is replayed when the
+  /// window is Russian already, but Windows does not add the Ctrl of AltGr yet.
+  /// </summary>
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  [Trait("Requirement", "FR-13")]
+  public void Replay_AltGrPressedBeforeTheLayoutChanged_TypesItsCharacter(bool isCtrlAdded)
+  {
+    var desk = new ReplacementDesk();
+    desk.Program.IsCtrlAddedToAltGr = isCtrlAdded;
+    desk.Type("ghbdtn ");
+    desk.Send(RightAlt, isDown: true, 0x38, isExtended: true);
+    desk.Press(0x38, 0x09);
+    desk.Send(RightAlt, isDown: false, 0x38, isExtended: true);
+    desk.Type(" ");
+
+    desk.RunWorker();
+
+    Assert.Equal("привет ₽ ", desk.Program.Screen);
+    Assert.False(desk.AreKeysStuck);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-13")]
+  public void Replay_AltGrIsReleasedAfterTheCorrection_TypesItsCharacterAndLeavesNoKeyDown()
+  {
+    var desk = new ReplacementDesk();
+    desk.Program.IsCtrlAddedToAltGr = false;
+    desk.Type("ghbdtn ");
+    desk.Send(RightAlt, isDown: true, 0x38, isExtended: true);
+    desk.Press(0x38, 0x09);
+    desk.RunWorker();
+
+    desk.Program.IsCtrlAddedToAltGr = true;
+    desk.Send(RightAlt, isDown: false, 0x38, isExtended: true);
+
+    Assert.Equal("привет ₽", desk.Program.Screen);
+    Assert.False(desk.AreKeysStuck);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-13")]
+  public void SendUserKeys_RightAltInALayoutWithoutAltGr_StaysAlt()
+  {
+    Send(new KeyEvent(new(0x38, IsExtended: true), RightAlt));
+
+    Assert.Equal(["+A5"], _program.Calls[0]);
+  }
+
   [Fact]
   [Trait("Requirement", "FR-4")]
   public void SendUserKeys_LayoutChangedMeanwhile_UseTheCodesOfTheNewOne()
@@ -169,5 +220,6 @@ public sealed class KeySenderTests : IDisposable
   private static KeyEvent Key(byte virtualKey, byte scanCode, bool isDown = true) =>
     new(new(scanCode), virtualKey, isDown);
 
-  private void Send(params KeyEvent[] keys) => Assert.True(new KeySender(_program).SendUserKeys(keys));
+  private void Send(params KeyEvent[] keys) =>
+    Assert.True(new KeySender(_program, new ReplacementDesk().Layouts).SendUserKeys(keys));
 }

@@ -1,6 +1,7 @@
 using KeyboardSwitcher.Core.Input;
 using KeyboardSwitcher.Core.Layouts;
 using KeyboardSwitcher.Core.Settings;
+using KeyboardSwitcher.Windows.Layouts;
 using KeyboardSwitcher.Windows.Native;
 
 namespace KeyboardSwitcher.Windows.Replacement;
@@ -9,7 +10,9 @@ namespace KeyboardSwitcher.Windows.Replacement;
 /// Sends events and the keys of the user. It has no state, because the input thread uses it too when it releases keys
 /// that the replacement thread did not send in time.
 /// </summary>
-internal sealed class KeySender(IReplacementSystem system)
+/// <param name="system">Windows.</param>
+/// <param name="layouts">The installed layouts. They tell where the right Alt is AltGr.</param>
+internal sealed class KeySender(IReplacementSystem system, LayoutReader layouts)
 {
   private const byte Cancel = 0x03;
   private const byte Pause = 0x13;
@@ -52,8 +55,17 @@ internal sealed class KeySender(IReplacementSystem system)
   internal void AddUserKeys(KeySequence sequence, ReadOnlySpan<KeyEvent> keys)
   {
     var layout = system.GetActiveLayout(0);
+    var hasAltGr = layouts.Current.TryGet(layout, out _, out var installed) && installed is { Keys.HasAltGr: true };
     for (var i = 0; i < keys.Length; i++)
     {
+      if (hasAltGr && keys[i].VirtualKey == ModifierKeys.RightAlt && !HasOwnCtrl(keys, i))
+      {
+        // Windows adds this Ctrl itself, but for a moment after the change of the layout it still follows the old one,
+        // although the window reports the new one. The key would then be Alt and its character lost. A second Ctrl from
+        // Windows does no harm: it is a repetition.
+        sequence.Add(ModifierKeys.LeftCtrl, ModifierKeys.LeftCtrlKey, keys[i].IsDown);
+      }
+
       sequence.Add(GetVirtualKey(keys, i, layout), keys[i].Key, keys[i].IsDown);
     }
   }
@@ -73,6 +85,12 @@ internal sealed class KeySender(IReplacementSystem system)
       sequence.Clear();
     }
   }
+
+  /// <summary>Whether the Ctrl of AltGr is among the held keys, because the old layout has AltGr too.</summary>
+  private static bool HasOwnCtrl(ReadOnlySpan<KeyEvent> keys, int index) =>
+    index > 0
+    && keys[index - 1].VirtualKey == ModifierKeys.LeftCtrl
+    && keys[index - 1].IsDown == keys[index].IsDown;
 
   /// <summary>The keys whose virtual key code belongs to the character and not to the place.</summary>
   private static bool DependsOnLayout(KeyEvent key) =>

@@ -62,7 +62,7 @@ public sealed class ReplacementThread : IDisposable
     _system = system;
     _events = events;
     _time = time;
-    _sender = new(system);
+    _sender = new(system, layouts);
     _replacer = new(system, layouts, getFocus, Report, time);
   }
 

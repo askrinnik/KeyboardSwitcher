@@ -5,8 +5,6 @@ using KeyboardSwitcher.Core.Layouts;
 using KeyboardSwitcher.Core.Rules;
 using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.IntegrationTests.Input;
-using KeyboardSwitcher.Windows.Input;
-using KeyboardSwitcher.Windows.Native;
 using KeyboardSwitcher.Windows.Tests.Layouts;
 
 namespace KeyboardSwitcher.IntegrationTests.Replacement;
@@ -419,11 +417,7 @@ public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
 
     Desktop.AssertText("привет ₽ ", program.Describe);
     program.WaitUntilIdle();
-    var added = program.System.AddedKeys.ToArray();
-    TypingReport.Print("keys that Windows added to AltGr", string.Join(", ", added.Select(key =>
-      $"{(key.VirtualKey == 0xA2 ? "left Ctrl" : "another key")} "
-      + $"{((key.Flags & User32.KeyUpFlag) == 0 ? "down" : "up")}, "
-      + $"injected {(key.Flags & User32.InjectedFlag) != 0}, marker {key.ExtraInfo == OwnInput.Marker}")));
+    TypingReport.Print("keys that Windows added to AltGr", program.System.DescribeAddedKeys());
     Assert.False(program.System.IsKeyDown(0xA2));
     Assert.Empty(program.Problems);
   }

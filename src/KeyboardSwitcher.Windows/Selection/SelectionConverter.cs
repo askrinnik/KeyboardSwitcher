@@ -104,7 +104,7 @@ internal sealed class SelectionConverter
     _report = report;
     _time = time;
     _formats = new(clipboard);
-    _sender = new(system);
+    _sender = new(system, layouts);
     _target = new(system, getFocus);
     _switcher = new(system, _sender, layouts, time);
   }

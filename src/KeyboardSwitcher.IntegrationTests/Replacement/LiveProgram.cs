@@ -95,7 +95,8 @@ internal sealed class LiveProgram
   public ConcurrentQueue<string> Problems { get; } = [];
 
   /// <summary>
-  /// Returns the last steps of all threads with their times in milliseconds. There is no text and no key in them.
+  /// Returns the last steps of all threads with their times in milliseconds, and the modifiers that Windows added. There
+  /// is no text and no key that types one in them.
   /// </summary>
   public string Describe()
   {
@@ -103,7 +104,9 @@ internal sealed class LiveProgram
     return string.Join(
       Environment.NewLine,
       _steps.TakeLast(ShownSteps)
-        .Prepend($"Installed layouts: {installed}. Problems: {string.Join(", ", Problems)}. Steps:"));
+        .Prepend(
+          $"Installed layouts: {installed}. Problems: {string.Join(", ", Problems)}. "
+          + $"Keys that Windows added: {System.DescribeAddedKeys()}. Steps:"));
   }
 
   /// <summary>

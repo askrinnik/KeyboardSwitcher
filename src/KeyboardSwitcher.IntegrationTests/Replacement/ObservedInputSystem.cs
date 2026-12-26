@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using KeyboardSwitcher.Windows.Input;
 using KeyboardSwitcher.Windows.Native;
+using KeyboardSwitcher.Windows.Replacement;
 
 namespace KeyboardSwitcher.IntegrationTests.Replacement;
 
@@ -25,6 +26,12 @@ internal sealed class ObservedInputSystem : IInputSystem
   /// The time in the hook for each key event of the test, in milliseconds. The way to the next hook of Windows is in it.
   /// </summary>
   public ConcurrentQueue<(HookEventKind Kind, double Time)> Times { get; } = [];
+
+  /// <summary>Tells the added keys. A missing Ctrl of AltGr means that Windows still followed the old layout.</summary>
+  public string DescribeAddedKeys() => string.Join(", ", AddedKeys.Select(key =>
+    $"{(key.VirtualKey == ModifierKeys.LeftCtrl ? "left Ctrl" : "another key")} "
+    + $"{((key.Flags & User32.KeyUpFlag) == 0 ? "down" : "up")}, "
+    + $"injected {(key.Flags & User32.InjectedFlag) != 0}, marker {key.ExtraInfo == OwnInput.Marker}"));
 
   public bool IsKeyDown(byte virtualKey) => Real.IsKeyDown(virtualKey);
 

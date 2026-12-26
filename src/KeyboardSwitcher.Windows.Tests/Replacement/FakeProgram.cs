@@ -106,6 +106,12 @@ internal sealed class FakeProgram(FakeTime time) : IReplacementSystem
 
   public bool IsUnicodeIgnored { get; set; }
 
+  /// <summary>
+  /// Whether Windows adds the left Ctrl to the right Alt in a layout with AltGr. For a moment after a change of the
+  /// layout it does not.
+  /// </summary>
+  public bool IsCtrlAddedToAltGr { get; set; } = true;
+
   public bool IsCapsLockStuck { get; set; }
 
   /// <summary>The virtual keys of a layout that differ from the English one, by scan code.</summary>
@@ -176,6 +182,11 @@ internal sealed class FakeProgram(FakeTime time) : IReplacementSystem
       return;
     }
 
+    if (key.VirtualKey == ModifierKeys.RightAlt && IsCtrlAddedToAltGr && KeyboardOf(Layout).HasAltGr)
+    {
+      Receive(new() { VirtualKey = ModifierKeys.LeftCtrl, ScanCode = 0x1D, Flags = key.Flags & User32.SendKeyUp });
+    }
+
     if (!isDown)
     {
       _down.Remove(key.VirtualKey);
@@ -212,7 +223,7 @@ internal sealed class FakeProgram(FakeTime time) : IReplacementSystem
       OnControlKey((byte)key.VirtualKey);
     }
 
-    if (!_down.Any(IsCommandModifier))
+    if (!_down.Any(IsCommandModifier) || IsAltGrDown)
     {
       Type(key);
     }
@@ -299,6 +310,8 @@ internal sealed class FakeProgram(FakeTime time) : IReplacementSystem
 
   public void Dispose() => IsDisposed = true;
 
+  private bool IsAltGrDown => _down.Contains(ModifierKeys.LeftCtrl) && _down.Contains(ModifierKeys.RightAlt);
+
   private static bool IsCommandModifier(ushort virtualKey) => virtualKey is (>= 0xA2 and <= 0xA5) or 0x5B or 0x5C;
 
   private static KeyboardLayout KeyboardOf(nint layout) =>
@@ -320,6 +333,7 @@ internal sealed class FakeProgram(FakeTime time) : IReplacementSystem
   {
     // The keys keep the state of Shift and Caps Lock, but they get the layout only when they are read.
     var modifiers = (_down.Contains(0xA0) || _down.Contains(0xA1) ? KeyModifiers.Shift : 0)
+      | (IsAltGrDown ? KeyModifiers.AltGr : 0)
       | (IsCapsLockOn ? KeyModifiers.CapsLock : 0);
     Handle(() => Type(key, modifiers));
   }
@@ -338,7 +352,12 @@ internal sealed class FakeProgram(FakeTime time) : IReplacementSystem
         _screen.Append('\t');
         break;
       case KeyClass.Text:
-        _screen.Append(KeyboardOf(Layout).GetCharacter(new(new((byte)key.ScanCode), modifiers)));
+        var character = KeyboardOf(Layout).GetCharacter(new(new((byte)key.ScanCode), modifiers));
+        if (character != KeyboardLayout.NoCharacter)
+        {
+          _screen.Append(character);
+        }
+
         break;
     }
   }
