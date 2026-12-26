@@ -11,8 +11,11 @@ namespace KeyboardSwitcher.Windows.Replacement;
 internal readonly record struct ModifierKeys
 {
   internal const byte LeftShift = 0xA0;
+  internal const byte LeftCtrl = 0xA2;
+  internal const byte RightAlt = 0xA5;
   internal const byte LeftWin = 0x5B;
   internal static readonly PhysicalKey LeftShiftKey = new(0x2A);
+  internal static readonly PhysicalKey LeftCtrlKey = new(0x1D);
   internal static readonly PhysicalKey LeftWinKey = new(0x5B, IsExtended: true);
 
   // The hook reports the right Shift as an extended key, so it is sent in the same way.
@@ -20,10 +23,10 @@ internal readonly record struct ModifierKeys
   [
     (HotkeyModifiers.Shift, LeftShift, LeftShiftKey),
     (HotkeyModifiers.Shift, 0xA1, new(0x36, IsExtended: true)),
-    (HotkeyModifiers.Ctrl, 0xA2, new(0x1D)),
+    (HotkeyModifiers.Ctrl, LeftCtrl, LeftCtrlKey),
     (HotkeyModifiers.Ctrl, 0xA3, new(0x1D, IsExtended: true)),
     (HotkeyModifiers.Alt, 0xA4, new(0x38)),
-    (HotkeyModifiers.Alt, 0xA5, new(0x38, IsExtended: true)),
+    (HotkeyModifiers.Alt, RightAlt, new(0x38, IsExtended: true)),
     (HotkeyModifiers.Win, LeftWin, LeftWinKey),
     (HotkeyModifiers.Win, 0x5C, new(0x5C, IsExtended: true)),
   ];

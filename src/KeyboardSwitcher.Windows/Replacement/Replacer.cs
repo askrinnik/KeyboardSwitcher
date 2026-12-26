@@ -43,9 +43,9 @@ internal sealed class Replacer(
   private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(1);
 
   private readonly KeySequence _sequence = new();
-  private readonly KeySender _sender = new(system);
+  private readonly KeySender _sender = new(system, layouts);
   private readonly TypingTarget _target = new(system, getFocus);
-  private readonly LayoutSwitcher _switcher = new(system, new KeySender(system), layouts, time);
+  private readonly LayoutSwitcher _switcher = new(system, new KeySender(system, layouts), layouts, time);
 
   /// <summary>Replaces the text and changes the layout.</summary>
   /// <param name="request">The request.</param>
