@@ -4,7 +4,8 @@ namespace KeyboardSwitcher.Core.Input;
 
 /// <summary>
 /// Where the text goes. After every change of the focus a snapshot with <see cref="FieldState.Unknown"/> has to come at
-/// once, and the complete one of the same field when the slow questions are answered.
+/// once, and the complete one when the slow questions are answered. Until then the field is the last known one of the
+/// window, so that a report of the same field changes nothing. The answer can name another field of this window.
 /// </summary>
 /// <param name="Field">The field.</param>
 /// <param name="State">Whether the program may work there.</param>

@@ -26,6 +26,9 @@ internal sealed class InputHandler(
   // Laptops send it for keys such as the brightness. It has no effect on the engine.
   private const byte NoVirtualKey = 0xFF;
 
+  private const byte Tab = 0x09;
+  private const byte Enter = 0x0D;
+
   private readonly KeyTranslator _translator = new(system);
   private readonly HookWatchdog _watchdog = new(time);
   private bool _isStopped;
@@ -37,8 +40,15 @@ internal sealed class InputHandler(
   /// <returns>Whether the hook has to swallow the event.</returns>
   internal bool HandleKey(in User32.KeyboardHookInfo info)
   {
-    if (_isStopped || OwnInput.Is(info))
+    if (_isStopped)
     {
+      return false;
+    }
+
+    if (OwnInput.Is(info))
+    {
+      // A held Tab or Enter reaches the program only now.
+      AnnounceMove(info);
       return false;
     }
 
@@ -52,6 +62,11 @@ internal sealed class InputHandler(
     {
       // A listener of the metrics failed. The key must not be handled twice because of that.
       Report(InputProblem.HandlerFailed, exception);
+    }
+
+    if (!isHeld)
+    {
+      AnnounceMove(info);
     }
 
     return isHeld;
@@ -94,6 +109,7 @@ internal sealed class InputHandler(
     if ((mouse.ButtonFlags & User32.RawAnyButtonDown) != 0)
     {
       Run(static engine => engine.ClickMouse());
+      AnnounceMove();
     }
   }
 
@@ -158,6 +174,26 @@ internal sealed class InputHandler(
     catch (Exception)
     {
       // The report itself failed. There is no other place for it, and the keyboard is more important.
+    }
+  }
+
+  private void AnnounceMove(in User32.KeyboardHookInfo info)
+  {
+    if (info.VirtualKey is Tab or Enter && (info.Flags & User32.KeyUpFlag) == 0)
+    {
+      AnnounceMove();
+    }
+  }
+
+  private void AnnounceMove()
+  {
+    try
+    {
+      events.OnFocusMayMove();
+    }
+    catch (Exception exception)
+    {
+      Report(InputProblem.HandlerFailed, exception);
     }
   }
 

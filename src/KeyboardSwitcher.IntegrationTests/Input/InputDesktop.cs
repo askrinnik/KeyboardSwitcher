@@ -78,6 +78,9 @@ public sealed class InputDesktop : IDisposable
     Assert.True(isClean, $"The test left a key or a hook behind. {facts}");
   }
 
+  /// <summary>Sends a command to the test window, see its program.</summary>
+  internal void Tell(string command) => Ask(command);
+
   /// <summary>Waits for a text in the field and shows what is there instead.</summary>
   internal void AssertText(string expected)
   {

@@ -1,0 +1,515 @@
+using KeyboardSwitcher.Core.Input;
+using KeyboardSwitcher.Core.Layouts;
+using KeyboardSwitcher.Core.Settings;
+using KeyboardSwitcher.Core.Tests.Correction;
+using KeyboardSwitcher.Windows.Focus;
+using KeyboardSwitcher.Windows.Layouts;
+using KeyboardSwitcher.Windows.Tests.Layouts;
+
+namespace KeyboardSwitcher.Windows.Tests.Focus;
+
+public class FocusTrackerTests
+{
+  private const nint Browser = 1;
+  private const nint Other = 2;
+  private const nint Snipping = 3;
+
+  private readonly FakeTime _time = new();
+  private readonly FakeFocusSystem _system = new();
+  private readonly FakeLayoutSystem _layouts = FakeLayoutSystem.With(FakeLayoutSystem.English, FakeLayoutSystem.Russian);
+  private readonly FocusRecorder _recorder = new();
+  private readonly Questions _questions;
+  private readonly FocusTracker _tracker;
+
+  public FocusTrackerTests()
+  {
+    _layouts.Active = FakeLayoutSystem.English;
+    _questions = new(_recorder);
+    var settings = LayoutSettings.Default;
+    _tracker = new(_system, _questions, new LayoutReader(settings, _time, _layouts), settings, _recorder, _time);
+  }
+
+  private FocusSnapshot Last => _recorder.Changes.Last();
+
+  [Theory]
+  [InlineData(false, FieldState.Text)]
+  [InlineData(true, FieldState.Password)]
+  [Trait("Requirement", "SEC-4")]
+  [Trait("Requirement", "FR-64")]
+  public void Look_AnotherWindow_IsUnknownUntilTheAnswer(bool isPassword, FieldState expected)
+  {
+    _system.Focus(Browser);
+    _tracker.HandleEvent(Browser, isWindowItself: true);
+
+    // The question was asked after the report.
+    Assert.Equal(1, _questions.ReportsAtLastQuestion);
+    Assert.Equal(new(new(Browser), FieldState.Unknown, "editor", ActiveLayout.Working(Language.English)), Last);
+
+    Answer(element: 7, isPassword);
+
+    Assert.Equal(new(new(Browser, 7), expected, "editor", ActiveLayout.Working(Language.English)), Last);
+    Assert.Same(Last, _tracker.Current);
+    Assert.Equal(2, _recorder.Changes.Count);
+  }
+
+  [Fact]
+  [Trait("Requirement", "SEC-4")]
+  public void Look_PasswordStyle_IsKnownWithoutAQuestion()
+  {
+    _system.Focus(Browser, new() { FocusedClass = "Edit", HasPasswordStyle = true });
+
+    _tracker.HandleEvent(Browser, isWindowItself: true);
+
+    Assert.Equal([FieldState.Password], _recorder.TakeStates());
+    Assert.Equal(0, _questions.Count);
+  }
+
+  [Fact]
+  [Trait("Requirement", "SEC-4")]
+  public void RunDue_PasswordStyleChanges_IsNoticedWithoutAnEvent()
+  {
+    FocusText(element: 0);
+    _system.Focus(Browser, new() { FocusedClass = "Edit", HasPasswordStyle = true });
+    Pass(FocusTracker.SlowInterval);
+    Assert.Equal([FieldState.Password], _recorder.TakeStates());
+
+    _system.Focus(Browser, new() { FocusedClass = "Edit" });
+    Pass(FocusTracker.SlowInterval);
+    Answer(element: 0);
+    Assert.Equal([FieldState.Unknown, FieldState.Text], _recorder.TakeStates());
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-71")]
+  public void Look_ElevatedWindow_IsKnownWithoutAQuestion()
+  {
+    _system.Focus(Browser, new() { ProcessName = null, IsElevated = true, HasPasswordStyle = true });
+
+    _tracker.HandleEvent(Browser, isWindowItself: true);
+
+    Assert.Equal(FieldState.Elevated, Assert.Single(_recorder.Changes).State);
+    Assert.Equal(0, _questions.Count);
+  }
+
+  [Theory]
+  [InlineData(false, FieldState.Text)]
+  [InlineData(true, FieldState.Elevated)]
+  [Trait("Requirement", "FR-40")]
+  [Trait("Requirement", "FR-15")]
+  public void Look_ConsoleWindow_HasTheNameOfTheConsole(bool isElevated, FieldState expected)
+  {
+    _system.Focus(
+      Browser, new() { ProcessName = "pwsh", TopClass = "ConsoleWindowClass", IsElevated = isElevated });
+
+    _tracker.HandleEvent(Browser, isWindowItself: true);
+
+    Assert.Equal((BuiltInProfiles.ConsoleHost, expected), (Last.ProcessName, Last.State));
+    Assert.Equal(0, _questions.Count);
+  }
+
+  [Fact]
+  [Trait("Requirement", "NFR-6")]
+  public void Look_OwnWindow_IsNeverAsked()
+  {
+    _system.Focus(Browser, new() { IsOwn = true });
+
+    _tracker.HandleEvent(Browser, isWindowItself: true);
+    Pass(TimeSpan.FromSeconds(3));
+
+    Assert.Equal([FieldState.Unknown], _recorder.TakeStates());
+    Assert.Equal(0, _questions.Count);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-64")]
+  public void HandleEvent_SameField_ReportsNothing()
+  {
+    FocusText(element: 0);
+
+    _tracker.HandleEvent(Browser, isWindowItself: true);
+    _tracker.HandleEvent(Other, isWindowItself: false);
+
+    Assert.Empty(_recorder.Changes);
+  }
+
+  [Theory]
+  [InlineData(7, false, FieldState.Text)]
+  [InlineData(8, true, FieldState.Password)]
+  [Trait("Requirement", "FR-64")]
+  [Trait("Requirement", "SEC-4")]
+  public void HandleEvent_PartOfTheSameWindow_IsUnknownWithTheOldFieldUntilTheAnswer(
+    long element, bool isPassword, FieldState expected)
+  {
+    FocusText(element: 7);
+
+    _tracker.HandleEvent(Browser, isWindowItself: false);
+    Assert.Equal((new(Browser, 7), FieldState.Unknown), (Last.Field, Last.State));
+
+    Answer(element, isPassword);
+    Assert.Equal((new(Browser, element), expected), (Last.Field, Last.State));
+  }
+
+  [Fact]
+  [Trait("Requirement", "SEC-4")]
+  public void Receive_ObsoleteAnswer_IsIgnored()
+  {
+    _system.Focus(Browser);
+    _tracker.HandleEvent(Browser, isWindowItself: true);
+    var old = _questions.Last;
+    _system.Focus(Other);
+    _tracker.HandleEvent(Other, isWindowItself: true);
+    _recorder.Changes.Clear();
+
+    _tracker.Receive(old, new(FieldAnswerKind.Field, 7));
+
+    Assert.Empty(_recorder.Changes);
+  }
+
+  [Fact]
+  [Trait("Requirement", "SEC-4")]
+  public void Receive_WindowChangedWithoutAnEvent_AsksForTheNewOne()
+  {
+    _system.Focus(Browser);
+    _tracker.HandleEvent(Browser, isWindowItself: true);
+    _system.Focus(Other);
+
+    Answer(element: 7);
+
+    Assert.Equal((new(Other), FieldState.Unknown), (Last.Field, Last.State));
+    Assert.Equal(Other, _questions.Window);
+  }
+
+  [Fact]
+  [Trait("Requirement", "SEC-4")]
+  [Trait("Requirement", "NFR-7")]
+  public void Receive_ProgramCannotAnswer_IsTextAfterTheTimeAndStillAsked()
+  {
+    _system.Focus(Browser);
+    _tracker.HandleEvent(Browser, isWindowItself: true);
+    Answer(FieldAnswerKind.Nothing);
+    Pass(FocusTracker.CheckInterval);
+    Answer(FieldAnswerKind.Nothing);
+    Assert.Equal([FieldState.Unknown], _recorder.TakeStates());
+
+    Pass(FocusTracker.AnswerPatience);
+    Answer(FieldAnswerKind.Nothing);
+    Assert.Equal([FieldState.Text], _recorder.TakeStates());
+
+    Pass(FocusTracker.SlowInterval);
+    Answer(element: 7, isPassword: true);
+    Assert.Equal([FieldState.Password], _recorder.TakeStates());
+  }
+
+  [Fact]
+  [Trait("Requirement", "SEC-4")]
+  public void Receive_ProgramHangs_StaysUnknownUntilItAnswers()
+  {
+    _system.Focus(Browser);
+    _tracker.HandleEvent(Browser, isWindowItself: true);
+    for (var i = 0; i < 50; i++)
+    {
+      Answer(FieldAnswerKind.Hanging);
+      Pass(FocusTracker.CheckInterval);
+    }
+
+    Assert.Equal([FieldState.Unknown], _recorder.TakeStates());
+
+    Answer(element: 7);
+    Assert.Equal([FieldState.Text], _recorder.TakeStates());
+  }
+
+  [Fact]
+  [Trait("Requirement", "SEC-4")]
+  public void RunDue_NoAnswer_DoesNotAskAgainAndAgain()
+  {
+    _system.Focus(Browser);
+    _tracker.HandleEvent(Browser, isWindowItself: true);
+
+    for (var i = 0; i < 20; i++)
+    {
+      Pass(FocusTracker.CheckInterval);
+    }
+
+    Assert.Equal(1, _questions.Count);
+    Pass(TimeSpan.FromSeconds(1));
+    Assert.Equal(2, _questions.Count);
+    Assert.Equal([FieldState.Unknown], _recorder.TakeStates());
+  }
+
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  [Trait("Requirement", "FR-64")]
+  public void Receive_KnownFieldIsNotAnsweredLater_KeepsTheState(bool isHanging)
+  {
+    FocusText(element: 7);
+
+    for (var i = 0; i < 20; i++)
+    {
+      Pass(FocusTracker.SlowInterval);
+      Answer(isHanging ? FieldAnswerKind.Hanging : FieldAnswerKind.Nothing);
+    }
+
+    Assert.Empty(_recorder.Changes);
+  }
+
+  [Fact]
+  [Trait("Requirement", "SEC-4")]
+  public void RunDue_FieldBecomesAPasswordField_IsNoticedWithoutAnEvent()
+  {
+    FocusText(element: 7);
+    Pass(FocusTracker.SlowInterval);
+    Assert.Empty(_recorder.Changes);
+
+    Answer(element: 7, isPassword: true);
+
+    Assert.Equal([FieldState.Password], _recorder.TakeStates());
+  }
+
+  [Fact]
+  [Trait("Requirement", "SEC-4")]
+  public void Receive_ChromiumAnswersOnlyWithTheWindow_WaitsForTheField()
+  {
+    _system.Focus(Browser, new() { FocusedClass = "Chrome_WidgetWin_1" });
+    _tracker.HandleEvent(Browser, isWindowItself: true);
+    Answer(element: 0);
+    Assert.Equal([FieldState.Unknown], _recorder.TakeStates());
+
+    Pass(FocusTracker.CheckInterval);
+    Answer(element: 7, isPassword: true);
+    Assert.Equal([FieldState.Password], _recorder.TakeStates());
+  }
+
+  [Fact]
+  [Trait("Requirement", "NFR-7")]
+  public void Receive_ChromiumNeverNamesAField_IsTextAfterTheTime()
+  {
+    _system.Focus(Browser, new() { FocusedClass = "Chrome_WidgetWin_1" });
+    _tracker.HandleEvent(Browser, isWindowItself: true);
+    Answer(element: 0);
+    Pass(FocusTracker.AnswerPatience);
+    Answer(element: 0);
+
+    Assert.Equal([FieldState.Unknown, FieldState.Text], _recorder.TakeStates());
+  }
+
+  [Fact]
+  [Trait("Requirement", "SEC-4")]
+  public void ExpectChange_DrawnField_IsUnknownUntilTheProgramCouldMove()
+  {
+    FocusText(element: 7);
+    var asked = _questions.Count;
+
+    _tracker.ExpectChange();
+    Assert.Equal([FieldState.Unknown], _recorder.TakeStates());
+    Assert.Equal(asked, _questions.Count);
+    Assert.Equal(FocusTracker.MoveTime, _tracker.TimeToNextCheck);
+
+    Pass(FocusTracker.MoveTime);
+    Assert.Equal(asked + 1, _questions.Count);
+    Answer(element: 7);
+    Assert.Equal([FieldState.Text], _recorder.TakeStates());
+
+    // A slow program moves only now.
+    Pass(FocusTracker.CheckInterval);
+    Answer(element: 8, isPassword: true);
+    Assert.Equal([FieldState.Password], _recorder.TakeStates());
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-64")]
+  public void ExpectChange_WindowIsTheField_ReportsNothing()
+  {
+    FocusText(element: 0);
+
+    _tracker.ExpectChange();
+
+    Assert.Empty(_recorder.Changes);
+  }
+
+  [Theory]
+  [InlineData("SnippingTool")]
+  [InlineData("snippingtool")]
+  [InlineData("ScreenClippingHost")]
+  [InlineData("ScreenSketch")]
+  [Trait("Requirement", "FR-67")]
+  public void Look_SnippingWindowAndBack_NamesTheSameFieldAtOnce(string process)
+  {
+    FocusText(element: 7);
+
+    // Windows has no focused window for a moment.
+    _system.LoseFocus();
+    _tracker.HandleEvent(0, isWindowItself: true);
+    Assert.Equal((new(Browser, 7), FieldState.Unknown), (Last.Field, Last.State));
+
+    _system.Focus(Snipping, new() { ProcessName = process });
+    _tracker.HandleEvent(Snipping, isWindowItself: true);
+    Answer(element: 9);
+    Assert.True(Last.IsSnippingWindow);
+    _recorder.Changes.Clear();
+
+    _system.Focus(Browser);
+    _tracker.HandleEvent(Browser, isWindowItself: true);
+    Answer(element: 7);
+
+    Assert.All(_recorder.Changes, change => Assert.Equal(new(Browser, 7), change.Field));
+    Assert.All(_recorder.Changes, change => Assert.False(change.IsSnippingWindow));
+    Assert.Equal([FieldState.Unknown, FieldState.Text], _recorder.TakeStates());
+  }
+
+  [Fact]
+  [Trait("Requirement", "SEC-5")]
+  public void RunDue_NoWindowForLonger_ForgetsTheField()
+  {
+    FocusText(element: 7);
+    _system.LoseFocus();
+
+    Pass(FocusTracker.CheckInterval);
+    Pass(FocusTracker.EmptyPatience);
+    Pass(FocusTracker.EmptyPatience);
+
+    Assert.Equal(2, _recorder.Changes.Count);
+    Assert.Equal(FocusSnapshot.Unknown, Last);
+  }
+
+  [Fact]
+  [Trait("Requirement", "NFR-6")]
+  public void Look_WindowDisappears_IsUnknown()
+  {
+    _system.Focus(Browser);
+    _system.Destroy(Browser);
+
+    _tracker.HandleEvent(Browser, isWindowItself: true);
+    Pass(FocusTracker.EmptyPatience);
+
+    Assert.All(_recorder.Changes, change => Assert.Equal(FocusSnapshot.Unknown, change));
+    Assert.Equal(0, _questions.Count);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-70")]
+  [Trait("Requirement", "FR-73")]
+  public void RunDue_EveryCheck_ReportsTheLayoutWithItsTime()
+  {
+    FocusText(element: 7);
+    _recorder.Readings.Clear();
+
+    Pass(FocusTracker.CheckInterval);
+    _layouts.Active = FakeLayoutSystem.Russian;
+    Pass(FocusTracker.CheckInterval);
+
+    Assert.Equal(
+      [ActiveLayout.Working(Language.English), ActiveLayout.Working(Language.Russian)],
+      _recorder.Readings.Select(reading => reading.Active));
+    Assert.Equal(_time.GetTimestamp(), _recorder.Readings.Last().ObservedAt);
+    Assert.Equal(ActiveLayout.Working(Language.Russian), _tracker.Current.Layout);
+    Assert.Empty(_recorder.Changes);
+    Assert.True(FocusTracker.CheckInterval < TimeSpan.FromMilliseconds(300));
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-6")]
+  public void RunDue_NewLayoutIsOn_ReadsItAtOnce()
+  {
+    FocusText(element: 7);
+    _recorder.Readings.Clear();
+    _layouts.Installed.Add(FakeLayoutSystem.German);
+    _layouts.Active = FakeLayoutSystem.German;
+
+    Pass(FocusTracker.CheckInterval);
+
+    Assert.Equal(3, Assert.Single(_recorder.Layouts).Installed.Count);
+    Assert.Equal("00000407", Assert.Single(_recorder.Readings).Installed?.Id.Value);
+  }
+
+  [Fact]
+  [Trait("Requirement", "NFR-2")]
+  public void RunDue_LayoutCannotBeRead_AsksTheRegistryRarely()
+  {
+    FocusText(element: 7);
+    const int unknown = 0x01010101;
+    _layouts.Installed.Add(unknown);
+    _layouts.Active = unknown;
+    Pass(FocusTracker.CheckInterval);
+    var before = _layouts.FindCount;
+
+    for (var i = 0; i < 20; i++)
+    {
+      Pass(FocusTracker.CheckInterval);
+    }
+
+    // The slow check does it every 600 ms at most, and a needed refresh once a second.
+    Assert.InRange(_layouts.FindCount - before, 0, 12);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-1")]
+  public void ChangeSettings_OtherLayoutChosen_ReportsIt()
+  {
+    _layouts.Installed.Add(FakeLayoutSystem.Dvorak);
+    Assert.True(LayoutId.TryCreate("00010409", out var dvorak));
+    Assert.True(LayoutSettings.TryCreate(null, dvorak, out var settings));
+
+    _tracker.ChangeSettings(settings);
+
+    Assert.Equal(dvorak, Assert.Single(_recorder.Layouts).English.Layout?.Id);
+  }
+
+  [Fact]
+  [Trait("Requirement", "SEC-4")]
+  public void Forget_AfterAnError_StartsAgain()
+  {
+    FocusText(element: 7);
+
+    _tracker.Forget();
+    Assert.Equal(FocusSnapshot.Unknown.Field, Last.Field);
+    Pass(FocusTracker.CheckInterval);
+    Answer(element: 7);
+
+    Assert.Equal([FieldState.Unknown, FieldState.Unknown, FieldState.Text], _recorder.TakeStates());
+  }
+
+  private void FocusText(long element)
+  {
+    _system.Focus(Browser);
+    _tracker.HandleEvent(Browser, isWindowItself: true);
+    Answer(element);
+    _tracker.RunDue();
+
+    // The time after a change, in which the question is repeated more often.
+    Pass(TimeSpan.FromSeconds(2));
+    Answer(element);
+    Assert.Equal(FieldState.Text, Last.State);
+    _recorder.Changes.Clear();
+  }
+
+  private void Pass(TimeSpan span)
+  {
+    _time.Advance((int)span.TotalMilliseconds);
+    _tracker.RunDue();
+  }
+
+  private void Answer(long element, bool isPassword = false) =>
+    _tracker.Receive(_questions.Last, new(FieldAnswerKind.Field, element, isPassword));
+
+  private void Answer(FieldAnswerKind kind) => _tracker.Receive(_questions.Last, new(kind));
+
+  private sealed class Questions(FocusRecorder recorder) : IFieldQuestions
+  {
+    /// <summary>How many changes had been reported when the last question was asked.</summary>
+    public int ReportsAtLastQuestion { get; private set; }
+
+    public int Count { get; private set; }
+
+    public long Last { get; private set; }
+
+    public nint Window { get; private set; }
+
+    public void Ask(long question, nint window)
+    {
+      Count++;
+      ReportsAtLastQuestion = recorder.Changes.Count;
+      (Last, Window) = (question, window);
+    }
+  }
+}

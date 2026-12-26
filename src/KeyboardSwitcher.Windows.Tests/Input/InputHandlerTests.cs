@@ -69,6 +69,36 @@ public sealed class InputHandlerTests : IDisposable
     Assert.True(_handler.HandleKey(Hook(B, BScan)));
   }
 
+  [Theory]
+  [InlineData(0x09, 1)]
+  [InlineData(0x0D, 1)]
+  [InlineData(A, 0)]
+  [Trait("Requirement", "SEC-4")]
+  public void HandleKey_KeyReachesTheProgram_TellsThatTheFocusMayMove(byte key, int expected)
+  {
+    _handler.HandleKey(Hook(key));
+    _handler.HandleKey(Hook(key, isDown: false));
+    Assert.Equal(expected, _recorder.Moves);
+
+    // The held key comes back as own input, and only then the program has it.
+    HoldKeys();
+    var before = _recorder.Moves;
+    Assert.True(_handler.HandleKey(Hook(key)));
+    Assert.Equal(before, _recorder.Moves);
+    Assert.False(_handler.HandleKey(Own(key)));
+    Assert.Equal(before + expected, _recorder.Moves);
+  }
+
+  [Fact]
+  [Trait("Requirement", "SEC-4")]
+  public void HandleRawMouse_Click_TellsThatTheFocusMayMove()
+  {
+    _handler.HandleRawMouse(new() { ButtonFlags = 0x0001 });
+    _handler.HandleRawMouse(new() { ButtonFlags = 0x0002 });
+
+    Assert.Equal(1, _recorder.Moves);
+  }
+
   [Fact]
   [Trait("Requirement", "FR-65")]
   public void HandleKey_CtrlThatWindowsAddsToSentAltGr_IsNotHeld()

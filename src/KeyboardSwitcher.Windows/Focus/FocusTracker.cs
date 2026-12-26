@@ -1,0 +1,409 @@
+using KeyboardSwitcher.Core.Input;
+using KeyboardSwitcher.Core.Settings;
+using KeyboardSwitcher.Windows.Layouts;
+
+namespace KeyboardSwitcher.Windows.Focus;
+
+/// <summary>
+/// Decides what is known about the focus, without the thread itself. It belongs to the focus thread and never waits.
+/// </summary>
+/// <remarks>
+/// <code>
+/// event, Tab, click, regular check
+///   |
+/// facts of Windows --> elevated, password style, console: known at once
+///   |
+/// "unknown" is reported --> question to UI Automation --> answer --> text or password
+///                                  |
+///                                  +--> hangs: stays unknown, asked again
+///                                  +--> reacts, but cannot tell: unknown for one second, then text
+/// </code>
+/// The last line is for programs without accessibility: they have to work too, and SEC-4 asks only for fields that can be
+/// recognised. The question is repeated also then, so a late "password" still counts.
+/// </remarks>
+internal sealed class FocusTracker(
+  IFocusSystem system,
+  IFieldQuestions questions,
+  LayoutReader layouts,
+  LayoutSettings settings,
+  IFocusEvents events,
+  TimeProvider time)
+{
+  /// <summary>
+  /// How often the layout and the focused window are read. The icon has to follow within 300 ms (FR-73).
+  /// </summary>
+  internal static readonly TimeSpan CheckInterval = TimeSpan.FromMilliseconds(200);
+
+  /// <summary>
+  /// How often everything else is read: the keyboard list, and the field again, because a program can replace it or turn
+  /// it into a password field without an event.
+  /// </summary>
+  internal static readonly TimeSpan SlowInterval = TimeSpan.FromMilliseconds(600);
+
+  /// <summary>How long a program that reacts may stay without a useful answer before its field counts as text.</summary>
+  internal static readonly TimeSpan AnswerPatience = TimeSpan.FromSeconds(1);
+
+  /// <summary>How long a program gets to move its focus after a key or a click.</summary>
+  internal static readonly TimeSpan MoveTime = TimeSpan.FromMilliseconds(30);
+
+  // Between two windows there is a moment without any. Print Screen must not lose the text because of it (FR-67).
+  internal static readonly TimeSpan EmptyPatience = TimeSpan.FromMilliseconds(300);
+
+  // After a change the question is repeated at every check: the program may have answered before it moved the focus.
+  private static readonly TimeSpan AttentionTime = TimeSpan.FromSeconds(1);
+
+  // The limits of UI Automation end a question much earlier.
+  private static readonly TimeSpan LostQuestionTime = TimeSpan.FromSeconds(5);
+
+  // A layout that cannot be read would otherwise need the registry at every check.
+  private static readonly TimeSpan NeededRefreshInterval = TimeSpan.FromSeconds(1);
+
+  private const string ConsoleClass = "ConsoleWindowClass";
+
+  // Browsers of the Chromium family and Electron. The first question makes them build the information about their fields,
+  // and until then the answer is only the window.
+  private const string ChromiumClass = "Chrome_WidgetWin_";
+
+  // The overlay is a window of the Snipping Tool; older versions of Windows 11 have programs of their own for it.
+  private static readonly string[] SnippingProcesses = ["SnippingTool", "ScreenClippingHost", "ScreenSketch"];
+
+  private LayoutSettings _settings = settings;
+  private FocusSnapshot _current = FocusSnapshot.Unknown;
+  private FocusTarget _target;
+
+  // The last field outside the snipping window. Its complete identity is needed at once after the return (FR-67).
+  private FieldIdentity _returnField;
+
+  // The facts of Windows are enough for this window, so there are no questions.
+  private bool _isSettled;
+  private bool _isAnswered;
+  private bool _isWindowTheField;
+  private bool _isAnswerLate;
+
+  private long _question;
+  private bool _isAsked;
+  private long _askedAt;
+  private long? _uselessSince;
+  private long? _emptySince;
+  private long? _askAt;
+  private long _attentionUntil;
+
+  private long _nextCheck = time.GetTimestamp();
+  private long _nextSlowCheck = time.GetTimestamp();
+  private long _nextNeededRefresh = time.GetTimestamp();
+
+  /// <summary>The last reported focus.</summary>
+  internal FocusSnapshot Current => Volatile.Read(ref _current);
+
+  /// <summary>The time until <see cref="RunDue"/> has to be called.</summary>
+  internal TimeSpan TimeToNextCheck
+  {
+    get
+    {
+      var next = _askAt is { } askAt ? Math.Min(askAt, _nextCheck) : _nextCheck;
+      var rest = time.GetElapsedTime(time.GetTimestamp(), next);
+      return rest > TimeSpan.Zero ? rest : TimeSpan.Zero;
+    }
+  }
+
+  /// <summary>Does the regular work whose time has come.</summary>
+  internal void RunDue()
+  {
+    var now = time.GetTimestamp();
+    if (_askAt is { } askAt && now >= askAt)
+    {
+      _askAt = null;
+      Look(isMoved: false);
+    }
+
+    if (now < _nextCheck)
+    {
+      return;
+    }
+
+    // Before the work: an error must not repeat it without a pause.
+    _nextCheck = After(now, CheckInterval);
+    var isSlowCheck = now >= _nextSlowCheck;
+    if (isSlowCheck)
+    {
+      _nextSlowCheck = After(now, SlowInterval);
+    }
+
+    var target = system.FindTarget();
+    if (target.Window == 0 || target != _target)
+    {
+      Look(isMoved: true);
+    }
+    else if (_askAt is null && (isSlowCheck || (!_isSettled && (!_isAnswered || now < _attentionUntil))))
+    {
+      Look(isMoved: false);
+    }
+
+    if (isSlowCheck)
+    {
+      RefreshLayouts();
+    }
+
+    if (_emptySince is null)
+    {
+      ReadLayout();
+    }
+  }
+
+  /// <summary>Handles an event of Windows.</summary>
+  internal void HandleEvent(nint window, bool isWindowItself)
+  {
+    if (system.FindTarget() == _target && _target.Window != 0)
+    {
+      // Windows repeats the event, for example when the user clicks into the field again.
+      var isSameField = window == _target.Window && isWindowItself && (_isSettled || _isWindowTheField);
+
+      // Lists and other windows in the background report their own focus, too.
+      if (isSameField || !system.IsInside(window, _target.TopWindow))
+      {
+        return;
+      }
+    }
+
+    Look(isMoved: true);
+  }
+
+  /// <summary>
+  /// The program got a key or a click that often moves the focus. A program that draws its fields does not always report
+  /// that, so until the answer the field counts as another one (SEC-4).
+  /// </summary>
+  internal void ExpectChange()
+  {
+    if (_target.Window == 0 || _isSettled || _isWindowTheField)
+    {
+      // Another window will be reported.
+      return;
+    }
+
+    BeginQuestions();
+    Publish(_current with { State = FieldState.Unknown });
+    _askAt = After(time.GetTimestamp(), MoveTime);
+  }
+
+  /// <summary>Handles the answer to a question.</summary>
+  internal void Receive(long question, FieldAnswer answer)
+  {
+    if (!_isAsked || question != _question)
+    {
+      return;
+    }
+
+    _isAsked = false;
+    if (system.FindTarget() != _target)
+    {
+      // The answer may belong to either window.
+      Look(isMoved: true);
+      return;
+    }
+
+    if (answer.Kind == FieldAnswerKind.Hanging)
+    {
+      _uselessSince = null;
+    }
+    else if (answer.Kind == FieldAnswerKind.Field && (_isAnswered || answer.Element != 0 || !_isAnswerLate))
+    {
+      _isAnswered = true;
+      _isWindowTheField = answer.Element == 0;
+      var field = new FieldIdentity(_target.Window, answer.Element);
+      if (!_current.IsSnippingWindow)
+      {
+        _returnField = field;
+      }
+
+      Publish(_current with
+      {
+        Field = field,
+        State = answer.IsPassword ? FieldState.Password : FieldState.Text,
+      });
+    }
+    else if (!_isAnswered)
+    {
+      if (answer.IsPassword)
+      {
+        Publish(_current with { State = FieldState.Password });
+      }
+
+      _uselessSince ??= time.GetTimestamp();
+      if (time.GetElapsedTime(_uselessSince.Value) >= AnswerPatience)
+      {
+        _isAnswered = true;
+        Publish(_current with { State = answer.IsPassword ? FieldState.Password : FieldState.Text });
+      }
+    }
+  }
+
+  /// <summary>The user chose other layouts.</summary>
+  internal void ChangeSettings(LayoutSettings settings)
+  {
+    _settings = settings;
+    RefreshLayouts();
+    ReadLayout();
+  }
+
+  /// <summary>Forgets everything after an error, so that the next check starts again.</summary>
+  internal void Forget()
+  {
+    DropQuestion();
+    _target = default;
+    _emptySince = null;
+    Publish(FocusSnapshot.Unknown);
+  }
+
+  private long After(long timestamp, TimeSpan span) =>
+    timestamp + (long)(span.TotalSeconds * time.TimestampFrequency);
+
+  /// <summary>Reads the focused window and reports what is known about it.</summary>
+  /// <param name="isMoved">
+  /// Whether the focus may be in another field of the same window. Otherwise the last answer stays valid meanwhile.
+  /// </param>
+  private void Look(bool isMoved)
+  {
+    var target = system.FindTarget();
+    var facts = target.Window == 0 ? null : system.Describe(target);
+    if (facts is null)
+    {
+      LoseFocus();
+      return;
+    }
+
+    var isOtherWindow = target != _target;
+    _target = target;
+    _emptySince = null;
+
+    var isConsole = facts.TopClass == ConsoleClass;
+    var isSnipping = SnippingProcesses.Contains(facts.ProcessName, StringComparer.OrdinalIgnoreCase);
+    if (!isSnipping)
+    {
+      // The last known field of this window, until the program answers.
+      _returnField = _returnField.Window == target.Window ? _returnField : new(target.Window);
+    }
+
+    var seen = new FocusSnapshot(
+      isSnipping ? new(target.Window) : _returnField,
+      FieldState.Unknown,
+      isConsole ? BuiltInProfiles.ConsoleHost : facts.ProcessName,
+      _current.Layout,
+      isSnipping);
+
+    if (FindKnownState(facts, isConsole) is { } state)
+    {
+      DropQuestion();
+      _isSettled = true;
+      Publish(seen with { Field = new(target.Window), State = state });
+    }
+    else if (isOtherWindow || isMoved || _isSettled)
+    {
+      _isAnswerLate = facts.FocusedClass.StartsWith(ChromiumClass, StringComparison.Ordinal);
+      BeginQuestions();
+      Publish(seen);
+      Ask();
+    }
+    else
+    {
+      Publish(seen with { Field = _current.Field, State = _current.State });
+      if (!_isAsked || time.GetElapsedTime(_askedAt) >= LostQuestionTime)
+      {
+        Ask();
+      }
+    }
+
+    if (isOtherWindow)
+    {
+      // Only now, because a new layout needs the registry.
+      RefreshLayouts();
+      ReadLayout();
+    }
+  }
+
+  private static FieldState? FindKnownState(WindowFacts facts, bool isConsole) =>
+    // Our own windows get no keys from the hook, and a question to them could wait for ourselves.
+    facts.IsOwn ? FieldState.Unknown
+    : facts.IsElevated ? FieldState.Elevated
+    : facts.HasPasswordStyle ? FieldState.Password
+
+    // A console does not tell that a program inside asks for a password.
+    : isConsole ? FieldState.Text
+    : null;
+
+  private void LoseFocus()
+  {
+    DropQuestion();
+    _target = default;
+    _emptySince ??= time.GetTimestamp();
+    Publish(
+      time.GetElapsedTime(_emptySince.Value) < EmptyPatience
+        ? _current with { State = FieldState.Unknown }
+        : FocusSnapshot.Unknown);
+  }
+
+  private void BeginQuestions()
+  {
+    DropQuestion();
+    _isSettled = false;
+    _attentionUntil = After(time.GetTimestamp(), AttentionTime);
+  }
+
+  private void DropQuestion()
+  {
+    _isAsked = false;
+    _isAnswered = false;
+    _isWindowTheField = false;
+    _uselessSince = null;
+    _askAt = null;
+  }
+
+  private void Ask()
+  {
+    _isAsked = true;
+    _askedAt = time.GetTimestamp();
+    questions.Ask(++_question, _target.Window);
+  }
+
+  /// <summary>Reports a focus. The same one is not reported again, whatever caused the check.</summary>
+  private void Publish(FocusSnapshot focus)
+  {
+    if (focus with { Layout = _current.Layout } == _current)
+    {
+      return;
+    }
+
+    // Without a window nothing is known about the layout. In the moment between two windows the old one stays.
+    var reading = _target.Window != 0
+      ? layouts.ReadActive(_target.Window)
+      : new LayoutReading(focus.Layout, null, time.GetTimestamp(), IsRefreshNeeded: false);
+    Volatile.Write(ref _current, focus with { Layout = reading.Active });
+    events.OnFocusChanged(_current, reading);
+  }
+
+  private void ReadLayout()
+  {
+    var reading = layouts.ReadActive(_target.Window);
+    var now = time.GetTimestamp();
+    if (reading.IsRefreshNeeded && now >= _nextNeededRefresh)
+    {
+      _nextNeededRefresh = After(now, NeededRefreshInterval);
+      RefreshLayouts();
+      reading = layouts.ReadActive(_target.Window);
+    }
+
+    if (reading.Active != _current.Layout)
+    {
+      Volatile.Write(ref _current, _current with { Layout = reading.Active });
+    }
+
+    events.OnLayoutRead(reading);
+  }
+
+  private void RefreshLayouts()
+  {
+    if (layouts.Refresh(_settings))
+    {
+      events.OnLayoutsChanged(layouts.Current);
+    }
+  }
+}

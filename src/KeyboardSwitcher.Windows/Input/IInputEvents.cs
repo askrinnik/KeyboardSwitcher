@@ -9,6 +9,12 @@ public interface IInputEvents
   /// <summary>The watchdog installed a removed hook again (NFR-5).</summary>
   public void OnHookReinstalled();
 
+  /// <summary>
+  /// Tab, Enter or a mouse button went to the program, so its focus can move to another field, for example a password
+  /// field (SEC-4). The method has to return at once.
+  /// </summary>
+  public void OnFocusMayMove();
+
   /// <summary>Something failed. The input thread goes on.</summary>
   /// <param name="problem">The problem.</param>
   /// <param name="exceptionType">
