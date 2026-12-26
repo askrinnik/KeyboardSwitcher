@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 namespace KeyboardSwitcher.App.Tests;
 
 /// <summary>What a process holds at one moment, for the measurements in <c>doc/quality.md</c>.</summary>
-/// <param name="Managed">The managed memory in bytes, or null if it is unknown.</param>
+/// <param name="Managed">The managed memory in bytes, or null if it is unknown, as for another process.</param>
 /// <param name="Private">The private memory in bytes. The managed memory is a part of it.</param>
 /// <param name="Handles">The handles of the kernel.</param>
 /// <param name="Gdi">The GDI objects.</param>
@@ -14,8 +14,11 @@ internal sealed record ProcessMemory(long? Managed, long Private, int Handles, i
 {
   private const double Megabyte = 1024 * 1024;
 
+  private string ManagedText =>
+    Managed is { } managed ? string.Create(CultureInfo.InvariantCulture, $"managed {managed / Megabyte:F2} MB, ") : "";
+
   /// <summary>Reads the values of a process. Nothing in that process has to help.</summary>
-  public static ProcessMemory Read(Process process, long? managed)
+  public static ProcessMemory Read(Process process, long? managed = null)
   {
     process.Refresh();
     return new(
@@ -46,7 +49,7 @@ internal sealed record ProcessMemory(long? Managed, long Private, int Handles, i
 
   public override string ToString() => string.Create(
     CultureInfo.InvariantCulture,
-    $"managed {Managed / Megabyte:F2} MB, private {Private / Megabyte:F1} MB, {Handles} handles, {Gdi} GDI, {User} USER");
+    $"{ManagedText}private {Private / Megabyte:F1} MB, {Handles} handles, {Gdi} GDI, {User} USER");
 
   [DllImport("user32.dll")]
   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

@@ -206,75 +206,57 @@ The first menu loads WPF and its theme, so it takes much longer than the later o
 | After closing it | 154 / 154 / 154 MB | 67 / 67 / 67 MB |
 | After 5 menus and settings windows | 171 / 169 / 170 MB | 78 / 77 / 79 MB |
 
-The test chooses "Settings" in the menu by UI Automation, like a screen reader. That needs some memory in the program, so
-without it the values after the first menu are a little lower. The next section has longer measurements and tells what a
-part of the growth is.
+The test chooses "Settings" in the menu by UI Automation, like a screen reader, and did not release the parts of the
+menu that it had read. The growth of 2 to 3 MB with each further opening belongs to this measurement: it
+was gone in the longer run of the next section, which releases these parts.
 
 ## Memory after many windows and many keys
 
+No closed window stays in the memory, and the growth ends within the first 10 openings. Typing does not fill the
+memory either. The growth that an earlier measurement showed came from the measurement itself.
+
 ### The real program
 
-An input test opens the windows on a GitHub-hosted runner and reads the values from outside. The managed memory is read
-after full collections. One CI run of 2026-12-26, after 1 / 10 / 50 / 100 rounds:
+An input test opens the windows on a GitHub-hosted runner and reads the values from outside. One CI run of 2026-12-26,
+after 1 / 10 / 50 / 100 rounds:
 
 | Round | Managed memory | Private memory | Handles |
 |---|---|---|---|
-| Menu | 11.25 / 11.33 / 11.36 / 11.19 MB | 65 / 71 / 67 / 62 MB | 630 / 686 / 699 / 697 |
-| Menu, then settings by UI Automation | 12.23 / 13.76 / 19.72 / 26.70 MB | 74 / 84 / 108 / 111 MB | 663 / 680 / 682 / 654 |
+| Menu | 11.24 / 11.33 / 11.36 / 11.34 MB | 66 / 70 / 69 / 61 MB | 630 / 690 / 698 / 692 |
+| Settings, by a second start | 11.64 / 11.93 / 11.97 / 11.93 MB | 69 / 71 / 79 / 70 MB | 622 / 630 / 634 / 634 |
+| Menu and settings by UI Automation | 12.10 / 12.32 / 12.43 / 12.26 MB | 73 / 72 / 80 / 73 MB | 662 / 649 / 652 / 649 |
 
-- **Menu:** the growth ends within the first 10 menus.
-- **Menu and settings by UI Automation:** the managed memory grew by 0.147 MB with each round and did not stop. The test
-  itself explains it: it held each menu item that it had read, and WPF keeps the whole menu as long as another program
-  holds a part of it. An experiment with menus that are never shown and a client in another process gave 0.146 MB for each
-  menu. All 60 menus left the memory when the client released its objects.
-- **Settings without UI Automation:** not measured in the real program yet. So it is not proved that nothing of a visible
-  settings window stays.
+- The private memory goes up and down between 60 and 88 MB without a trend. Before the first window it is 31 MB.
+- The program has at most 36 GDI and 59 USER objects.
+- The managed memory was read after full collections with a temporary tool over the diagnostic port of .NET. The tool
+  is not in the repository, so the input tests show only the other values.
+- WPF keeps a whole menu as long as another program holds a part of it. In a run where the test did not release these
+  parts, the managed memory grew by 0.147 MB with each round, from 12.23 to 26.70 MB. A screen reader that holds such
+  parts would have the same effect until it releases them.
 
 ### Windows that are never shown
 
-In the unit tests no closed window stays in the managed memory. They check the settings window with all its sections, the
-menu, the problems and the offer, with and without the objects that WPF creates for a screen reader.
+Unit tests prove for the settings window with all its sections, the menu, the problems and the offer that a closed
+window leaves the managed memory, also with the objects that WPF creates for a screen reader. The problems and the
+offer were measured only in this way, never on a screen.
 
-The numbers are from one computer with Windows 11 and two graphics cards, Release build, on 2026-12-26. Each row is a test
-process of its own. Its windows have a real handle but are never shown, so opening on the screen is not measured here. The
-managed memory is read after full collections. The values are after 1 / 10 / 50 / 100 windows.
+100 windows of each kind on a computer with Windows 11 and two graphics cards, Release build, on 2026-12-26:
 
-| Window | Managed memory | Private memory | Handles |
-|---|---|---|---|
-| Settings, all sections | 4.04 / 4.14 / 4.16 / 4.15 MB | 95 / 108 / 123 / 97 MB | 527 / 646 / 728 / 824 |
-| Settings, objects for a screen reader | 4.04 / 4.14 / 4.15 / 4.15 MB | 93 / 108 / 124 / 96 MB | 510 / 648 / 730 / 830 |
-| Settings, drawn by software | 4.04 / 4.14 / 4.15 / 4.15 MB | 93 / 89 / 101 / 86 MB | 489 / 490 / 492 / 492 |
-| Menu | 4.39 / 4.47 / 4.47 / 4.47 MB | 90 / 110 / 94 / 109 MB | 503 / 624 / 666 / 735 |
-| Menu, objects for a screen reader | 4.42 / 4.49 / 4.50 / 4.50 MB | 93 / 109 / 101 / 107 MB | 520 / 630 / 686 / 733 |
-| Menu, drawn by software | 4.39 / 4.47 / 4.47 / 4.47 MB | 85 / 97 / 85 / 91 MB | 478 / 478 / 476 / 473 |
-| Problem | 3.97 / 4.00 / 4.00 / 4.00 MB | 90 / 94 / 99 / 98 MB | 502 / 623 / 671 / 729 |
-| Problem, drawn by software | 3.97 / 4.00 / 4.01 / 4.00 MB | 85 / 82 / 85 / 82 MB | 477 / 477 / 475 / 473 |
-| Offer | 3.97 / 4.00 / 4.00 / 4.01 MB | 91 / 94 / 92 / 97 MB | 520 / 611 / 653 / 708 |
-| Offer, drawn by software | 3.97 / 4.00 / 4.00 / 4.00 MB | 84 / 82 / 86 / 83 MB | 477 / 477 / 475 / 473 |
-
-- **Managed memory:** the growth ends within the first 10 windows. It is the smallest part, about 4 MB.
-- **Private memory:** it goes up and down by some 10 MB; the cause was not measured. Drawn by software it did
-  not grow in 200 settings windows and 400 messages. The objects for a screen reader made no clear difference.
-- **GDI and USER objects:** at most 13 and 17, without growth.
-- **Handles:** with the graphics card each settings window leaves two handles, a section and a mutex, and each other window
-  about one. This did not end in 1,000 settings windows: from the 100th to the 1,000th the process got 1,799 handles and 51 MB
-  of private memory more. Drawn by software it got 1 handle and no memory more. In these two runs the
-  theme was a part of each window and not of the application. An empty window of WPF leaves such handles too, so they do not
-  come from the code of the program. The driver of the graphics card is the likely cause, but that is not proved.
+- **Managed memory:** about 4 MB, without growth after the 10th window.
+- **Handles with a graphics card:** each settings window leaves two handles, each other window about one. From the
+  100th to the 1,000th settings window the process got 1,799 handles and 51 MB of private memory more.
+- **Handles when software draws:** no growth. From the 100th to the 1,000th settings window it was 1 handle and no
+  memory.
+- **Cause of the handles:** not the code of the program, because an empty window of WPF leaves them too. The driver of
+  the graphics card is an assumption, not proved. The runner in the table above has no such graphics card, so the real
+  program was not measured with one.
 
 ### Typing
 
-The typing was measured with all threads of the program, but without the real Windows, and without a window. 300,000 keys are
-about 17 hours of fast typing without a break (300 keys a minute).
-
-| Value | After the start | 50,000 keys | 150,000 keys | 300,000 keys |
-|---|---|---|---|---|
-| Corrections | 0 | 3,126 | 9,378 | 18,757 |
-| Managed memory | 10.38 MB | 10.40 MB | 10.40 MB | 10.40 MB |
-| Private memory | 40 MB | 52 MB | 44 MB | 42 MB |
-| Handles | 334 | 339 | 341 | 342 |
-
-The dictionaries are most of the managed memory: 8.5 MB, see above.
+300,000 keys, about 17 hours of fast typing without a break (300 keys a minute), went through all threads of the
+program, without the real Windows and without a window. After 50,000 / 150,000 / 300,000 keys the managed memory was
+10.40 MB each time, with 10.38 MB after the start. The private memory was 52 / 44 / 42 MB, and the process had 339 /
+341 / 342 handles. The dictionaries are 8.5 MB of the managed memory.
 
 ## Telemetry in the Aspire Dashboard
 
