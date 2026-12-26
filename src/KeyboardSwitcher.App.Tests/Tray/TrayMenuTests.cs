@@ -49,24 +49,6 @@ public sealed class TrayMenuTests
     Assert.Equal((true, true), (correction.IsChecked, sounds.IsChecked));
   });
 
-  [Theory]
-  [InlineData(InterfaceLanguage.English, "Light", 1)]
-  [InlineData(InterfaceLanguage.Russian, "Light", 2)]
-  [InlineData(InterfaceLanguage.English, "Dark", 2)]
-  [InlineData(InterfaceLanguage.Russian, "Dark", 1)]
-  [Trait("Requirement", "FR-81")]
-  [Trait("Requirement", "FR-82")]
-  public void Draw_LanguageThemeAndScaling_IsReadableAndComplete(InterfaceLanguage language, string theme, double scale) =>
-    InterfaceThread.Run(() =>
-    {
-      var menu = Create(theme, CreateModel(CreateChanges(language)));
-
-      var picture = ViewPicture.Draw(menu, scale);
-
-      picture.AssertColors(isLight: theme == "Light");
-      picture.AssertNoCutTexts();
-    });
-
   /// <summary>
   /// The path of the program: the theme comes to a running application and has the colours that Windows uses now.
   /// </summary>

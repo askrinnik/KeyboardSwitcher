@@ -1,0 +1,169 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Windows.Automation;
+using KeyboardSwitcher.App.Texts;
+using KeyboardSwitcher.Core.Settings;
+using KeyboardSwitcher.IntegrationTests.Input;
+using KeyboardSwitcher.IntegrationTests.Replacement;
+using KeyboardSwitcher.Windows.Native;
+
+namespace KeyboardSwitcher.IntegrationTests.Running;
+
+/// <summary>
+/// The time and the memory of the interface in the real program, for <c>doc/quality.md</c>. The PRD has no limits for
+/// them, so the test shows them and only fails if a window does not come.
+/// </summary>
+/// <remarks>
+/// All tests are explicit, see the project file. The menu opens by the message that the Explorer sends after a right
+/// click, because the runner can hide the icon. A window counts as open when it is visible and its thread is free again.
+/// </remarks>
+[Collection(InputDesktopGroup.Name)]
+[Trait("Category", "Input")]
+public sealed class InterfaceCostTests(InputDesktop desktop) : LiveTest(desktop)
+{
+  private const int Starts = 5;
+  private const int Rounds = 5;
+
+  // The message of NotifyIcon, and WM_RBUTTONUP in it.
+  private const uint TrayMessage = 0x0800;
+  private const nint RightButtonUp = 0x0205;
+
+  private const uint CloseMessage = 0x0010;
+
+  /// <summary>The window of the open menu is larger than the invisible one that it belongs to.</summary>
+  private const int SmallestWindow = 50;
+
+  /// <summary>Nothing outside of the program tells when its memory has settled.</summary>
+  private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(3);
+
+  /// <summary>The program of the test has the default language.</summary>
+  private static readonly InterfaceTexts Texts = InterfaceTexts.For(InterfaceLanguage.Automatic);
+
+  [Fact(Explicit = true)]
+  [Trait("Requirement", "FR-70")]
+  public void Start_Program_ShowsTheIconAndInstallsTheHook()
+  {
+    var icons = new double[Starts];
+    var hooks = new double[Starts];
+    for (var round = 0; round < Starts; round++)
+    {
+      // Each program has its own folder, because the log of the one before also has the entry of the hook.
+      using var folder = new ProgramFolder(ProgramTests.CreateSettings());
+      var start = Stopwatch.GetTimestamp();
+      var process = folder.Start();
+      WaitForIcon(process);
+      icons[round] = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+      Assert.True(InputDesktop.WaitFor(() => folder.ReadStartTime() != ""), $"The hook is not installed. {folder.ReadLog()}");
+      hooks[round] = double.Parse(folder.ReadStartTime(), CultureInfo.InvariantCulture);
+      folder.Stop(process);
+    }
+
+    TypingReport.Print("process start to the tray icon", icons);
+    TypingReport.Print("process start to working hook, with the interface", hooks);
+  }
+
+  [Fact(Explicit = true)]
+  [Trait("Requirement", "FR-75")]
+  [Trait("Requirement", "FR-80")]
+  public void Open_MenuAndSettings_ShowsTheirTimeAndMemory()
+  {
+    using var folder = new ProgramFolder(ProgramTests.CreateSettings());
+    var process = folder.StartAndWaitForHook();
+    var icon = WaitForIcon(process);
+    PrintMemory(process, "after the start");
+
+    var menus = new double[Rounds];
+    var windows = new double[Rounds];
+    for (var round = 0; round < Rounds; round++)
+    {
+      var menu = Open(
+        process, "menu", () => Assert.True(User32.PostMessage(icon, TrayMessage, 0, RightButtonUp)), out menus[round]);
+      if (round == 0)
+      {
+        PrintMemory(process, "after the first menu");
+      }
+
+      // The search is not a part of the time.
+      var item = FindSettings(menu);
+      var settings = Open(process, "settings window", item.Invoke, out windows[round]);
+      Assert.True(InputDesktop.WaitFor(() => !User32.IsWindowVisible(menu)), "The menu does not close.");
+      if (round == 0)
+      {
+        PrintMemory(process, "after the first settings window");
+      }
+
+      Assert.True(User32.PostMessage(settings, CloseMessage, 0, 0));
+      Assert.True(InputDesktop.WaitFor(() => !User32.IsWindowVisible(settings)), "The settings window does not close.");
+
+      // The next menu closes when another window comes to the front, so that must have happened before.
+      Assert.True(
+        InputDesktop.WaitFor(() => User32.GetForegroundWindow() is var front && front != 0 && front != settings),
+        "No window is in front after the settings window.");
+      if (round == 0)
+      {
+        PrintMemory(process, "after closing the first settings window");
+      }
+    }
+
+    PrintMemory(process, $"after {Rounds} menus and settings windows");
+    TypingReport.Print("first opening of the menu", menus[..1]);
+    TypingReport.Print("later opening of the menu", menus[1..]);
+    TypingReport.Print("first opening of the settings window", windows[..1]);
+    TypingReport.Print("later opening of the settings window", windows[1..]);
+    folder.Stop(process);
+  }
+
+  private static void PrintMemory(Process process, string moment)
+  {
+    Thread.Sleep(SettleTime);
+    ProgramTests.PrintResources(process, $"with the interface, {moment}");
+  }
+
+  /// <summary>Waits for the hidden window of the icon, which exists since the icon is shown.</summary>
+  private static nint WaitForIcon(Process process)
+  {
+    nint icon = 0;
+    Assert.True(
+      InputDesktop.WaitFor(() => (icon = ProgramFolder.FindWindows(process, "WindowsForms").FirstOrDefault()) != 0),
+      "The program shows no icon.");
+    return icon;
+  }
+
+  /// <summary>Does something that opens a window, and measures the time until that window is usable.</summary>
+  private static nint Open(Process process, string name, Action open, out double milliseconds)
+  {
+    var before = FindOpen(process);
+    nint window = 0;
+    var start = Stopwatch.GetTimestamp();
+    open();
+    Assert.True(
+      InputDesktop.WaitFor(() => (window = FindOpen(process).Except(before).FirstOrDefault()) != 0),
+      $"The {name} does not open. {InputDesktop.DescribeForeground()}");
+
+    // The thread answers when it has created everything. The first picture can come a moment later.
+    Assert.True(
+      User32.SendMessageTimeout(window, 0, 0, 0, 0, 10_000, out _) != 0, $"The {name} does not answer.");
+    milliseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+    return window;
+  }
+
+  private static InvokePattern FindSettings(nint menu)
+  {
+    var item = AutomationElement.FromHandle(menu).FindFirst(
+      TreeScope.Descendants,
+      new AndCondition(
+        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.MenuItem),
+        new PropertyCondition(AutomationElement.NameProperty, Texts.MenuSettings)));
+    Assert.True(item is not null, "The menu has no item for the settings.");
+    return (InvokePattern)item.GetCurrentPattern(InvokePattern.Pattern);
+  }
+
+  /// <summary>Returns the windows of WPF that the user sees.</summary>
+  private static nint[] FindOpen(Process process) =>
+  [
+    .. ProgramFolder.FindWindows(process, "HwndWrapper[").Where(window => User32.IsWindowVisible(window)
+      && User32.GetWindowRect(window, out var place)
+      && place.Right - place.Left > SmallestWindow
+      && place.Bottom - place.Top > SmallestWindow),
+  ];
+}

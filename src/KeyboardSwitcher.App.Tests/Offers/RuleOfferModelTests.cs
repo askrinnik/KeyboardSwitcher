@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using KeyboardSwitcher.App.Messages;
 using KeyboardSwitcher.App.Offers;
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.App.Tests.SettingsPages;
@@ -63,7 +64,7 @@ public sealed class RuleOfferModelTests
 
     Assert.True(_clock.RunNext());
     AssertClosed(model);
-    Assert.Equal([RuleOfferModel.WindowTime, RuleOfferModel.MenuTime], _clock.Pauses);
+    Assert.Equal([RuleOfferModel.ShowTime, RuleOfferModel.MenuTime], _clock.Pauses);
   });
 
   [Fact]
@@ -76,7 +77,7 @@ public sealed class RuleOfferModelTests
     model.Hold();
     model.Release();
 
-    Assert.Equal([RuleOfferModel.WindowTime, RuleOfferModel.MenuTime, RuleOfferModel.WindowTime], _clock.Pauses);
+    Assert.Equal([RuleOfferModel.ShowTime, MessageModel.HoldTime, RuleOfferModel.ShowTime], _clock.Pauses);
     Assert.True(_clock.RunNext());
     Assert.False(model.IsWindowShown);
   });
@@ -151,7 +152,7 @@ public sealed class RuleOfferModelTests
 
     model.Offer("МЫ");
     Assert.Equal(
-      (Texts.OfferConflictTitle("МЫ", "VS"), Texts.OfferOpenRule, Texts.OfferClose),
+      (Texts.OfferConflictTitle("МЫ", "VS"), Texts.OfferOpenRule, Texts.MessageClose),
       (model.Title, model.AcceptName, model.DeclineName));
     model.Accept.Execute(null);
 
@@ -174,10 +175,11 @@ public sealed class RuleOfferModelTests
     AssertClosed(model);
   });
 
+  /// <summary>The program reports it, and <see cref="KeyboardSwitcher.App.Problems.ProblemModel"/> tells it.</summary>
   [Fact]
   [Trait("Requirement", "FR-54")]
   [Trait("Requirement", "CFG-1")]
-  public void Accept_SettingsCannotBeSaved_TellsIt() => InterfaceThread.Run(() =>
+  public void Accept_SettingsCannotBeSaved_ClosesAndForgetsTheWord() => InterfaceThread.Run(() =>
   {
     var (model, desk) = Create();
     desk.Error = SettingsSaveError.NoWriteAccess;
@@ -186,11 +188,8 @@ public sealed class RuleOfferModelTests
     model.Accept.Execute(null);
     ViewPicture.WaitFor(model.LastAccept);
 
-    Assert.Equal((false, true), (model.IsOpen, model.IsWindowShown));
-    Assert.Equal((Texts.OfferNotSaved, Texts.SettingsNoWriteAccess), (model.Title, model.Text));
-    Assert.DoesNotContain("Git", model.Title + model.Text, StringComparison.Ordinal);
-    model.Decline.Execute(null);
     AssertClosed(model);
+    Assert.False(_clock.RunNext());
   });
 
   [Fact]
@@ -217,7 +216,7 @@ public sealed class RuleOfferModelTests
   public void Offer_Ends_NothingRefersToTheWordAnyMore(bool isDeclined) => InterfaceThread.Run(() =>
   {
     var (model, desk) = Create();
-    var view = new RuleOfferView(model);
+    var view = new MessageView(model);
     ViewPicture.Arrange(view, "Light");
     var menu = new TrayMenu(new(desk.Changes, () => { }, () => { }, model));
     ViewPicture.Arrange(menu, "Light");
@@ -246,7 +245,7 @@ public sealed class RuleOfferModelTests
 
   // Apart, because the caller would keep its variables alive.
   [MethodImpl(MethodImplOptions.NoInlining)]
-  private static WeakReference Show(RuleOfferModel model, RuleOfferView view, TrayMenu menu)
+  private static WeakReference Show(RuleOfferModel model, MessageView view, TrayMenu menu)
   {
     var word = new string([.. "Secret"]);
     model.Offer(word);
@@ -262,6 +261,6 @@ public sealed class RuleOfferModelTests
   private (RuleOfferModel Model, SettingsDesk Desk) Create(params WordRule[] rules)
   {
     var desk = new SettingsDesk(rules: rules is [] ? null : rules);
-    return (new(desk.Changes, _opened.Add, () => _isScreenFree, action => action(), _clock), desk);
+    return (new(desk.Changes, _opened.Add, new(() => _isScreenFree), action => action(), _clock), desk);
   }
 }

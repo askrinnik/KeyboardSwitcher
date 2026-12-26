@@ -8,6 +8,8 @@ internal sealed class SettingsWindowOpener(Func<ISettingsWindow> create)
 {
   private ISettingsWindow? _window;
 
+  public bool IsOpen => _window is not null;
+
   public void Open()
   {
     if (_window is null)
@@ -24,6 +26,14 @@ internal sealed class SettingsWindowOpener(Func<ISettingsWindow> create)
   {
     Open();
     _window?.ShowRule(rule);
+  }
+
+  /// <summary>Opens the window at a section.</summary>
+  public void OpenSection<TSection>()
+    where TSection : SettingsSection
+  {
+    Open();
+    _window?.ShowSection(typeof(TSection));
   }
 
   /// <summary>Closes the window, if it is open.</summary>

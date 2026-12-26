@@ -2,7 +2,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using KeyboardSwitcher.App.Logging;
+using KeyboardSwitcher.App.Messages;
 using KeyboardSwitcher.App.Offers;
+using KeyboardSwitcher.App.Problems;
 using KeyboardSwitcher.App.Running;
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.App.SettingsPages;
@@ -20,7 +22,7 @@ namespace KeyboardSwitcher.App;
 
 /// <summary>
 /// The process with its message loop. It starts and ends <see cref="SwitcherProgram"/> and connects it with the tray
-/// icon, the settings window and the offer of a rule. Only the log tells about problems yet.
+/// icon, the settings window and the small windows with messages.
 /// </summary>
 /// <remarks>It ends with the menu or with the session of the user, both in the same way.</remarks>
 public partial class App : Application
@@ -67,10 +69,14 @@ public partial class App : Application
     var autostart = new Autostart();
     var foreground = new ForegroundWindow();
     var settings = new SettingsWindowOpener(CreateSettingsWindow);
+    var corner = new MessageCorner(UserAttention.IsFree);
     var offers = userInterface.Offers = new(
-      changes, OpenRule, UserAttention.IsFree, action => Dispatcher.InvokeAsync(action), TimeProvider.System);
-    var offerWindow = new RuleOfferWindow(offers, () => InterfaceTheme.Load(this));
-    menu = new(new(changes, OpenSettings, ExitByMenu, offers), foreground, NotificationArea.FindMenuPosition);
+      changes, OpenRule, corner, action => Dispatcher.InvokeAsync(action), TimeProvider.System);
+    var problems = userInterface.Problems = new(
+      changes, OpenPlace, () => settings.IsOpen, corner, action => Dispatcher.InvokeAsync(action), TimeProvider.System);
+    var offerWindow = new MessageWindow(offers, () => InterfaceTheme.Load(this));
+    var problemWindow = new MessageWindow(problems, () => InterfaceTheme.Load(this));
+    menu = new(new(changes, OpenSettings, ExitByMenu, offers, problems), foreground, NotificationArea.FindMenuPosition);
     Exit += (_, _) => End();
 
     // Not only at the exit: Windows can end the process as soon as this event is answered.
@@ -80,6 +86,11 @@ public partial class App : Application
     DispatcherUnhandledException += (_, error) => program.OnInterfaceError(error.Exception);
     if (await Task.Run(program.Start))
     {
+      if (program.MustChooseLayouts)
+      {
+        OpenPlace(ProblemPlace.Layouts);
+      }
+
       await Task.Run(() => program.OnAutostartChecked(autostart.CorrectPath()));
     }
     else if (_end is null)
@@ -100,6 +111,14 @@ public partial class App : Application
     void OpenSettings() => OpenWindow(settings.Open);
 
     void OpenRule(WordRule rule) => OpenWindow(() => settings.OpenRule(rule));
+
+    void OpenPlace(ProblemPlace place) => OpenWindow(place switch
+    {
+      ProblemPlace.Layouts => settings.OpenSection<WorkingLayoutsSection>,
+      ProblemPlace.Rules => settings.OpenSection<RulesSection>,
+      ProblemPlace.StartupPage => () => OpenPage(StartupPage),
+      _ => settings.Open,
+    });
 
     void OpenWindow(Action open)
     {
@@ -144,6 +163,7 @@ public partial class App : Application
     {
       icon.Hide();
       offers.Dispose();
+      problems.Dispose();
       settings.Close();
       await EndProgramAsync();
       Shutdown();
@@ -153,7 +173,9 @@ public partial class App : Application
     {
       EndProgramAsync().GetAwaiter().GetResult();
       offers.Dispose();
+      problems.Dispose();
       offerWindow.Dispose();
+      problemWindow.Dispose();
       menu.Dispose();
       foreground.Dispose();
       sounds.Dispose();
@@ -190,6 +212,8 @@ public partial class App : Application
 
     public RuleOfferModel? Offers { get; set; }
 
+    public ProblemModel? Problems { get; set; }
+
     public void OnStateChanged(ProgramState state)
     {
       icon.Show(state);
@@ -211,8 +235,8 @@ public partial class App : Application
 
     public void OnRuleOffered(RuleOffer offer) => post(() => Offers?.Offer(offer.Word));
 
-    public void OnProblem(ProgramProblem problem)
-    {
-    }
+    public void OnProblem(ProgramProblem problem) => post(() => Problems?.Report(problem));
+
+    public void OnProblemSolved(ProgramProblem problem) => post(() => Problems?.Solve(problem));
   }
 }

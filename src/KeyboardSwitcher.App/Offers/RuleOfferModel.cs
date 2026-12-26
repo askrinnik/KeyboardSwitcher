@@ -1,28 +1,34 @@
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
+using KeyboardSwitcher.App.Messages;
 using KeyboardSwitcher.App.Settings;
-using KeyboardSwitcher.App.Texts;
 using KeyboardSwitcher.Core.Rules;
 
 namespace KeyboardSwitcher.App.Offers;
 
 /// <summary>
 /// The offer of a rule "do not correct" after the second undo (FR-54). The word is only here, and only until the offer
-/// ends; without the consent it goes nowhere else (SEC-2, SEC-3). It belongs to the thread of the windows.
+/// ends; without the consent it goes nowhere else (SEC-2, SEC-3).
 /// </summary>
 /// <remarks>
 /// <code>
-/// offer --> window for 20 s, not in full screen --> only in the menu of the tray icon, 2 min --> forgotten
-///             |                                       |
-///             +-- "No" --> forgotten                  +-- a newer offer takes its place
-///             +-- "Add" --> settings --> not saved? --> the window tells it
+/// offer --> window for 20 s, if its place is free --> only in the menu of the tray icon, 2 min --> forgotten
+///             |                                         |
+///             +-- "No" --> forgotten                    +-- a newer offer takes its place
+///             +-- "Add" --> settings
 /// </code>
-/// While the window is open, a newer offer waits, so that nobody agrees to a word that has just appeared.
+/// While the window is open, a newer offer waits, so that nobody agrees to a word that has just appeared. If the settings
+/// are not saved, <see cref="Problems.ProblemModel"/> tells it.
 /// </remarks>
-internal sealed class RuleOfferModel : ObservableObject, IDisposable
+/// <param name="changes">The settings.</param>
+/// <param name="openRule">Shows a rule in the settings window.</param>
+/// <param name="corner">The place of the window.</param>
+/// <param name="post">Runs something later on the thread of the windows.</param>
+/// <param name="time">The clock.</param>
+internal sealed class RuleOfferModel(
+  SettingsChanges changes, Action<WordRule> openRule, MessageCorner corner, Action<Action> post, TimeProvider time)
+  : MessageModel(changes, corner, post, time)
 {
   /// <summary>Long enough to finish a sentence and to read.</summary>
-  internal static readonly TimeSpan WindowTime = TimeSpan.FromSeconds(20);
+  internal static readonly TimeSpan ShowTime = TimeSpan.FromSeconds(20);
 
   /// <summary>Long enough to reach the menu with the keyboard and a screen reader.</summary>
   internal static readonly TimeSpan MenuTime = TimeSpan.FromMinutes(2);
@@ -30,91 +36,47 @@ internal sealed class RuleOfferModel : ObservableObject, IDisposable
   /// <summary>Longer than a double click, which must not answer the next offer too.</summary>
   internal static readonly TimeSpan PauseTime = TimeSpan.FromSeconds(1);
 
-  private readonly SettingsChanges _changes;
-  private readonly Action<WordRule> _openRule;
-  private readonly Func<bool> _mayShowWindow;
-  private readonly Action<Action> _post;
-  private readonly TimeProvider _time;
-
   private WordRule? _rule;
   private WordRule? _conflict;
   private WordRule? _next;
-  private SettingsSaveError? _saveError;
   private bool _isPause;
-  private bool _isEnded;
-
-  // A timer can have asked for its turn on this thread before it was stopped.
-  private ITimer? _timer;
-  private int _timerNumber;
-
-  /// <summary>Creates the model without an offer.</summary>
-  /// <param name="changes">The settings.</param>
-  /// <param name="openRule">Shows a rule in the settings window.</param>
-  /// <param name="mayShowWindow">Whether a window may appear now, see <see cref="Windows.Shell.UserAttention"/>.</param>
-  /// <param name="post">Runs something later on the thread of the windows.</param>
-  /// <param name="time">The clock.</param>
-  public RuleOfferModel(
-    SettingsChanges changes,
-    Action<WordRule> openRule,
-    Func<bool> mayShowWindow,
-    Action<Action> post,
-    TimeProvider time)
-  {
-    _changes = changes;
-    _openRule = openRule;
-    _mayShowWindow = mayShowWindow;
-    _post = post;
-    _time = time;
-    Accept = new RelayCommand(AcceptOffer);
-    Decline = new RelayCommand(End);
-    changes.Changed += OnSettingsChanged;
-  }
-
-  public InterfaceTexts Texts => InterfaceTexts.For(_changes.Settings.InterfaceLanguage);
 
   /// <summary>Whether the menu has to show the offer.</summary>
   public bool IsOpen => _rule is not null;
 
-  /// <summary>Whether the window has to be on the screen.</summary>
-  public bool IsWindowShown { get; private set; }
-
-  public string Title =>
-    _saveError is not null ? Texts.OfferNotSaved
-    : _rule is null ? ""
+  public override string Title =>
+    _rule is null ? ""
     : _conflict is null ? Texts.OfferTitle(_rule.Text)
     : Texts.OfferConflictTitle(_rule.Text, _conflict.Text);
 
-  public string Text => _saveError switch
-  {
-    SettingsSaveError.NoWriteAccess => Texts.SettingsNoWriteAccess,
-    not null => Texts.SettingsWriteFailed,
-    _ => _conflict is null ? Texts.OfferText : Texts.OfferConflictText,
-  };
+  public override string Text => _conflict is null ? Texts.OfferText : Texts.OfferConflictText;
 
-  public string AcceptName => _conflict is null ? Texts.OfferAdd : Texts.OfferOpenRule;
+  public override string Announcement => $"{Title} {Texts.MessageMenuHint}";
 
-  public string DeclineName => IsOpen && _conflict is null ? Texts.OfferDecline : Texts.OfferClose;
+  public override bool HasAccept => IsOpen;
+
+  /// <summary>Adds the rule, or shows the one that is in the way of it.</summary>
+  public override string AcceptName => _conflict is null ? Texts.OfferAdd : Texts.OfferOpenRule;
+
+  /// <summary>Forgets the word.</summary>
+  public override string DeclineName => _conflict is null ? Texts.OfferDecline : Texts.MessageClose;
 
   public string MenuName =>
     _rule is null ? ""
     : _conflict is null ? Texts.MenuKeepWord(_rule.Text)
     : Texts.RulesShowOther(_conflict.Text);
 
-  /// <summary>Adds the rule, or shows the one that is in the way of it.</summary>
-  public IRelayCommand Accept { get; }
-
-  /// <summary>Forgets the word, or closes the message.</summary>
-  public IRelayCommand Decline { get; }
-
   /// <summary>The last consent. It never fails.</summary>
   internal Task LastAccept { get; private set; } = Task.CompletedTask;
+
+  protected override TimeSpan WindowTime => ShowTime;
 
   /// <summary>Offers a rule for a word. If it exists already or could never match, nothing happens.</summary>
   public void Offer(string word)
   {
-    if (_isEnded
+    if (IsEnded
       || !WordRule.TryCreate(word, WordRuleAction.DoNotCorrect, out var rule, out _)
-      || (_changes.Layouts?.Working is { } layouts && !rule.CanMatch(layouts)))
+      || (Changes.Layouts?.Working is { } layouts && !rule.CanMatch(layouts)))
     {
       return;
     }
@@ -132,54 +94,13 @@ internal sealed class RuleOfferModel : ObservableObject, IDisposable
     }
   }
 
-  /// <summary>
-  /// Gives more time while the mouse is over the window, because then somebody reads it. It is still limited, because the
-  /// mouse can also lie there by chance.
-  /// </summary>
-  public void Hold()
+  public override void Dispose()
   {
-    if (IsWindowShown)
-    {
-      StartTimer(MenuTime);
-    }
+    (_rule, _conflict, _next, _isPause) = (null, null, null, false);
+    base.Dispose();
   }
 
-  /// <summary>Lets the time run again.</summary>
-  public void Release()
-  {
-    if (IsWindowShown)
-    {
-      StartTimer(WindowTime);
-    }
-  }
-
-  /// <summary>Ends all offers for good.</summary>
-  public void Dispose()
-  {
-    _isEnded = true;
-    _changes.Changed -= OnSettingsChanged;
-    _next = null;
-    End();
-    StopTimer();
-  }
-
-  private void Begin(WordRule rule)
-  {
-    if (FindConflict(rule, out _conflict) == WordRuleConflictKind.Duplicate)
-    {
-      _conflict = null;
-      End();
-      return;
-    }
-
-    _rule = rule;
-    _saveError = null;
-    IsWindowShown = _mayShowWindow();
-    StartTimer(IsWindowShown ? WindowTime : MenuTime);
-    OnPropertyChanged("");
-  }
-
-  private void AcceptOffer()
+  protected override void OnAccept()
   {
     if (_rule is not { } rule)
     {
@@ -190,30 +111,20 @@ internal sealed class RuleOfferModel : ObservableObject, IDisposable
     End();
     if (conflict is not null)
     {
-      _openRule(conflict);
+      openRule(conflict);
       return;
     }
 
-    LastAccept = AddAsync(rule);
-  }
-
-  private async Task AddAsync(WordRule rule)
-  {
     // The settings of the program can be newer than the ones that are shown.
-    _changes.Apply(settings => FindConflict(rule, settings.WordRules) is null
+    Changes.Apply(settings => FindConflict(rule, settings.WordRules) is null
       ? settings with { WordRules = settings.WordRules.Add(rule) }
       : settings);
-    await _changes.LastChange;
-    if (_changes.SaveError is { } error && !_isEnded && !IsOpen && _mayShowWindow())
-    {
-      _saveError = error;
-      IsWindowShown = true;
-      StartTimer(WindowTime);
-      OnPropertyChanged("");
-    }
+    LastAccept = Changes.LastChange;
   }
 
-  private void OnSettingsChanged(object? sender, EventArgs e)
+  protected override void OnDecline() => End();
+
+  protected override void OnSettingsChanged()
   {
     if (_rule is { } rule && FindConflict(rule, out _conflict) == WordRuleConflictKind.Duplicate)
     {
@@ -221,10 +132,10 @@ internal sealed class RuleOfferModel : ObservableObject, IDisposable
       End();
     }
 
-    OnPropertyChanged("");
+    base.OnSettingsChanged();
   }
 
-  private void OnTime()
+  protected override void OnTime()
   {
     if (_isPause)
     {
@@ -235,9 +146,9 @@ internal sealed class RuleOfferModel : ObservableObject, IDisposable
         Begin(next);
       }
     }
-    else if (IsWindowShown && IsOpen && _next is null)
+    else if (IsWindowShown && _next is null)
     {
-      IsWindowShown = false;
+      HideWindow();
       StartTimer(MenuTime);
       OnPropertyChanged("");
     }
@@ -247,10 +158,28 @@ internal sealed class RuleOfferModel : ObservableObject, IDisposable
     }
   }
 
+  private void Begin(WordRule rule)
+  {
+    if (FindConflict(rule, out _conflict) == WordRuleConflictKind.Duplicate)
+    {
+      End();
+      return;
+    }
+
+    _rule = rule;
+    if (!TryShowWindow())
+    {
+      StartTimer(MenuTime);
+    }
+
+    OnPropertyChanged("");
+  }
+
   /// <summary>Forgets the word. A waiting offer follows after a pause.</summary>
   private void End()
   {
-    (_rule, _conflict, _saveError, IsWindowShown) = (null, null, null, false);
+    (_rule, _conflict) = (null, null);
+    HideWindow();
     _isPause = _next is not null;
     if (_isPause)
     {
@@ -265,32 +194,8 @@ internal sealed class RuleOfferModel : ObservableObject, IDisposable
   }
 
   private WordRuleConflictKind? FindConflict(WordRule rule, out WordRule? other) =>
-    WordRuleSet.FindConflict(rule, _changes.Settings.WordRules, _changes.Layouts?.Working, out other);
+    WordRuleSet.FindConflict(rule, Changes.Settings.WordRules, Changes.Layouts?.Working, out other);
 
   private WordRuleConflictKind? FindConflict(WordRule rule, IEnumerable<WordRule> others) =>
-    WordRuleSet.FindConflict(rule, others, _changes.Layouts?.Working, out _);
-
-  private void StartTimer(TimeSpan time)
-  {
-    StopTimer();
-    var number = _timerNumber;
-    _timer = _time.CreateTimer(
-      _ => _post(() =>
-      {
-        if (number == _timerNumber)
-        {
-          OnTime();
-        }
-      }),
-      null,
-      time,
-      Timeout.InfiniteTimeSpan);
-  }
-
-  private void StopTimer()
-  {
-    _timerNumber++;
-    _timer?.Dispose();
-    _timer = null;
-  }
+    WordRuleSet.FindConflict(rule, others, Changes.Layouts?.Working, out _);
 }

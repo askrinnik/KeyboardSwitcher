@@ -9,11 +9,17 @@
    - **self-contained:** larger, needs nothing else;
    - **framework-dependent:** smaller, needs the .NET Desktop Runtime 11.
 2. Unpack it to a folder where you can write files. Settings and logs are kept in the same folder.
-3. Start `KeyboardSwitcher.exe`. An icon with the current layout appears in the tray.
+3. Exit Punto Switcher, if you use it. Two such programs disturb each other.
+4. Start `KeyboardSwitcher.exe`. An icon with the current layout appears in the tray. No window opens, and you can type.
 
-Close Punto Switcher first. Two such programs correct each other's text.
+At the first start, the application chooses your Russian and your English layout itself. If it cannot tell which ones you
+use, it opens the settings with the section [Layouts](#layouts).
 
-To remove the application, turn off autostart in the settings, exit the application and delete the folder.
+Windows can hide new icons. Click the arrow next to the tray icons, and drag the icon to the taskbar to see it always.
+
+To start the application with Windows, see [Autostart](#autostart). To end it, choose "Exit" in the menu of the icon.
+
+To remove it, turn off autostart in the settings, exit the application and delete the folder.
 
 ## Automatic correction
 
@@ -33,18 +39,28 @@ Tab. In terminals, Enter never triggers a correction, so that a command does not
 
 ## Tray icon
 
-The icon shows the layout of the active window. A **grey** background means that automatic correction does not work
-now; the tooltip gives the reason:
+The icon shows the layout of the active window:
 
-- you turned it off in the menu;
+| Background | Characters | Meaning |
+|---|---|---|
+| Blue | `EN` | The English layout. Automatic correction works |
+| Orange-red | `RU` | The Russian layout. Automatic correction works |
+| Grey | `EN`, `RU`, another code such as `DE`, or `--` | Automatic correction does not work now. The tooltip gives the reason |
+
+The reasons for a grey icon:
+
+- you turned automatic correction off;
 - the active layout is not one of your two layouts;
-- the mode of the application is "Manual only" or "Off";
+- the mode of the program is "Manual only" or "Off";
 - the window belongs to a program that runs as administrator;
 - the cursor is in a password field;
-- one of the two layouts is not installed, the language data is missing, or Windows gives no access to the keyboard.
+- one of your two layouts is missing, the language data is missing, or Windows gives no access to the keyboard, see
+  [Messages](#messages).
+
+### Menu
 
 Right-click the icon to open the menu. From the keyboard, press `Win+B`, go to the icon with the arrow keys and press the
-menu key. A left click does nothing.
+menu key. `Esc` or a click elsewhere closes the menu. A left click on the icon does nothing.
 
 | Item | Action |
 |---|---|
@@ -53,37 +69,31 @@ menu key. A left click does nothing.
 | Settings | Opens the settings |
 | Exit | Ends the application |
 
-While the application offers a rule, the menu begins with it, see [Offer of a rule](#offer-of-a-rule).
+Open messages and the [offer of a rule](#offer-of-a-rule) stand before these items.
 
-`Esc` or a click elsewhere closes the menu. The menu, the tooltip and the settings are in Russian if Windows is in Russian,
-otherwise in English; you can choose another language in the settings. They are light or dark like the applications of
-Windows.
+## Messages
 
-## Sounds
+If something does not work, a small window at the tray icons tells what happened and what you can do. It does not take the
+keyboard, so you can go on typing.
 
-Two short, quiet sounds tell that the application changed text:
-
-| Sound | Melody | When |
-|---|---|---|
-| Automatic correction | Falls | The application corrected the layout or the letter case itself |
-| Hotkey | Rises | `Pause` or `Ctrl+Pause` changed text |
-
-There is no sound if the text did not change or if you only switch the layout. If corrections follow quickly, the new
-sound replaces the old one. The volume is the one of the application in the volume mixer of Windows.
-
-You can turn off all sounds in the menu, and each sound in the section "Sounds" of the settings. For each sound, there are
-these buttons:
-
-| Button | What it does |
+| Message | What to do |
 |---|---|
-| Play | Plays the sound, also if it is off. A second click starts it again |
-| Choose a WAV file | Uses your own file: at most 5 seconds and 4 MB, uncompressed, one or two channels, on a disk of this computer |
-| Reset to the built-in sound | Forgets your file. The file itself stays |
+| Punto Switcher is running | Exit Punto Switcher and turn off its start with Windows. The button opens the startup apps of Windows |
+| Choose your layouts; A working layout is missing | Choose the layout in the section "Layouts", or add it again in Windows. Until then the application does not correct text, also not with the hotkeys |
+| No access to the keyboard | Exit the application and start it again. If that does not help, restart the computer. A security program can also be the reason |
+| The language data is missing | Files are missing or damaged. Exit the application, unpack it again into the same folder and start it. The hotkeys work also without the data |
+| The settings were not loaded | The file with the settings is damaged, so the default settings apply. The old file is kept next to it. Check the settings |
+| Some settings were not loaded | The default values apply instead of the values that are not valid. Check the settings |
+| The settings are not saved | Your changes work only until you exit. Check the free space, or move the folder of the application to a place where you can create files |
+| Some rules are not used | Change or delete the rules that the list marks "Not used" |
 
-A file that cannot be used is not saved, and the section tells why. If a file disappears later, the section shows that, and
-the application plays the built-in sound until the file is back. It looks for the file at the start, when you change the
-sound and when you come to the settings window. The section shows only the name of the file; the full path is in its tooltip.
-The log gets the reason but never the path. In the settings file, a path without a drive starts at the program folder.
+- The window appears about five seconds after the problem, because some problems solve themselves. It closes after 30
+  seconds, later while the mouse is over it, or when the problem is solved.
+- Each problem is told once. It is told again only if it was solved and returns, or after a new start.
+- If there are several problems, the window shows the most important one and the number of the others.
+- All messages are in the menu of the tray icon until you answer them or until the problem is solved. That is the way for
+  the keyboard and for a screen reader.
+- During a full-screen program or a presentation there is no window. It comes afterwards.
 
 ## Settings
 
@@ -92,14 +102,28 @@ The log gets the reason but never the path. In the settings file, a path without
 | General | Automatic correction, Caps Lock correction, interface language, autostart |
 | Layouts | Which installed layouts stand for Russian and English |
 | Hotkeys | Keys for the last word and for the selected text |
-| Programs | Mode, replacement method and pause for each program |
+| Programs | Mode, replacement method, pause and way to switch the layout for each program |
 | Rules | Words with special treatment |
 | Sounds | Each sound and its WAV file |
-| Diagnostics | Log level, log retention, telemetry |
+| Diagnostics | Log and telemetry |
 
 Each change works at once and is saved; there is no OK button. If the application cannot save, the window tells why and
-what helps. The change then works until you exit the application. The size of the window follows the text size that you
-chose in the accessibility settings of Windows.
+what helps. The change then works until you exit the application.
+
+The language of the interface is Russian if Windows is in Russian, otherwise English; you can choose another one in the
+section "General". The colours are light or dark like the applications of Windows. The size of the texts follows the
+accessibility settings of Windows.
+
+### Autostart
+
+"Start with Windows" is off by default and needs no administrator rights. It applies to your Windows account only.
+
+- If you move the program folder, start the application once from the new place. It corrects the path itself.
+- If you start a copy while the program is still in the old folder, Windows keeps starting the old one. To change that,
+  turn autostart on in the settings of the copy.
+- If you turned the application off in the Task Manager or in the settings of Windows, only you can allow it again there.
+  The section "General" tells you about it and has a button that opens the page.
+- Autostart cannot be turned on in a temporary folder, for example if you started the application inside an archive.
 
 ### Layouts
 
@@ -143,17 +167,6 @@ follows the letter, like the shortcuts of Windows.
 The application cannot list the hotkeys of other programs. If nothing happens when you press a combination, Windows or
 another program has taken it; press another one. Some programs watch the keyboard in a way that nobody can see. If both
 programs react to a hotkey, change it in one of them.
-
-### Autostart
-
-"Start with Windows" is off by default and needs no administrator rights. It applies to your Windows account only.
-
-- If you move the program folder, start the application once from the new place. It corrects the path itself.
-- If you start a copy while the program is still in the old folder, Windows keeps starting the old one. To change that,
-  turn autostart on in the settings of the copy.
-- If you turned the application off in the Task Manager or in the settings of Windows, only you can allow it again there.
-  The section "General" tells you about it and has a button that opens the page.
-- Autostart cannot be turned on in a temporary folder, for example if you started the application inside an archive.
 
 ### Programs
 
@@ -219,15 +232,39 @@ If you undo the correction of the same word twice, a small window at the tray ic
 does not take the keyboard, so you can go on typing.
 
 - The window closes after 20 seconds, later while the mouse is over it. "No" closes it at once.
-- For two minutes, the offer is also the first item in the menu of the tray icon. That is the way for the keyboard and for
-  a screen reader: press `Win+B` and open the menu of the icon.
-- During a full-screen program or a presentation there is no window, only the menu item.
+- For two minutes, the offer is also in the menu of the tray icon, as the way for the keyboard and for a screen reader.
+- During a full-screen program or a presentation, or while a message about a problem is open, there is only the menu item.
 - If another of your rules corrects the word, the button shows that rule.
 - A further offer waits until you have answered the open one. Only the last one waits.
 - The window avoids the text cursor. Some programs do not tell Windows where it is; then the window can cover it.
 
 The window shows the word, because you have to know what you agree to. Before you agree, the word is only in the memory of
 the application. When the offer ends without your consent, the application forgets it.
+
+### Sounds
+
+Two short, quiet sounds tell that the application changed text:
+
+| Sound | Melody | When |
+|---|---|---|
+| Automatic correction | Falls | The application corrected the layout or the letter case itself |
+| Hotkey | Rises | `Pause` or `Ctrl+Pause` changed text |
+
+There is no sound if the text did not change or if you only switch the layout. If corrections follow quickly, the new
+sound replaces the old one. The volume is the one of the application in the volume mixer of Windows.
+
+You can turn off all sounds in the menu, and each sound in the section "Sounds". For each sound, there are these buttons:
+
+| Button | What it does |
+|---|---|
+| Play | Plays the sound, also if it is off. A second click starts it again |
+| Choose a WAV file | Uses your own file: at most 5 seconds and 4 MB, uncompressed, one or two channels, on a disk of this computer |
+| Reset to the built-in sound | Forgets your file. The file itself stays |
+
+A file that cannot be used is not saved, and the section tells why. If a file disappears later, the section shows that, and
+the application plays the built-in sound until the file is back. It looks for the file at the start, when you change the
+sound and when you come to the settings window. The section shows only the name of the file; the full path is in its tooltip.
+The log gets the reason but never the path. In the settings file, a path without a drive starts at the program folder.
 
 ## Log
 

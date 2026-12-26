@@ -30,8 +30,8 @@ public sealed class HotkeyFieldsSectionTests
 
   [Theory]
   [InlineData(HotkeyKey.Pause, HotkeyModifiers.Ctrl, "Ctrl+Pause is already the other hotkey")]
-  [InlineData(HotkeyKey.L, HotkeyModifiers.Win, "Windows or most applications need Win+L")]
-  [InlineData(HotkeyKey.C, HotkeyModifiers.Ctrl, "Windows or most applications need Ctrl+C")]
+  [InlineData(HotkeyKey.L, HotkeyModifiers.Win, "Windows or most programs need Win+L")]
+  [InlineData(HotkeyKey.C, HotkeyModifiers.Ctrl, "Windows or most programs need Ctrl+C")]
   [InlineData(HotkeyKey.Space, HotkeyModifiers.None, "Space is needed for typing")]
   [InlineData(HotkeyKey.Left, HotkeyModifiers.Shift, "Shift+Left Arrow is needed for typing")]
   [InlineData(HotkeyKey.Digit4, HotkeyModifiers.Ctrl | HotkeyModifiers.Alt, "Ctrl+Alt+4 types a character")]
@@ -61,7 +61,7 @@ public sealed class HotkeyFieldsSectionTests
     await _desk.Changes.LastChange;
 
     Assert.Equal(("Pause", "Ctrl+B"), GetSaved());
-    Assert.StartsWith("Many applications use Ctrl+B", _section.Selection.Message, StringComparison.Ordinal);
+    Assert.StartsWith("Many programs use Ctrl+B", _section.Selection.Message, StringComparison.Ordinal);
     Assert.False(_section.Selection.IsError);
   }
 

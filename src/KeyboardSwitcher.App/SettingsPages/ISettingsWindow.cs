@@ -14,5 +14,9 @@ internal interface ISettingsWindow
   /// <summary>Goes to a word rule. A rule that does not exist any more changes nothing.</summary>
   public void ShowRule(WordRule rule);
 
+  /// <summary>Goes to a section.</summary>
+  /// <param name="section">The class of the section.</param>
+  public void ShowSection(Type section);
+
   public void Close();
 }

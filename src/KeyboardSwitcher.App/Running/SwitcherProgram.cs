@@ -23,7 +23,7 @@ namespace KeyboardSwitcher.App.Running;
 /// 2. settings                the defaults apply; the interface is told
 /// 3. log                     the program works without it
 /// 4. telemetry               the program works without it
-/// 5. data                    no automatic correction; the hotkeys work
+/// 5. data                    no automatic correction; the hotkeys work; the interface is told
 /// 6. layouts                 no correction until they are there; the interface is told
 /// 7. focus, first decision   the regular check goes on; the first decision is slower
 /// 8. keyboard hook           nothing is corrected; the interface is told
@@ -60,6 +60,7 @@ public sealed class SwitcherProgram : IDisposable
   private ProgramInstance? _instance;
   private volatile AppSettings _settings = AppSettings.Default;
   private bool _mayChooseLayouts;
+  private volatile bool _isFirstStart;
   private LogFiles? _files;
   private LoggerFactory? _loggers;
   private volatile ProgramLog? _log;
@@ -95,6 +96,9 @@ public sealed class SwitcherProgram : IDisposable
 
   /// <summary>The current state, or null while the start has not read the settings and the layouts.</summary>
   public ProgramState? State => _notifier.State;
+
+  /// <summary>Whether the user has to choose the layouts at the first start, which has no settings file yet (FR-2).</summary>
+  public bool MustChooseLayouts => _isFirstStart && State is { Layouts.Working: null };
 
   /// <summary>
   /// Starts everything and returns when the hook works. It takes some tenths of a second, with telemetry up to a second
@@ -133,7 +137,7 @@ public sealed class SwitcherProgram : IDisposable
         StartupOperation.LoadDictionaries, () => LanguageData.TryLoad(_folder, log));
       if (corrector is null)
       {
-        _notifier.Report(ProgramProblem.DataNotLoaded);
+        _notifier.SetProblem(ProgramProblem.DataNotLoaded, exists: true);
       }
 
       var layouts = ReadLayouts(log);
@@ -146,7 +150,7 @@ public sealed class SwitcherProgram : IDisposable
         _windows, layouts, _settings, corrector, log, telemetry, _notifier, OnLayoutsChanged, _time);
       trace.Measure(StartupOperation.InstallHook, () => StartThreads(threads, log));
       trace.Complete(log.OnStarted);
-      _punto = new(_windows, OnPuntoSwitcherFound, _time);
+      _punto = new(_windows, OnPuntoSwitcherChanged, _time);
       if (_isStopRequested)
       {
         // The end did not wait for this start.
@@ -250,6 +254,7 @@ public sealed class SwitcherProgram : IDisposable
   private ProgramLog StartLog(SettingsLoadResult loaded)
   {
     _settings = loaded.Settings;
+    _isFirstStart = loaded.Status == SettingsLoadStatus.NoFile;
 
     // The defaults must not replace a file that could be read the next time, or one of a newer version.
     _mayChooseLayouts = loaded.Status is not (SettingsLoadStatus.Unreadable or SettingsLoadStatus.NewerVersion);
@@ -261,11 +266,11 @@ public sealed class SwitcherProgram : IDisposable
     log.OnSettingsLoaded(loaded);
     if (loaded.Status is SettingsLoadStatus.Damaged or SettingsLoadStatus.Unreadable)
     {
-      _notifier.Report(ProgramProblem.SettingsNotLoaded);
+      _notifier.SetProblem(ProgramProblem.SettingsNotLoaded, exists: true);
     }
     else if (loaded.Problems.Count > 0)
     {
-      _notifier.Report(ProgramProblem.SettingsIncomplete);
+      _notifier.SetProblem(ProgramProblem.SettingsIncomplete, exists: true);
     }
 
     return log;
@@ -309,10 +314,14 @@ public sealed class SwitcherProgram : IDisposable
   private void OnLayoutsChanged() => Task.Run(
     () => ChangeSettings(settings => State is { } state ? ChooseLayouts(settings, state.Layouts) : settings));
 
-  private void OnPuntoSwitcherFound()
+  private void OnPuntoSwitcherChanged(bool isRunning)
   {
-    _log?.OnPuntoSwitcherFound();
-    _notifier.Report(ProgramProblem.PuntoSwitcherRunning);
+    if (isRunning)
+    {
+      _log?.OnPuntoSwitcherFound();
+    }
+
+    _notifier.SetProblem(ProgramProblem.PuntoSwitcherRunning, isRunning);
   }
 
   private void StartThreads(ProgramThreads threads, ProgramLog log)
@@ -325,7 +334,7 @@ public sealed class SwitcherProgram : IDisposable
     catch (Win32Exception exception)
     {
       log.OnProblem(InputProblem.HookNotInstalled, exception.GetType());
-      _notifier.Report(ProgramProblem.HookNotInstalled);
+      _notifier.SetProblem(ProgramProblem.HookNotInstalled, exists: true);
     }
   }
 
@@ -341,8 +350,9 @@ public sealed class SwitcherProgram : IDisposable
     if (error is { } reason)
     {
       log.OnSettingsNotSaved(reason);
-      _notifier.Report(ProgramProblem.SettingsNotSaved);
     }
+
+    _notifier.SetProblem(ProgramProblem.SettingsNotSaved, exists: error is not null);
 
     return error;
   }

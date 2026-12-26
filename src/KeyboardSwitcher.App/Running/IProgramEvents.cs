@@ -20,6 +20,9 @@ public interface IProgramEvents
   /// <summary>The user took a correction back twice (FR-54). Without a consent the word must not be stored.</summary>
   public void OnRuleOffered(RuleOffer offer);
 
-  /// <summary>Something that the user should be told.</summary>
+  /// <summary>Something that the user should be told. It comes again only after <see cref="OnProblemSolved"/>.</summary>
   public void OnProblem(ProgramProblem problem);
+
+  /// <summary>A problem does not exist any more.</summary>
+  public void OnProblemSolved(ProgramProblem problem);
 }

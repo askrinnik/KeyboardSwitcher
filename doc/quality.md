@@ -149,6 +149,45 @@ The second run also shows the threads. Windows counts this time in steps of abou
 - **With keys:** the replacement used 1,375 ms, the compiler 1,312 ms and the input thread 984 ms. The replacement is about
   6 ms for each of the 240 corrections. It sleeps between two checks of the layout and does not spin.
 
+## Interface
+
+The input tests measure the interface on the same runners. Only the icon has a limit in the PRD: 300 ms (FR-73). For the
+rest the PRD has no targets, so the tests only show it. The numbers with two values are from two
+CI runs of `main` on 2026-12-26, written as "first / second".
+
+| Time from a change to the new tray icon (30 rounds) | Median | 95th percentile | Maximum |
+|---|---|---|---|
+| Layout changed without a key | 96.0 / 101.8 ms | 196.2 / 197.6 ms | 200.1 / 209.0 ms |
+| Another field | 2.2 / 2.6 ms | 3.0 / 3.5 ms | 3.8 / 3.6 ms |
+| A setting | 0.4 / 0.4 ms | 0.8 / 0.7 ms | 1.6 / 1.8 ms |
+
+All are below 300 ms. The program asks Windows for the layout five times a second, so a change without a key takes up to
+200 ms.
+
+| Start | Result |
+|---|---|
+| Start of the process to the working hook (one start) | 422 / 345 ms |
+| Start of the process to the tray icon (5 starts) | TODO(CI): `process start to the tray icon` |
+| Start of the process to the working hook (5 starts) | TODO(CI): `process start to working hook, with the interface` |
+
+| Opening | First time | Later (4 times), median and maximum |
+|---|---|---|
+| Menu | TODO(CI): `first opening of the menu` | TODO(CI): `later opening of the menu` |
+| Settings window | TODO(CI): `first opening of the settings window` | TODO(CI): `later opening of the settings window` |
+
+The first menu loads WPF and its theme, so it takes much longer than the later ones.
+
+| Memory of the program with the interface | Working set | Private memory |
+|---|---|---|
+| After the start | 100 / 100 MB | 38 / 38 MB |
+| After the first menu | TODO(CI) | TODO(CI) |
+| After the first settings window, still open | TODO(CI) | TODO(CI) |
+| After closing it | TODO(CI) | TODO(CI) |
+| After 5 menus and settings windows | TODO(CI) | TODO(CI) |
+
+The test chooses "Settings" in the menu by UI Automation, like a screen reader. That needs some memory in the program, so
+without it the values after the first menu are a little lower.
+
 ## Telemetry in the Aspire Dashboard
 
 Checked once on 2026-12-26 with the Aspire Dashboard 13 in Docker (TST-6). All threads of the program ran with an

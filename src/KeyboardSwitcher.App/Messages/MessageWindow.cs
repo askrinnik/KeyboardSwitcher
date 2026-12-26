@@ -4,10 +4,10 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using KeyboardSwitcher.Windows.Shell;
 
-namespace KeyboardSwitcher.App.Offers;
+namespace KeyboardSwitcher.App.Messages;
 
 /// <summary>
-/// The small window at the tray icons that shows a <see cref="RuleOfferModel"/>. The text field of the user keeps the
+/// The small window at the tray icons that shows a <see cref="MessageModel"/>. The text field of the user keeps the
 /// focus, also after a click on a button.
 /// </summary>
 /// <remarks>
@@ -17,7 +17,7 @@ namespace KeyboardSwitcher.App.Offers;
 /// button    cannot have the focus, because WPF would ask Windows for it
 /// </code>
 /// </remarks>
-internal sealed class RuleOfferWindow : IDisposable
+internal sealed class MessageWindow : IDisposable
 {
   // WS_POPUP; WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST: it has no button on the taskbar.
   private const int WindowStyle = unchecked((int)0x80000000);
@@ -26,17 +26,17 @@ internal sealed class RuleOfferWindow : IDisposable
   private const int MouseActivateMessage = 0x0021;
   private const nint DoNotActivate = 3;
 
-  private readonly RuleOfferModel _model;
+  private readonly MessageModel _model;
   private readonly Action _prepare;
   private HwndSource? _window;
-  private RuleOfferView? _view;
+  private MessageView? _view;
   private WorkArea? _area;
   private Size _size;
 
   /// <summary>Creates the window when the model has something to show.</summary>
   /// <param name="model">The content.</param>
   /// <param name="prepare">Called before a window opens. It loads the theme.</param>
-  public RuleOfferWindow(RuleOfferModel model, Action prepare)
+  public MessageWindow(MessageModel model, Action prepare)
   {
     _model = model;
     _prepare = prepare;
@@ -46,7 +46,7 @@ internal sealed class RuleOfferWindow : IDisposable
   /// <summary>The open window, or zero.</summary>
   internal nint Handle => _window?.Handle ?? 0;
 
-  internal RuleOfferView? View => _view;
+  internal MessageView? View => _view;
 
   public void Dispose()
   {
@@ -86,7 +86,7 @@ internal sealed class RuleOfferWindow : IDisposable
   {
     _prepare();
 
-    // The name is the title for other programs, so it must not have the word (SEC-3).
+    // The name is the title for other programs, so it must not have the word of an offer (SEC-3).
     _view = new(_model);
     _view.SetTextScale(TextScale.Read());
     _window = new HwndSource(new(_model.Texts.MenuName)

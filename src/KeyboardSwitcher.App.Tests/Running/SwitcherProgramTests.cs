@@ -234,8 +234,10 @@ public sealed class SwitcherProgramTests : IDisposable
     Assert.True(WordRule.TryCreate("ghbdtn", WordRuleAction.AlwaysThisVariant, out var correct, out _));
 
     _program.ChangeSettings(settings => settings with { WordRules = [keep, correct] });
-
     Guard.WaitFor(() => _interface.Problems.Contains(ProgramProblem.RulesInConflict));
+
+    _program.ChangeSettings(settings => settings with { WordRules = [keep] });
+    Guard.WaitFor(() => _interface.Solved.Contains(ProgramProblem.RulesInConflict));
   }
 
   /// <summary>The whole way of a word that the user undoes twice: it leaves the memory only after the consent.</summary>
@@ -258,7 +260,7 @@ public sealed class SwitcherProgramTests : IDisposable
     var changes = new SettingsChanges(_program.ChangeSettings, error => throw error);
     changes.Show(_program.State!.Settings);
     var clock = new TimerClock();
-    using var offers = new RuleOfferModel(changes, _ => { }, () => true, action => action(), clock);
+    using var offers = new RuleOfferModel(changes, _ => { }, new(() => true), action => action(), clock);
 
     for (var round = 0; round < 2; round++)
     {
@@ -306,7 +308,7 @@ public sealed class SwitcherProgramTests : IDisposable
 
   [Fact]
   [Trait("Requirement", "CFG-1")]
-  public void ChangeSettings_FolderIsReadOnly_AppliesAndReports()
+  public void ChangeSettings_FolderIsReadOnly_AppliesAndReportsOnceUntilItIsSolved()
   {
     Assert.True(_program.Start());
     _directory.DenyWriting(true);
@@ -315,12 +317,16 @@ public sealed class SwitcherProgramTests : IDisposable
       Assert.NotNull(_program.ChangeSettings(settings => settings with { IsAutoCorrectionOn = false }));
 
       Assert.False(_program.State!.Settings.IsAutoCorrectionOn);
-      Guard.WaitFor(() => _interface.Problems.Contains(ProgramProblem.SettingsNotSaved));
+      Assert.NotNull(_program.ChangeSettings(settings => settings with { IsAutoCorrectionOn = true }));
     }
     finally
     {
       _directory.DenyWriting(false);
     }
+
+    Assert.Null(_program.ChangeSettings(settings => settings with { IsAutoCorrectionOn = false }));
+    Guard.WaitFor(() => _interface.Solved.SequenceEqual([ProgramProblem.SettingsNotSaved]));
+    Assert.Equal([ProgramProblem.SettingsNotSaved], _interface.Problems);
   }
 
   [Fact]
@@ -355,6 +361,7 @@ public sealed class SwitcherProgramTests : IDisposable
 
     installed.Add(FakeLayoutSystem.Russian);
     Guard.WaitFor(() => _program.State.Settings.Layouts.Russian?.Value == "00000419");
+    Guard.WaitFor(() => _interface.Solved.SequenceEqual([ProgramProblem.LayoutNotChosen]));
     Guard.WaitFor(() => !_program.State.Obstacles.HasFlag(AutoCorrectionObstacles.MissingLayout));
 
     installed.Remove(FakeLayoutSystem.Russian);
@@ -421,17 +428,46 @@ public sealed class SwitcherProgramTests : IDisposable
 
   [Fact]
   [Trait("Requirement", "FR-101")]
-  public void Look_PuntoSwitcherStartsLater_IsFoundOnce()
+  public void Look_PuntoSwitcherStartsLaterAndEnds_TellsEachChangeOnce()
   {
-    var found = 0;
-    using var watch = new PuntoSwitcherWatch(_windows, () => Interlocked.Increment(ref found), TimeProvider.System);
+    var changes = new ConcurrentQueue<bool>();
+    using var watch = new PuntoSwitcherWatch(_windows, changes.Enqueue, new TimerClock());
     watch.Look();
-    Assert.Equal(0, found);
+    Assert.Empty(changes);
 
     _windows.OtherProcess = "punto";
     watch.Look();
     watch.Look();
-    Assert.Equal(1, found);
+    Assert.Equal([true], changes);
+
+    _windows.OtherProcess = null;
+    watch.Look();
+    watch.Look();
+    Assert.Equal([true, false], changes);
+  }
+
+  /// <summary>Only the first start opens the settings by itself. Later the message has a button for it.</summary>
+  [Theory]
+  [InlineData(false, false, true)]
+  [InlineData(true, false, false)]
+  [InlineData(false, true, false)]
+  [Trait("Requirement", "FR-2")]
+  public void MustChooseLayouts_SettingsFileAndLayouts_IsTrueOnlyAtTheFirstStart(
+    bool hasFile, bool hasBothLayouts, bool expected)
+  {
+    if (hasFile)
+    {
+      Assert.Null(new SettingsStore(_directory.ProgramFolder).Save(AppSettings.Default));
+    }
+
+    if (!hasBothLayouts)
+    {
+      _windows.Layouts.Installed.Remove(FakeLayoutSystem.Russian);
+    }
+
+    Assert.True(_program.Start());
+
+    Assert.Equal(expected, _program.MustChooseLayouts);
   }
 
   [Fact]

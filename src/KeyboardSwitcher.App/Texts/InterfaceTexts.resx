@@ -58,7 +58,7 @@
     <value>administrator window</value>
   </data>
   <data name="TrayApplicationMode" xml:space="preserve">
-    <value>off for this app</value>
+    <value>mode of the program</value>
   </data>
   <data name="TrayPasswordField" xml:space="preserve">
     <value>password field</value>
@@ -88,7 +88,7 @@
     <value>Correct accidental Caps Lock</value>
   </data>
   <data name="GeneralLetterCaseHint" xml:space="preserve">
-    <value>“hELLO” becomes “Hello”, and Caps Lock turns off. This is a part of the automatic correction and works only in applications with the mode Normal.</value>
+    <value>“hELLO” becomes “Hello”, and Caps Lock turns off. This is a part of the automatic correction and works only in programs with the mode Normal.</value>
   </data>
   <data name="GeneralLanguage" xml:space="preserve">
     <value>Language of the interface</value>
@@ -166,13 +166,13 @@
     <value>Press the keys…</value>
   </data>
   <data name="HotkeysPrompt" xml:space="preserve">
-    <value>Press the new combination. Esc cancels. If nothing happens, Windows or another application uses the combination.</value>
+    <value>Press the new combination. Esc cancels. If nothing happens, Windows or another program uses the combination.</value>
   </data>
   <data name="HotkeysNeedsModifier" xml:space="preserve">
     <value>{0} is needed for typing. Press it together with Ctrl or Alt, or press another key.</value>
   </data>
   <data name="HotkeysReserved" xml:space="preserve">
-    <value>Windows or most applications need {0}. Press another combination.</value>
+    <value>Windows or most programs need {0}. Press another combination.</value>
   </data>
   <data name="HotkeysTypesCharacter" xml:space="preserve">
     <value>{0} types a character, at least in some layouts. Press another combination.</value>
@@ -184,7 +184,7 @@
     <value>This key cannot be a hotkey. Use Pause, Scroll Lock, F1 to F24, or a letter or digit with Ctrl or Alt.</value>
   </data>
   <data name="HotkeysUsedByPrograms" xml:space="preserve">
-    <value>Many applications use {0} themselves. In text fields they no longer get it.</value>
+    <value>Many programs use {0} themselves. In text fields they no longer get it.</value>
   </data>
   <data name="HotkeysHint" xml:space="preserve">
     <value>No Pause key? On some notebooks it is Fn with another key. Otherwise choose another combination, for example Ctrl+F12.</value>
@@ -639,15 +639,6 @@
   <data name="OfferDecline" xml:space="preserve">
     <value>No</value>
   </data>
-  <data name="OfferClose" xml:space="preserve">
-    <value>Close</value>
-  </data>
-  <data name="OfferNotSaved" xml:space="preserve">
-    <value>The rule works, but only until you exit the application</value>
-  </data>
-  <data name="OfferMenuHint" xml:space="preserve">
-    <value>The answer is in the menu of the tray icon.</value>
-  </data>
   <data name="MenuKeepWord" xml:space="preserve">
     <value>Do not correct “{0}” any more</value>
   </data>
@@ -668,5 +659,80 @@
   </data>
   <data name="KeyNumpad" xml:space="preserve">
     <value>Num {0}</value>
+  </data>
+  <data name="MessageClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="MessageMenuHint" xml:space="preserve">
+    <value>The answer is in the menu of the tray icon.</value>
+  </data>
+  <data name="MenuRemoveMessage" xml:space="preserve">
+    <value>Remove this message</value>
+  </data>
+  <data name="ProblemSettingsNotLoaded" xml:space="preserve">
+    <value>The settings were not loaded</value>
+  </data>
+  <data name="ProblemSettingsNotLoadedText" xml:space="preserve">
+    <value>The file with the settings is damaged or cannot be opened, so the default settings apply. The old file is kept in the folder of the application. Check the settings and change what you need.</value>
+  </data>
+  <data name="ProblemSettingsIncomplete" xml:space="preserve">
+    <value>Some settings were not loaded</value>
+  </data>
+  <data name="ProblemSettingsIncompleteText" xml:space="preserve">
+    <value>The file with the settings has values that are not valid. The default values apply instead of them. Check the settings.</value>
+  </data>
+  <data name="ProblemSettingsNotSaved" xml:space="preserve">
+    <value>The settings are not saved</value>
+  </data>
+  <data name="ProblemSettingsNotSavedText" xml:space="preserve">
+    <value>Changes work only until you exit the application. Check that the disk has free space. If the application may not write to its folder, exit it, move the folder to a place where you can create files, for example to your documents, and start it there.</value>
+  </data>
+  <data name="ProblemDataNotLoaded" xml:space="preserve">
+    <value>The language data is missing</value>
+  </data>
+  <data name="ProblemDataNotLoadedText" xml:space="preserve">
+    <value>Files of the application are missing or damaged, so there is no automatic correction. The hotkeys work. Exit the application, unpack it again into the same folder and start it. Your settings stay.</value>
+  </data>
+  <data name="ProblemLayoutNotChosen" xml:space="preserve">
+    <value>Choose your layouts</value>
+  </data>
+  <data name="ProblemLayoutNotChosenText" xml:space="preserve">
+    <value>The application cannot tell which layout you use for Russian or for English. Until you choose it, the application does not correct text, also not with the hotkeys.</value>
+  </data>
+  <data name="ProblemLayoutRemoved" xml:space="preserve">
+    <value>A working layout is missing</value>
+  </data>
+  <data name="ProblemLayoutRemovedText" xml:space="preserve">
+    <value>A layout that you chose is no longer in the list of Windows. Until you add it there again or choose another one, the application does not correct text, also not with the hotkeys.</value>
+  </data>
+  <data name="ProblemRulesInConflict" xml:space="preserve">
+    <value>Some rules are not used</value>
+  </data>
+  <data name="ProblemRulesInConflictText" xml:space="preserve">
+    <value>Some of your rules contradict each other, and only the first one of them works. Change or delete the rules that the list marks “Not used”.</value>
+  </data>
+  <data name="ProblemHookNotInstalled" xml:space="preserve">
+    <value>No access to the keyboard</value>
+  </data>
+  <data name="ProblemHookNotInstalledText" xml:space="preserve">
+    <value>Windows does not pass the key presses to the application, so neither the automatic correction nor the hotkeys work. Exit the application and start it again. If that does not help, restart the computer. A security program can also be the reason.</value>
+  </data>
+  <data name="ProblemPuntoSwitcher" xml:space="preserve">
+    <value>Punto Switcher is running</value>
+  </data>
+  <data name="ProblemPuntoSwitcherText" xml:space="preserve">
+    <value>Both programs correct the same text and disturb each other. Exit Punto Switcher and turn off its start with Windows.</value>
+  </data>
+  <data name="ProblemOpenSettings" xml:space="preserve">
+    <value>Open the settings</value>
+  </data>
+  <data name="ProblemOpenLayouts" xml:space="preserve">
+    <value>Open the layouts</value>
+  </data>
+  <data name="ProblemOpenRules" xml:space="preserve">
+    <value>Open the rules</value>
+  </data>
+  <data name="ProblemOthers" xml:space="preserve">
+    <value>Other messages in the menu of the tray icon: {0}</value>
   </data>
 </root>
