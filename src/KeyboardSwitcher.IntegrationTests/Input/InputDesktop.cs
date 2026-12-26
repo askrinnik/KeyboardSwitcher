@@ -176,7 +176,7 @@ public sealed class InputDesktop : IDisposable
   /// Tells the facts that separate the causes: another window, a key or a lock key that stayed on, a hook that swallows
   /// keys, a desktop without input. There are no titles and no key codes, but keys that type no text have names.
   /// </summary>
-  private string Describe()
+  internal string Describe()
   {
     var down = FindKeysDown();
     return $"Test window in the foreground: {IsForeground()} ({DescribeForeground()}). "
@@ -185,6 +185,7 @@ public sealed class InputDesktop : IDisposable
       + $"Win {IsDown(0x5B) || IsDown(0x5C)}; others: {string.Join(", ", down.Select(GetName).Where(name => name != ""))}). "
       + $"Caps Lock: {_system.IsCapsLockOn()}. "
       + $"Hook of the last test still installed: {_system.HasHook}. "
+      + $"Clipboard: owner {Describe(User32.GetClipboardOwner())}, open in {Describe(User32.GetOpenClipboardWindow())}. "
       + $"The window received: {Ask("counts")}.";
 
     bool IsDown(byte key) => _system.IsKeyDown(key);

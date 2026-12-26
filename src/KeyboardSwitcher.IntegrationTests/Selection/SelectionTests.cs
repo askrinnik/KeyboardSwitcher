@@ -37,8 +37,8 @@ public sealed class SelectionTests(InputDesktop desktop) : LiveTest(desktop)
     }
 
     Assert.Equal(Russian, Desktop.Layout);
-    var report = Assert.Single(program.Corrections);
-    Assert.Equal((CorrectionKind.Selection, InputOutcome.Completed), (report.Kind, report.Outcome));
+    AssertOutcome(program, InputOutcome.Completed);
+    Assert.Equal(CorrectionKind.Selection, Assert.Single(program.Corrections).Kind);
     Assert.True(TestClipboard.HasText(Old), program.Describe());
     Assert.Empty(program.Problems);
   }
@@ -82,7 +82,7 @@ public sealed class SelectionTests(InputDesktop desktop) : LiveTest(desktop)
     TestInput.PressCtrlPause();
     WaitForCorrections(program, 1);
 
-    Assert.Equal(InputOutcome.NothingSelected, Assert.Single(program.Corrections).Outcome);
+    AssertOutcome(program, InputOutcome.NothingSelected);
     Assert.Equal(sequence, TestClipboard.SequenceNumber);
     Assert.Equal("ghbdtn", Desktop.Text);
     Assert.Equal(English, Desktop.Layout);
@@ -100,7 +100,7 @@ public sealed class SelectionTests(InputDesktop desktop) : LiveTest(desktop)
     WaitForCorrections(program, 1);
     Desktop.Tell("unlock clipboard");
 
-    Assert.Equal(InputOutcome.ClipboardBusy, Assert.Single(program.Corrections).Outcome);
+    AssertOutcome(program, InputOutcome.ClipboardBusy);
     Assert.Equal("ghbdtn", Desktop.Text);
     Assert.True(TestClipboard.HasText(Old), program.Describe());
     Assert.Empty(program.Problems);
@@ -117,7 +117,7 @@ public sealed class SelectionTests(InputDesktop desktop) : LiveTest(desktop)
     TestInput.PressCtrlPause();
     WaitForCorrections(program, 1);
 
-    Assert.Equal(InputOutcome.TimedOut, Assert.Single(program.Corrections).Outcome);
+    AssertOutcome(program, InputOutcome.TimedOut);
     Desktop.AssertText("привет", program.Describe);
     Assert.True(InputDesktop.WaitFor(() => TestClipboard.HasText(Old)), program.Describe());
     Assert.Empty(program.Problems);
@@ -133,21 +133,43 @@ public sealed class SelectionTests(InputDesktop desktop) : LiveTest(desktop)
       Desktop.Tell("select");
       TestInput.PressCtrlPause();
       WaitForCorrections(program, round);
+      AssertOutcome(program, InputOutcome.Completed, round);
       Desktop.AssertText(round % 2 == 0 ? "hello" : "руддщ", program.Describe);
     }
 
     TypingReport.Print(
       "Ctrl+Pause to the converted selection, the layout and the restored clipboard",
       program.Corrections.Select(report => report.Duration.TotalMilliseconds));
-    Assert.All(program.Corrections, report => Assert.Equal(InputOutcome.Completed, report.Outcome));
     Assert.True(TestClipboard.HasText(Old), program.Describe());
     Assert.Empty(program.Problems);
   }
 
-  private static void WaitForCorrections(LiveProgram program, int count)
+  private void WaitForCorrections(LiveProgram program, int count)
   {
-    Assert.True(InputDesktop.WaitFor(() => program.Corrections.Count >= count), program.Describe());
+    if (!InputDesktop.WaitFor(() => program.Corrections.Count >= count))
+    {
+      Assert.Fail($"Correction {count} did not end. {Desktop.Describe()} {program.Describe()}");
+    }
+
     program.WaitUntilIdle();
+  }
+
+  /// <summary>
+  /// Checks the last of the expected corrections. The steps of a failure show how far it came, and the test window tells
+  /// whether it got Ctrl+C and who had the clipboard open then.
+  /// </summary>
+  private void AssertOutcome(LiveProgram program, InputOutcome expected, int count = 1)
+  {
+    Assert.Equal(count, program.Corrections.Count);
+    var report = program.Corrections.Last();
+    if (report.Outcome != expected)
+    {
+      var steps = report.Steps.Select(step =>
+        $"{step.Operation} {TimeProvider.System.GetElapsedTime(step.StartedAt, step.EndedAt).TotalMilliseconds:F1} ms");
+      Assert.Fail(
+        $"Correction {count}: expected {expected}, got {report.Outcome} after {report.Duration.TotalMilliseconds:F1} ms "
+        + $"({string.Join(", ", steps)}). {Desktop.Describe()} {program.Describe()}");
+    }
   }
 
   /// <summary>Types the text before the program runs, so that it is not corrected.</summary>
@@ -160,7 +182,10 @@ public sealed class SelectionTests(InputDesktop desktop) : LiveTest(desktop)
       Desktop.Tell("select");
     }
 
-    TestClipboard.Set((TestClipboard.Text, TestClipboard.Encode(Old)));
+    // The mark asks clipboard managers and the history of Windows to leave the content alone. If one of them has the
+    // clipboard open at the moment of Ctrl+C, the test window copies nothing.
+    TestClipboard.Set(
+      (TestClipboard.Text, TestClipboard.Encode(Old)), ("ExcludeClipboardContentFromMonitorProcessing", [0]));
     return Start(ApplicationBehavior.Standard);
   }
 }

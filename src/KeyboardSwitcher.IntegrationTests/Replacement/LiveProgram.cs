@@ -106,7 +106,8 @@ internal sealed class LiveProgram
       _steps.TakeLast(ShownSteps)
         .Prepend(
           $"Installed layouts: {installed}. Problems: {string.Join(", ", Problems)}. "
-          + $"Keys that Windows added: {System.DescribeAddedKeys()}. Steps:"));
+          + $"Keys that Windows added: {System.DescribeAddedKeys()}. "
+          + $"Now: {Stopwatch.GetElapsedTime(_start).TotalMilliseconds:F1} ms. Steps:"));
   }
 
   /// <summary>

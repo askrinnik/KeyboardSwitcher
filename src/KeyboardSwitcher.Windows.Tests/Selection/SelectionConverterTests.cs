@@ -480,6 +480,47 @@ public class SelectionConverterTests
   }
 
   [Fact]
+  [Trait("Requirement", "FR-33")]
+  [Trait("Requirement", "FR-34")]
+  public void Convert_ProgramAnswersBeforeItReadsTheShortcut_IsNotTakenForNothingSelected()
+  {
+    // Until the time for the copy is over the program is busy. Then it answers some messages before it reads Ctrl+C.
+    var desk = Create("ghbdtn");
+    desk.Program.LooksPerEvent = LayoutSwitcher.LooksPerEvent;
+    desk.Program.OnSend = () =>
+    {
+      if (desk.Program.Calls.Count > 0)
+      {
+        desk.Program.LooksPerEvent = 0;
+      }
+    };
+
+    PressHotkey(desk);
+
+    Assert.Equal(InputOutcome.Completed, desk.Outcomes[0]);
+    Assert.Equal(["привет"], desk.Clipboard.Pasted);
+    Assert.Equal("old", desk.Clipboard.CurrentText);
+    Assert.Empty(desk.Problems);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-34")]
+  public void Convert_ProgramStopsAnsweringBeforeItReadsTheShortcut_RestoresTheClipboard()
+  {
+    // The first answer comes in time, the next ones do not.
+    var desk = Create("ghbdtn");
+    desk.Clipboard.CopyTime = 1000;
+    desk.Program.LookTime = 15;
+    desk.Clipboard.Later(1000, () => desk.Program.LookTime = 0);
+
+    PressHotkey(desk);
+
+    Assert.Equal(InputOutcome.Failed, desk.Outcomes[0]);
+    Assert.Empty(desk.Clipboard.Pasted);
+    Assert.Equal("old", desk.Clipboard.CurrentText);
+  }
+
+  [Fact]
   [Trait("Requirement", "FR-34")]
   public void Convert_ProgramHangsAndCopiesLate_RestoresTheClipboard()
   {

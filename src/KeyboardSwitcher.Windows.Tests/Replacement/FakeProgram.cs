@@ -50,7 +50,7 @@ internal sealed class FakeProgram(FakeTime time) : IReplacementSystem
   /// How often the program looks for messages until it has handled one key event. With 0 it handles every key at once,
   /// otherwise its keys wait, and a request for the layout overtakes them.
   /// </summary>
-  public int LooksPerEvent { get; init; }
+  public int LooksPerEvent { get; set; }
 
   /// <summary>How many milliseconds the program needs until it looks for the next message.</summary>
   public int LookTime { get; set; }
@@ -220,7 +220,7 @@ internal sealed class FakeProgram(FakeTime time) : IReplacementSystem
     var modifiers = ModifierKeys.Read(this).Kinds;
     if (modifiers == HotkeyModifiers.Ctrl && !isRepeat)
     {
-      OnControlKey((byte)key.VirtualKey);
+      Handle(() => OnControlKey((byte)key.VirtualKey));
     }
 
     if (!_down.Any(IsCommandModifier) || IsAltGrDown)
