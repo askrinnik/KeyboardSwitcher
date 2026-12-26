@@ -35,11 +35,17 @@ jobs:
       - run: dotnet format src/KeyboardSwitcher.slnx --no-restore --verify-no-changes
       - run: dotnet test --solution src/KeyboardSwitcher.slnx --no-build -c Release
 
-  # Both jobs are required for a merge. The input tests need the desktop for themselves, so they run one after the other.
-  input-tests:
-    name: input-tests
+  # The input tests need the desktop for themselves, so they run one after the other. Three computers share them: the
+  # trait "Part" of a test tells which one runs it. A part without tests fails with exit code 8.
+  input-tests-part:
+    name: input-tests-part (${{ matrix.part }})
     runs-on: windows-latest
     timeout-minutes: 15
+    strategy:
+      # A failure in one part must not hide the failures of the others.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: "true"
       DOTNET_NOLOGO: "true"
@@ -51,4 +57,21 @@ jobs:
           global-json-file: global.json
       - run: dotnet restore src/KeyboardSwitcher.IntegrationTests
       - run: dotnet build src/KeyboardSwitcher.IntegrationTests --no-restore -c Release
-      - run: dotnet test --project src/KeyboardSwitcher.IntegrationTests --no-build -c Release
+      - run: dotnet test --project src/KeyboardSwitcher.IntegrationTests --no-build -c Release --filter-trait "Part=${{ matrix.part }}"
+
+  # The branch protection requires build-test and this job. GitHub counts a skipped required job as passed, so this one
+  # always runs and is green only if every part succeeded.
+  input-tests:
+    name: input-tests
+    needs: input-tests-part
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Check the result of all parts
+        env:
+          RESULT: ${{ needs.input-tests-part.result }}
+        run: |
+          echo "Result of the parts: $RESULT"
+          test "$RESULT" = "success"

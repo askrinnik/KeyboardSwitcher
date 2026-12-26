@@ -5,11 +5,12 @@
     <!--
       The tests type into the foreground window, so they run only on a CI runner, or on a computer whose owner sets
       KEYBOARDSWITCHER_INPUT_TESTS to true. The value false turns them off on a runner too, for a job that must not run
-      them. Everywhere else the filter leaves no test, which is exit code 8. On a runner
-      that code is an error. The tests are also explicit, so that an editor does not run them without the filter.
+      them. Everywhere else the filter leaves only the tests that need no desktop. Together with a filter for one part
+      it leaves no test, which is exit code 8. Where the input tests are on, that code is an error. The input tests are
+      also explicit, so that an editor does not run them without the filter, and "only" leaves out all others.
     -->
     <AreInputTestsOn Condition="'$(KEYBOARDSWITCHER_INPUT_TESTS)' == 'true' Or ('$(GITHUB_ACTIONS)' == 'true' And '$(KEYBOARDSWITCHER_INPUT_TESTS)' != 'false')">true</AreInputTestsOn>
-    <TestingPlatformCommandLineArguments Condition="'$(AreInputTestsOn)' == 'true'">--explicit on</TestingPlatformCommandLineArguments>
+    <TestingPlatformCommandLineArguments Condition="'$(AreInputTestsOn)' == 'true'">--explicit only</TestingPlatformCommandLineArguments>
     <TestingPlatformCommandLineArguments Condition="'$(AreInputTestsOn)' != 'true'">--filter-not-trait Category=Input --ignore-exit-code 8</TestingPlatformCommandLineArguments>
   </PropertyGroup>
   <!-- A receiver on this computer for the telemetry of the program. It is a part of the .NET SDK. -->

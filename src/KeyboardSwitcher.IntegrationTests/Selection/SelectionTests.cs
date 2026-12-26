@@ -9,6 +9,7 @@ namespace KeyboardSwitcher.IntegrationTests.Selection;
 /// <remarks>All tests are explicit, see the project file.</remarks>
 [Collection(InputDesktopGroup.Name)]
 [Trait("Category", "Input")]
+[Trait("Part", "3")]
 public sealed class SelectionTests(InputDesktop desktop) : LiveTest(desktop)
 {
   private const string Old = "old content";

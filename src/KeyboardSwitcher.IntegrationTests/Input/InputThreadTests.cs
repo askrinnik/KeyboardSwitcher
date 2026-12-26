@@ -12,6 +12,7 @@ namespace KeyboardSwitcher.IntegrationTests.Input;
 /// <remarks>All tests are explicit, see the project file.</remarks>
 [Collection(InputDesktopGroup.Name)]
 [Trait("Category", "Input")]
+[Trait("Part", "3")]
 public sealed class InputThreadTests : IDisposable
 {
   private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);

@@ -19,6 +19,7 @@ namespace KeyboardSwitcher.IntegrationTests.Running;
 /// </remarks>
 [Collection(InputDesktopGroup.Name)]
 [Trait("Category", "Input")]
+[Trait("Part", "3")]
 public sealed class InterfaceCostTests(InputDesktop desktop) : LiveTest(desktop)
 {
   private const int Starts = 5;
