@@ -1,5 +1,7 @@
 using KeyboardSwitcher.Core.Input;
+using KeyboardSwitcher.Core.Layouts;
 using KeyboardSwitcher.Core.Settings;
+using KeyboardSwitcher.Core.Tests.Correction;
 using KeyboardSwitcher.Windows.Focus;
 using KeyboardSwitcher.Windows.Layouts;
 using KeyboardSwitcher.Windows.Tests.Layouts;
@@ -65,6 +67,27 @@ public sealed class FocusThreadTests : IDisposable
     _thread.ExpectChange();
 
     WaitFor(() => _thread.Current.State == FieldState.Password);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-70")]
+  public void ExpectLayoutChange_BetweenTheChecks_ReadsTheLayoutAtOnce()
+  {
+    // The clock stands still, so there is no regular check after the first one.
+    var time = new FakeTime();
+    var settings = LayoutSettings.Default;
+    var system = FakeLayoutSystem.With(FakeLayoutSystem.English, FakeLayoutSystem.Russian);
+    system.Active = FakeLayoutSystem.English;
+    using var thread = new FocusThread(
+      new(settings, time, system), settings, _recorder, time, _system, () => new FakeFieldReader(Read));
+    _system.Focus(1);
+    thread.Start();
+    WaitFor(() => thread.Current.State == FieldState.Text && !_recorder.Readings.IsEmpty);
+
+    system.Active = FakeLayoutSystem.Russian;
+    thread.ExpectLayoutChange();
+
+    WaitFor(() => _recorder.Readings.Last().Active.Language == Language.Russian);
   }
 
   [Fact]

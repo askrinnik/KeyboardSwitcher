@@ -12,6 +12,8 @@
     <TestingPlatformCommandLineArguments Condition="'$(AreInputTestsOn)' != 'true'">--filter-not-trait Category=Input --ignore-exit-code 8</TestingPlatformCommandLineArguments>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Only built before the tests: they start its program file and use none of its types. -->
+    <ProjectReference Include="..\KeyboardSwitcher.App\KeyboardSwitcher.App.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\KeyboardSwitcher.Core\KeyboardSwitcher.Core.csproj" />
     <ProjectReference Include="..\KeyboardSwitcher.TestWindow\KeyboardSwitcher.TestWindow.csproj" />
     <ProjectReference Include="..\KeyboardSwitcher.Windows\KeyboardSwitcher.Windows.csproj" />

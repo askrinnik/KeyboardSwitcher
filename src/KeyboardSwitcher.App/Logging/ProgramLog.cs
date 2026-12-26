@@ -1,6 +1,7 @@
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Input;
+using KeyboardSwitcher.Core.Layouts;
 using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.Windows.Focus;
 using KeyboardSwitcher.Windows.Input;
@@ -41,7 +42,22 @@ public sealed class ProgramLog(ILogger logger, TimeProvider time)
   public void OnStarted() => logger.Started(
     typeof(ProgramLog).Assembly.GetName().Version, Environment.OSVersion.Version, Environment.Version);
 
+  /// <summary>Logs how long the program needed until it got the keys.</summary>
+  public void OnHookInstalled(TimeSpan sinceProcessStart) =>
+    logger.HookInstalled((long)sinceProcessStart.TotalMilliseconds);
+
   public void OnStopped() => logger.Stopped();
+
+  public void OnStopIncomplete() => logger.StopIncomplete();
+
+  public void OnPuntoSwitcherFound() => logger.PuntoSwitcherFound();
+
+  /// <summary>Logs that a data file is missing or damaged. The message of the error is left out, because it has the path.</summary>
+  public void OnDataNotLoaded(Language language, Type errorType) =>
+    logger.DataNotLoaded(language, ErrorDetails.Of(errorType));
+
+  /// <summary>Logs how many word rules are left out.</summary>
+  public void OnRulesInConflict(int count) => logger.RulesInConflict(count);
 
   public void OnSettingsLoaded(SettingsLoadResult result)
   {
@@ -140,6 +156,10 @@ public sealed class ProgramLog(ILogger logger, TimeProvider time)
   public void OnHookReinstalled() => logger.HookReinstalled();
 
   public void OnFocusMayMove()
+  {
+  }
+
+  public void OnLayoutMayChange()
   {
   }
 

@@ -186,6 +186,8 @@ internal sealed class LiveProgram
 
   public void OnFocusMayMove() => _focus.ExpectChange();
 
+  public void OnLayoutMayChange() => _focus.ExpectLayoutChange();
+
   public void OnProblem(InputProblem problem, Type? exceptionType) => AddProblem(problem, exceptionType);
 
   public void OnFocusChanged(FocusSnapshot focus, LayoutReading layout)

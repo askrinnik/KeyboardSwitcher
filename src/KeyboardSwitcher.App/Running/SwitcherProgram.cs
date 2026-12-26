@@ -1,0 +1,377 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using KeyboardSwitcher.App.Logging;
+using KeyboardSwitcher.App.Settings;
+using KeyboardSwitcher.App.Telemetry;
+using KeyboardSwitcher.Core.Settings;
+using KeyboardSwitcher.Windows.Input;
+using KeyboardSwitcher.Windows.Layouts;
+using Microsoft.Extensions.Logging;
+
+namespace KeyboardSwitcher.App.Running;
+
+/// <summary>
+/// The whole program without its windows: it creates, connects, changes and ends all parts. The interface controls it
+/// with the methods and follows it with <see cref="IProgramEvents"/>.
+/// </summary>
+/// <remarks>
+/// <code>
+/// start                      failure
+/// 1. mark of the instance    another one runs: nothing starts
+/// 2. settings                the defaults apply; the interface is told
+/// 3. log                     the program works without it
+/// 4. telemetry               the program works without it
+/// 5. data                    no automatic correction; the hotkeys work
+/// 6. layouts                 no correction until they are there; the interface is told
+/// 7. focus, first decision   the regular check goes on; the first decision is slower
+/// 8. keyboard hook           nothing is corrected; the interface is told
+///
+/// end                        limit
+/// 1. hook, held keys, replacement, clipboard, focus    1.5 s together, also if a thread hangs
+/// 2. telemetry                                         1 s
+/// 3. log                                               2 s, only if the disk does not answer
+/// </code>
+/// Windows ends a program without a visible window 5 seconds after it announced the end of the session.
+/// </remarks>
+public sealed class SwitcherProgram : IDisposable
+{
+  internal const string InstanceName = "KeyboardSwitcher.Instance";
+
+  /// <summary>The limit for the end of the threads.</summary>
+  internal static readonly TimeSpan ThreadsTime = TimeSpan.FromSeconds(1.5);
+
+  // The start and a change of the settings hold the lock for the time of some files.
+  private static readonly TimeSpan LockTime = TimeSpan.FromMilliseconds(500);
+
+  private readonly string _folder;
+  private readonly IWindowsParts _windows;
+  private readonly TimeProvider _time;
+  private readonly string _instanceName;
+  private readonly SettingsStore _store;
+  private readonly ProgramNotifier _notifier;
+
+  // For the start, the settings and the end. The threads of the program never wait for it.
+  private readonly Lock _lock = new();
+  private volatile bool _isStopRequested;
+  private int _isStopped;
+
+  private ProgramInstance? _instance;
+  private volatile AppSettings _settings = AppSettings.Default;
+  private bool _mayChooseLayouts;
+  private LogFiles? _files;
+  private LoggerFactory? _loggers;
+  private volatile ProgramLog? _log;
+  private volatile UnhandledErrors? _errors;
+  private TelemetryExport? _telemetry;
+  private volatile ProgramThreads? _threads;
+  private PuntoSwitcherWatch? _punto;
+
+  /// <summary>Creates the program. Nothing happens before <see cref="Start"/>.</summary>
+  /// <param name="folder">The program folder with the data, the settings and the log.</param>
+  /// <param name="events">The interface.</param>
+  public SwitcherProgram(string folder, IProgramEvents events)
+    : this(folder, events, new WindowsParts(), TimeProvider.System, InstanceName)
+  {
+  }
+
+  internal SwitcherProgram(
+    string folder, IProgramEvents events, IWindowsParts windows, TimeProvider time, string instanceName)
+  {
+    ArgumentNullException.ThrowIfNull(folder);
+    ArgumentNullException.ThrowIfNull(events);
+
+    _folder = folder;
+    _windows = windows;
+    _time = time;
+    _instanceName = instanceName;
+    _store = new(folder);
+    _notifier = new(events, OnInterfaceError);
+  }
+
+  /// <summary>Gets the errors that end the process. It is null before the log exists.</summary>
+  internal UnhandledErrors? Errors => _errors;
+
+  /// <summary>The current state, or null while the start has not read the settings and the layouts.</summary>
+  public ProgramState? State => _notifier.State;
+
+  /// <summary>
+  /// Starts everything and returns when the hook works. It takes some tenths of a second, with telemetry up to a second
+  /// more, so it is not for the thread of the windows.
+  /// </summary>
+  /// <returns>
+  /// False if the program already runs in this user session (FR-100), or if the end was requested meanwhile. A failure
+  /// of a part is no error here, see <see cref="ProgramProblem"/>.
+  /// </returns>
+  public bool Start()
+  {
+    lock (_lock)
+    {
+      if (_isStopRequested)
+      {
+        return false;
+      }
+
+      if (_instance is not null)
+      {
+        throw new InvalidOperationException("The program was started already.");
+      }
+
+      _instance = new(_instanceName);
+      if (!_instance.IsOnlyOne)
+      {
+        return false;
+      }
+
+      var trace = new StartupTrace(_time);
+      var log = StartLog(trace.Measure(StartupOperation.LoadSettings, _store.Load));
+      var telemetry = _telemetry = new TelemetryExport(_settings.Telemetry);
+      _loggers!.AddProvider(telemetry);
+
+      var corrector = trace.Measure(
+        StartupOperation.LoadDictionaries, () => LanguageData.TryLoad(_folder, log));
+      if (corrector is null)
+      {
+        _notifier.Report(ProgramProblem.DataNotLoaded);
+      }
+
+      var layouts = ReadLayouts(log);
+      if (_isStopRequested)
+      {
+        return false;
+      }
+
+      var threads = _threads = new(
+        _windows, layouts, _settings, corrector, log, telemetry, _notifier, OnLayoutsChanged, _time);
+      trace.Measure(StartupOperation.InstallHook, () => StartThreads(threads, log));
+      trace.Complete(log.OnStarted);
+      _punto = new(_windows, OnPuntoSwitcherFound, _time);
+      if (_isStopRequested)
+      {
+        // The end did not wait for this start.
+        _punto.Dispose();
+        threads.Stop();
+        return false;
+      }
+
+      return true;
+    }
+  }
+
+  /// <summary>
+  /// Changes the settings in all parts without a restart and saves them (FR-84). It writes a file, so it takes some
+  /// milliseconds. It can be called on every thread except the ones of the keyboard.
+  /// </summary>
+  /// <param name="change">
+  /// Gets the current settings and returns the new ones. The program itself changes settings too, so an older copy must
+  /// not come back as a whole.
+  /// </param>
+  /// <returns>
+  /// Null after a success. After a failure the settings apply until the end of the program, and the interface also gets
+  /// <see cref="ProgramProblem.SettingsNotSaved"/>.
+  /// </returns>
+  public SettingsSaveError? ChangeSettings(Func<AppSettings, AppSettings> change)
+  {
+    ArgumentNullException.ThrowIfNull(change);
+
+    lock (_lock)
+    {
+      if (_isStopRequested)
+      {
+        return null;
+      }
+
+      if (_threads is not { } threads || _log is not { } log)
+      {
+        throw new InvalidOperationException("The program does not run.");
+      }
+
+      var before = _settings;
+      var after = change(before);
+      if (after == before)
+      {
+        return null;
+      }
+
+      _settings = after;
+      if (after.Log != before.Log)
+      {
+        _files!.ChangeSettings(after.Log);
+      }
+
+      if (after.Telemetry != before.Telemetry)
+      {
+        _telemetry!.ChangeSettings(after.Telemetry);
+      }
+
+      threads.ChangeSettings(after);
+      _notifier.Change(state => state with { Settings = after });
+      log.OnSettingsChanged(before, after);
+      return Save(after, log);
+    }
+  }
+
+  /// <summary>
+  /// Logs an error of the thread of the windows that no code handled. Without a handler the process ends afterwards.
+  /// </summary>
+  public void OnInterfaceError(Exception exception) => _errors?.OnInterfaceError(exception);
+
+  /// <summary>
+  /// Ends everything in at most 5 seconds: the keyboard is free, the held keys are sent, the clipboard has its old
+  /// content, and the log is complete. It can be called at any time and on every thread, also for the end of the session.
+  /// </summary>
+  public void Dispose()
+  {
+    _isStopRequested = true;
+    var isLocked = _lock.TryEnter(LockTime);
+    try
+    {
+      if (Interlocked.Exchange(ref _isStopped, 1) == 0)
+      {
+        Stop();
+      }
+    }
+    finally
+    {
+      if (isLocked)
+      {
+        _lock.Exit();
+      }
+    }
+  }
+
+  private ProgramLog StartLog(SettingsLoadResult loaded)
+  {
+    _settings = loaded.Settings;
+
+    // The defaults must not replace a file that could be read the next time, or one of a newer version.
+    _mayChooseLayouts = loaded.Status is not (SettingsLoadStatus.Unreadable or SettingsLoadStatus.NewerVersion);
+
+    _files = new(_folder, _settings.Log, _time);
+    _loggers = new([_files]);
+    var log = _log = new(_loggers.CreateLogger("KeyboardSwitcher"), _time);
+    _errors = new(log, _files, Dispose, _windows.EndProcess);
+    log.OnSettingsLoaded(loaded);
+    if (loaded.Status is SettingsLoadStatus.Damaged or SettingsLoadStatus.Unreadable)
+    {
+      _notifier.Report(ProgramProblem.SettingsNotLoaded);
+    }
+    else if (loaded.Problems.Count > 0)
+    {
+      _notifier.Report(ProgramProblem.SettingsIncomplete);
+    }
+
+    return log;
+  }
+
+  private LayoutReader ReadLayouts(ProgramLog log)
+  {
+    var layouts = _windows.CreateLayouts(_settings.Layouts, _time);
+    var chosen = ChooseLayouts(_settings, layouts.Current);
+    if (chosen != _settings)
+    {
+      log.OnSettingsChanged(_settings, chosen);
+      _settings = chosen;
+      layouts.Refresh(chosen.Layouts);
+      Save(chosen, log);
+    }
+
+    log.OnLayoutsChanged(layouts.Current);
+    _notifier.Begin(new(_settings, layouts.Current, null, default, IsHookInstalled: false));
+    _notifier.SetLayouts(layouts.Current);
+    return layouts;
+  }
+
+  /// <summary>
+  /// Writes the automatic choice into the settings (FR-2). Otherwise a layout that the user adds later would make it
+  /// ambiguous, and the correction would stop.
+  /// </summary>
+  private AppSettings ChooseLayouts(AppSettings settings, LayoutSnapshot layouts) =>
+    _mayChooseLayouts
+    && LayoutSettings.TryCreate(
+      settings.Layouts.Russian ?? FindReady(layouts.Russian),
+      settings.Layouts.English ?? FindReady(layouts.English),
+      out var chosen)
+      ? settings with { Layouts = chosen }
+      : settings;
+
+  private static LayoutId? FindReady(WorkingLayout layout) =>
+    layout.Status == WorkingLayoutStatus.Ready ? layout.Layout?.Id : null;
+
+  /// <summary>The focus thread must not wait for the file.</summary>
+  private void OnLayoutsChanged() => Task.Run(
+    () => ChangeSettings(settings => State is { } state ? ChooseLayouts(settings, state.Layouts) : settings));
+
+  private void OnPuntoSwitcherFound()
+  {
+    _log?.OnPuntoSwitcherFound();
+    _notifier.Report(ProgramProblem.PuntoSwitcherRunning);
+  }
+
+  private void StartThreads(ProgramThreads threads, ProgramLog log)
+  {
+    try
+    {
+      threads.Start();
+      log.OnHookInstalled(GetTimeSinceProcessStart());
+    }
+    catch (Win32Exception exception)
+    {
+      log.OnProblem(InputProblem.HookNotInstalled, exception.GetType());
+      _notifier.Report(ProgramProblem.HookNotInstalled);
+    }
+  }
+
+  private static TimeSpan GetTimeSinceProcessStart()
+  {
+    using var self = Process.GetCurrentProcess();
+    return DateTime.UtcNow - self.StartTime.ToUniversalTime();
+  }
+
+  private SettingsSaveError? Save(AppSettings settings, ProgramLog log)
+  {
+    var error = _store.Save(settings);
+    if (error is { } reason)
+    {
+      log.OnSettingsNotSaved(reason);
+      _notifier.Report(ProgramProblem.SettingsNotSaved);
+    }
+
+    return error;
+  }
+
+  private void Stop()
+  {
+    _punto?.Dispose();
+    if (_threads is { } threads)
+    {
+      // On a thread of its own, because this one can be the UI thread or the one with an error, and because only so all
+      // parts have one limit together. What hangs then ends with the process.
+      var stopper = new Thread(() => StopThreads(threads)) { Name = "Stop", IsBackground = true };
+      stopper.Start();
+      if (!stopper.Join(ThreadsTime))
+      {
+        _log?.OnStopIncomplete();
+      }
+    }
+
+    _notifier.Dispose();
+    _log?.OnStopped();
+    _telemetry?.Dispose();
+    _files?.Dispose();
+    _loggers?.Dispose();
+    _errors?.Dispose();
+    _instance?.Dispose();
+  }
+
+  private void StopThreads(ProgramThreads threads)
+  {
+    try
+    {
+      threads.Stop();
+    }
+    catch (Exception exception)
+    {
+      _log?.OnUnhandledError(ErrorOrigin.Thread, exception);
+    }
+  }
+}

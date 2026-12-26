@@ -48,7 +48,7 @@ internal sealed class InputHandler(
     if (OwnInput.Is(info))
     {
       // A held Tab or Enter reaches the program only now.
-      AnnounceMove(info);
+      AnnounceEffects(info);
       return false;
     }
 
@@ -66,7 +66,7 @@ internal sealed class InputHandler(
 
     if (!isHeld)
     {
-      AnnounceMove(info);
+      AnnounceEffects(info);
     }
 
     return isHeld;
@@ -177,11 +177,24 @@ internal sealed class InputHandler(
     }
   }
 
-  private void AnnounceMove(in User32.KeyboardHookInfo info)
+  /// <summary>Tells what a key can change that goes to the program or to Windows now.</summary>
+  private void AnnounceEffects(in User32.KeyboardHookInfo info)
   {
     if (info.VirtualKey is Tab or Enter && (info.Flags & User32.KeyUpFlag) == 0)
     {
       AnnounceMove();
+    }
+
+    if (LayoutKeys.CanSwitch((byte)info.VirtualKey, system))
+    {
+      try
+      {
+        events.OnLayoutMayChange();
+      }
+      catch (Exception exception)
+      {
+        Report(InputProblem.HandlerFailed, exception);
+      }
     }
   }
 

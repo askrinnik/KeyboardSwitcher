@@ -14,6 +14,12 @@
     <PackageReference Include="Serilog.Sinks.File" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The licences of the data ask for the names of the authors and for the notices next to the files. -->
+    <None Include="..\..\data\*.dat;..\..\data\README.md" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\licenses\*" LinkBase="data\licenses" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\KeyboardSwitcher.Core\KeyboardSwitcher.Core.csproj" />
     <ProjectReference Include="..\KeyboardSwitcher.Windows\KeyboardSwitcher.Windows.csproj" />
   </ItemGroup>

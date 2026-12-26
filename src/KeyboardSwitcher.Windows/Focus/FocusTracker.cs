@@ -46,6 +46,12 @@ internal sealed class FocusTracker(
   /// <summary>How long a program gets to move its focus after a key or a click.</summary>
   internal static readonly TimeSpan MoveTime = TimeSpan.FromMilliseconds(30);
 
+  /// <summary>How often the layout is read after a key that can switch it.</summary>
+  internal static readonly TimeSpan LayoutInterval = TimeSpan.FromMilliseconds(15);
+
+  /// <summary>How long a program gets to follow such a key.</summary>
+  internal static readonly TimeSpan LayoutTime = TimeSpan.FromMilliseconds(500);
+
   // Between two windows there is a moment without any. Print Screen must not lose the text because of it (FR-67).
   internal static readonly TimeSpan EmptyPatience = TimeSpan.FromMilliseconds(300);
 
@@ -87,6 +93,8 @@ internal sealed class FocusTracker(
   private long? _emptySince;
   private long? _askAt;
   private long _attentionUntil;
+  private long? _nextLayoutCheck;
+  private long _layoutAttentionUntil;
 
   private long _nextCheck = time.GetTimestamp();
   private long _nextSlowCheck = time.GetTimestamp();
@@ -100,7 +108,7 @@ internal sealed class FocusTracker(
   {
     get
     {
-      var next = _askAt is { } askAt ? Math.Min(askAt, _nextCheck) : _nextCheck;
+      var next = Math.Min(_nextCheck, Math.Min(_askAt ?? long.MaxValue, _nextLayoutCheck ?? long.MaxValue));
       var rest = time.GetElapsedTime(time.GetTimestamp(), next);
       return rest > TimeSpan.Zero ? rest : TimeSpan.Zero;
     }
@@ -118,6 +126,12 @@ internal sealed class FocusTracker(
 
     if (now < _nextCheck)
     {
+      if (now >= _nextLayoutCheck)
+      {
+        _nextLayoutCheck = now < _layoutAttentionUntil ? After(now, LayoutInterval) : null;
+        ReadLayoutOfWindow();
+      }
+
       return;
     }
 
@@ -144,10 +158,7 @@ internal sealed class FocusTracker(
       RefreshLayouts();
     }
 
-    if (_emptySince is null)
-    {
-      ReadLayout();
-    }
+    ReadLayoutOfWindow();
   }
 
   /// <summary>Handles an event of Windows.</summary>
@@ -183,6 +194,18 @@ internal sealed class FocusTracker(
     BeginQuestions();
     Publish(_current with { State = FieldState.Unknown });
     _askAt = After(time.GetTimestamp(), MoveTime);
+  }
+
+  /// <summary>
+  /// Windows got a key that can switch the layout. The program of the window follows a little later, and nothing reports
+  /// that.
+  /// </summary>
+  internal void ExpectLayoutChange()
+  {
+    var now = time.GetTimestamp();
+    _layoutAttentionUntil = After(now, LayoutTime);
+    _nextLayoutCheck = After(now, LayoutInterval);
+    ReadLayoutOfWindow();
   }
 
   /// <summary>Handles the answer to a question.</summary>
@@ -378,6 +401,14 @@ internal sealed class FocusTracker(
       : new LayoutReading(focus.Layout, null, time.GetTimestamp(), IsRefreshNeeded: false);
     Volatile.Write(ref _current, focus with { Layout = reading.Active });
     events.OnFocusChanged(_current, reading);
+  }
+
+  private void ReadLayoutOfWindow()
+  {
+    if (_emptySince is null)
+    {
+      ReadLayout();
+    }
   }
 
   private void ReadLayout()

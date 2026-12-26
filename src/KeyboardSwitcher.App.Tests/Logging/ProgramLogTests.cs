@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Windows.Threading;
 using KeyboardSwitcher.App.Logging;
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.Core.Correction;
@@ -72,6 +71,7 @@ public sealed class ProgramLogTests : IDisposable
     }
 
     _log.OnFocusMayMove();
+    _log.OnLayoutMayChange();
     _log.OnFocusChanged(FocusSnapshot.Unknown, default);
     _log.OnLayoutRead(default);
     _log.OnObstaclesChanged(AutoCorrectionObstacles.ForeignLayout | AutoCorrectionObstacles.PasswordField);
@@ -211,46 +211,52 @@ public sealed class ProgramLogTests : IDisposable
 
   [Fact]
   [Trait("Requirement", "LOG-1")]
-  public void UnhandledErrors_InterfaceAndItsThread_LogsTheErrorOnceBeforeTheProcessEnds()
+  [Trait("Requirement", "NFR-6")]
+  public void OnThreadError_AfterTheSameErrorOfTheInterface_LogsItOnceAndEndsTheProcessLast()
   {
     var error = new InvalidOperationException(Secret);
+    var steps = new List<string>();
     string[] entries = [];
-    var isListening = true;
-    var thread = new Thread(() =>
-    {
-      var dispatcher = Dispatcher.CurrentDispatcher;
-      using (var errors = new UnhandledErrors(_log, _files, dispatcher))
+    using var errors = new UnhandledErrors(
+      _log,
+      _files,
+      () =>
       {
-        // The process of the test must go on. In the program nobody sets this.
-        dispatcher.UnhandledException += (_, e) => e.Handled = true;
-        dispatcher.BeginInvoke(() => throw error);
-        dispatcher.BeginInvokeShutdown(DispatcherPriority.Background);
-        Dispatcher.Run();
-
-        errors.OnThreadError(this, new UnhandledExceptionEventArgs(error, isTerminating: true));
-        errors.OnThreadError(this, new UnhandledExceptionEventArgs(new IOException(Secret), isTerminating: true));
-
         // Nothing but the handler has flushed the log.
         entries = ReadEntries(isFlushed: true);
-        isListening = false;
-      }
-    });
-    thread.SetApartmentState(ApartmentState.STA);
-    thread.Start();
-    Assert.True(thread.Join(Timeout));
+        steps.Add("release");
+      },
+      () => steps.Add("end"));
 
-    Assert.False(isListening);
-    var first = entries.Where(entry => entry.StartsWith('[')).ToArray();
-    Assert.Equal(2, first.Length);
-    Assert.StartsWith("[ERR] Unhandled error, UserInterface: System.InvalidOperationException", first[0], StringComparison.Ordinal);
-    Assert.StartsWith("[ERR] Unhandled error, Thread: System.IO.IOException", first[1], StringComparison.Ordinal);
+    errors.OnInterfaceError(error);
+    errors.OnThreadError(this, new UnhandledExceptionEventArgs(error, isTerminating: true));
+
+    Assert.StartsWith(
+      "[ERR] Unhandled error, UserInterface: System.InvalidOperationException", Assert.Single(entries), StringComparison.Ordinal);
+    Assert.Equal(["release", "end"], steps);
+  }
+
+  [Fact]
+  [Trait("Requirement", "SEC-3")]
+  [Trait("Requirement", "NFR-6")]
+  public void OnThreadError_ReleaseFails_EndsTheProcessBeforeWindowsGetsTheMessage()
+  {
+    var ends = 0;
+    using var errors = new UnhandledErrors(_log, _files, () => throw new TimeoutException(), () => ends++);
+
+    Assert.Throws<TimeoutException>(
+      () => errors.OnThreadError(this, new UnhandledExceptionEventArgs(new IOException(Secret), isTerminating: true)));
+
+    Assert.Equal(1, ends);
+    Assert.StartsWith(
+      "[ERR] Unhandled error, Thread: System.IO.IOException", Assert.Single(ReadEntries()), StringComparison.Ordinal);
   }
 
   [Fact]
   [Trait("Requirement", "LOG-1")]
   public void OnTaskError_UnobservedError_IsLoggedWithTheInnerError()
   {
-    using var errors = new UnhandledErrors(_log, _files, Dispatcher.CurrentDispatcher);
+    using var errors = new UnhandledErrors(_log, _files, () => { }, () => { });
 
     errors.OnTaskError(null, new UnobservedTaskExceptionEventArgs(new AggregateException(new TimeoutException(Secret))));
 
@@ -302,6 +308,12 @@ public sealed class ProgramLogTests : IDisposable
     _log.OnObstaclesChanged(AutoCorrectionObstacles.MissingLayout);
     _log.OnHookReinstalled();
     _log.OnFocusMayMove();
+    _log.OnLayoutMayChange();
+    _log.OnHookInstalled(TimeSpan.FromSeconds(1));
+    _log.OnPuntoSwitcherFound();
+    _log.OnRulesInConflict(1);
+    _log.OnDataNotLoaded(Language.Russian, typeof(IOException));
+    _log.OnStopIncomplete();
     _log.OnFocusChanged(new FocusSnapshot(default, FieldState.Text, Secret), reading);
     _log.OnLayoutRead(reading);
     _log.OnLayoutsChanged(layouts);

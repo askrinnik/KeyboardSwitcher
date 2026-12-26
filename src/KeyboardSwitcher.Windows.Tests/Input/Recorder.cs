@@ -34,6 +34,9 @@ internal sealed class Recorder : ICorrectionCommands, ICorrectionEvents, IInputE
   /// <summary>How often the focus could move.</summary>
   public int Moves { get; private set; }
 
+  /// <summary>How often the layout could change.</summary>
+  public int LayoutKeys { get; private set; }
+
   /// <summary>Called at every reset of the buffer, for example to simulate an error inside the engine.</summary>
   public Action<BufferResetReason> OnReset { get; set; } = _ => { };
 
@@ -88,6 +91,8 @@ internal sealed class Recorder : ICorrectionCommands, ICorrectionEvents, IInputE
   public void OnHookReinstalled() => Reinstalls++;
 
   public void OnFocusMayMove() => Moves++;
+
+  public void OnLayoutMayChange() => LayoutKeys++;
 
   public void OnProblem(InputProblem problem, Type? exceptionType) => Problems.Enqueue((problem, exceptionType));
 }

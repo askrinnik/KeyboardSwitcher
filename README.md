@@ -48,6 +48,12 @@ dotnet build src/KeyboardSwitcher.slnx
 dotnet test --solution src/KeyboardSwitcher.slnx --no-build
 ```
 
+There is no tray icon yet. This PowerShell command ends a running program:
+
+```powershell
+[Threading.EventWaitHandle]::OpenExisting('Local\KeyboardSwitcher.Stop').Set()
+```
+
 ## License
 
 The code is under the [MIT license](LICENSE).
