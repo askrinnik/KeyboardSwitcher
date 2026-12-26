@@ -75,6 +75,88 @@ public class LayoutSwitcherTests
     Assert.Equal(InputOutcome.LayoutNotChanged, desk.Outcomes[0]);
   }
 
+  [Theory]
+  [InlineData(LayoutSwitchMethod.Shortcut, 45, 60)]
+  [InlineData(LayoutSwitchMethod.Request, 145, 165)]
+  [Trait("Requirement", "FR-11")]
+  public void Switch_ShellIgnoresAPressTooSoonAfterAChange_WaitsBeforeTheNextOne(
+    LayoutSwitchMethod method, int shortest, int longest)
+  {
+    var desk = DeskWithThreeLayouts(method);
+    desk.Program.ShortcutPause = 40;
+
+    var time = Replace(desk);
+
+    Assert.Equal((FakeLayoutSystem.Russian, 2), ((int)desk.Program.Layout, desk.Program.Shortcuts));
+    Assert.Equal(InputOutcome.Completed, desk.Outcomes[0]);
+    Assert.InRange(time.TotalMilliseconds, shortest, longest);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-11")]
+  public void Switch_NextCorrectionFollowsAtOnce_KeepsThePause()
+  {
+    var desk = new ReplacementDesk(AtTheEnd with { LayoutSwitch = LayoutSwitchMethod.Shortcut });
+    desk.Program.ShortcutPause = 40;
+
+    Replace(desk, "ghbdtn hello ");
+
+    Assert.Equal("привет hello ", desk.Program.Screen);
+    Assert.Equal((FakeLayoutSystem.English, 2), ((int)desk.Program.Layout, desk.Program.Shortcuts));
+  }
+
+  [Theory]
+  [InlineData(1)]
+  [InlineData(2)]
+  [Trait("Requirement", "FR-11")]
+  public void Switch_OnePressIsLost_RepeatsIt(int lostPress)
+  {
+    var desk = DeskWithThreeLayouts(LayoutSwitchMethod.Shortcut);
+
+    // Longer than the pause of the program for the second press.
+    desk.Program.ShortcutPause = lostPress == 2 ? 60 : 0;
+    desk.Program.LostShortcuts = lostPress == 1 ? 1 : 0;
+
+    var time = Replace(desk);
+
+    Assert.Equal((FakeLayoutSystem.Russian, 3), ((int)desk.Program.Layout, desk.Program.Shortcuts));
+    Assert.Equal(InputOutcome.Completed, desk.Outcomes[0]);
+    Assert.Equal(0, desk.Program.Menus);
+    Assert.False(desk.AreKeysStuck);
+    Assert.InRange(time.TotalMilliseconds, 100, 250);
+  }
+
+  /// <summary>Both presses lead past the right layout, and the program has to notice it.</summary>
+  [Theory]
+  [InlineData(90, 30)]
+  [InlineData(90, 0)]
+  [Trait("Requirement", "FR-11")]
+  public void Switch_PressIsLateAndNotLost_StillEndsInTheRightLayout(int firstDelay, int secondDelay)
+  {
+    var desk = new ReplacementDesk(AtTheEnd with { LayoutSwitch = LayoutSwitchMethod.Shortcut });
+    desk.Program.ShortcutDelays.Enqueue(firstDelay);
+    desk.Program.ShortcutDelays.Enqueue(secondDelay);
+
+    Replace(desk);
+
+    Assert.Equal(InputOutcome.Completed, desk.Outcomes[0]);
+    Assert.Equal(FakeLayoutSystem.Russian, desk.Program.Layout);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-11")]
+  public void Switch_ProgramIsBusyAfterThePress_WaitsWithoutARepeatedPress()
+  {
+    var desk = new ReplacementDesk(AtTheEnd with { LayoutSwitch = LayoutSwitchMethod.Shortcut });
+    desk.Program.ShortcutDelays.Enqueue(200);
+    desk.Program.LookTime = 130;
+
+    Replace(desk);
+
+    Assert.Equal((FakeLayoutSystem.Russian, 1), ((int)desk.Program.Layout, desk.Program.Shortcuts));
+    Assert.Equal(InputOutcome.Completed, desk.Outcomes[0]);
+  }
+
   [Fact]
   [Trait("Requirement", "FR-43")]
   public void Switch_ProfileWithShortcut_SendsNoRequest()
@@ -97,8 +179,8 @@ public class LayoutSwitcherTests
 
     var time = Replace(_desk, "ghbdtn r");
 
-    // One press only: a second one could skip a layout if the first is late.
-    Assert.Single(_desk.Program.Calls, call => call.SequenceEqual(Shortcut));
+    // One repeated press only: nothing proves that they are lost, and late ones would skip a layout.
+    Assert.Equal(2, _desk.Program.Calls.Count(call => call.SequenceEqual(Shortcut)));
     Assert.Equal(InputOutcome.LayoutNotChanged, _desk.Outcomes[0]);
     Assert.Equal("привет r", _desk.Program.Screen);
     Assert.InRange(time.TotalMilliseconds, 100, 450);
@@ -193,6 +275,16 @@ public class LayoutSwitcherTests
     Assert.Equal(InputOutcome.Completed, _desk.Outcomes[^1]);
     Assert.Equal(FakeLayoutSystem.English, _desk.Program.Layout);
     Assert.InRange(time.TotalMilliseconds, 90, 110);
+  }
+
+  /// <summary>The shortcut goes from the English layout to the German one and then to the Russian one.</summary>
+  private static ReplacementDesk DeskWithThreeLayouts(LayoutSwitchMethod method)
+  {
+    var desk = new ReplacementDesk(AtTheEnd with { LayoutSwitch = method }, moreLayouts: FakeLayoutSystem.German);
+    desk.Program.Layouts.Remove(FakeLayoutSystem.Russian);
+    desk.Program.Layouts.Add(FakeLayoutSystem.Russian);
+    desk.Program.RequestDelay = null;
+    return desk;
   }
 
   /// <summary>Types a word in the wrong layout and returns how long the program works on it.</summary>

@@ -27,10 +27,6 @@ public sealed class InputThread : IDisposable
   private const uint WakeMessage = User32.ApplicationMessage + 1;
   private const nuint DeadlineTimer = 1;
 
-  // WS_POPUP, WS_EX_TOOLWINDOW, WS_EX_NOACTIVATE.
-  private const uint PopupStyle = 0x80000000;
-  private const uint HiddenStyle = 0x00000080 | 0x08000000;
-
   private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(2);
 
   private readonly IInputSystem _system;
@@ -150,12 +146,12 @@ public sealed class InputThread : IDisposable
 
   private void Run(Action? warmUp, TaskCompletionSource started)
   {
-    var module = Kernel32.GetModuleHandle(0);
-    nint windowClass = 0;
+    HiddenWindow? window = null;
     try
     {
-      windowClass = RegisterWindowClass(module);
-      _window = CreateWindow(windowClass, module);
+      // A message-only window does not get every system message.
+      window = new(_onMessage, isMessageOnly: false);
+      _window = window.Handle;
       warmUp?.Invoke();
       _handler.WarmUp();
       RunQueue();
@@ -185,47 +181,12 @@ public sealed class InputThread : IDisposable
       {
         _system.UnregisterRawInput();
         _system.UnregisterSessionEvents(_window);
-        User32.DestroyWindow(_window);
         _window = 0;
       }
 
-      if (windowClass != 0)
-      {
-        User32.UnregisterClass(windowClass, module);
-      }
-
+      window?.Dispose();
       _metrics.Dispose();
     }
-  }
-
-  private unsafe nint RegisterWindowClass(nint module)
-  {
-    // Two objects of this type must not share a class, because the class has the window procedure.
-    var name = $"KeyboardSwitcher.Input.{Guid.NewGuid():N}";
-    fixed (char* namePointer = name)
-    {
-      var windowClass = new User32.WindowClass
-      {
-        Size = (uint)Unsafe.SizeOf<User32.WindowClass>(),
-        Procedure = Marshal.GetFunctionPointerForDelegate(_onMessage),
-        Module = module,
-        Name = (nint)namePointer,
-      };
-      var atom = User32.RegisterClassEx(windowClass);
-
-      return atom != 0 ? atom : throw new Win32Exception(Marshal.GetLastPInvokeError());
-    }
-  }
-
-  /// <summary>
-  /// Creates a window that is never shown. It is a normal window and not a message-only one, because those do not get
-  /// every system message.
-  /// </summary>
-  private static nint CreateWindow(nint windowClass, nint module)
-  {
-    var window = User32.CreateWindowEx(HiddenStyle, windowClass, 0, PopupStyle, 0, 0, 0, 0, 0, 0, module, 0);
-
-    return window != 0 ? window : throw new Win32Exception(Marshal.GetLastPInvokeError());
   }
 
   /// <summary>Without these the program works with some limits, so a failure is only reported.</summary>

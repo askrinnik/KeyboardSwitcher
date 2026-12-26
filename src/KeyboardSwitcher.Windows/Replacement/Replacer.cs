@@ -44,6 +44,7 @@ internal sealed class Replacer(
 
   private readonly KeySequence _sequence = new();
   private readonly KeySender _sender = new(system);
+  private readonly TypingTarget _target = new(system, getFocus);
   private readonly LayoutSwitcher _switcher = new(system, new KeySender(system), layouts, time);
 
   /// <summary>Replaces the text and changes the layout.</summary>
@@ -144,21 +145,8 @@ internal sealed class Replacer(
   private long After(long timestamp, TimeSpan span) =>
     timestamp + (long)(span.TotalSeconds * time.TimestampFrequency);
 
-  /// <summary>Looks for a reason not to type (NFR-4).</summary>
-  private InputOutcome? FindObstacle(ReplacementRequest request)
-  {
-    // The snapshot knows the field inside the window and passwords, but it can be some milliseconds old.
-    var focus = getFocus();
-    if (focus.Field != request.Field
-      || focus.State != FieldState.Text
-      || system.FindFocusedWindow() != WindowOf(request))
-    {
-      return InputOutcome.FocusChanged;
-    }
-
-    var unexpected = ModifierKeys.Read(system).Kinds & ~(request.HeldModifiers | HotkeyModifiers.Shift);
-    return unexpected != HotkeyModifiers.None ? InputOutcome.ModifierHeld : null;
-  }
+  private InputOutcome? FindObstacle(ReplacementRequest request) =>
+    _target.FindObstacle(request.Field, request.HeldModifiers);
 
   private bool SwitchLayout(ReplacementRequest request, long deadline) =>
     request.TargetLayout is not { } target

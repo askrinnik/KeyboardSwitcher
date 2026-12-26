@@ -57,6 +57,7 @@ public class LayoutSystemTests(WindowsLayouts windows)
   [Trait("Requirement", "FR-4")]
   public void TryRead_ReadTwice_DoesNotDisturbTheKeyboard(string id)
   {
+    using var list = WindowsLayouts.ReserveList();
     var handle = windows.GetHandle(id);
     var isDeadKeyPressed = id == InternationalId;
     if (isDeadKeyPressed)

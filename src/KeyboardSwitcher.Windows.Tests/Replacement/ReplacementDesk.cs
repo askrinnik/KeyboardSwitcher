@@ -8,7 +8,9 @@ using KeyboardSwitcher.Core.Tests.Layouts;
 using KeyboardSwitcher.Windows.Layouts;
 using KeyboardSwitcher.Windows.Native;
 using KeyboardSwitcher.Windows.Replacement;
+using KeyboardSwitcher.Windows.Selection;
 using KeyboardSwitcher.Windows.Tests.Layouts;
+using KeyboardSwitcher.Windows.Tests.Selection;
 
 namespace KeyboardSwitcher.Windows.Tests.Replacement;
 
@@ -59,6 +61,10 @@ internal sealed class ReplacementDesk : ICorrectionCommands, ICorrectionEvents
       FakeLayoutSystem.With([FakeLayoutSystem.English, FakeLayoutSystem.Russian, .. moreLayouts]));
     Focus = new(new(FakeProgram.Window), FieldState.Text, "test", ActiveLayout.Working(Language.English));
     Replacer = new(Program, Layouts, () => Focus, (problem, error) => Problems.Add((problem, error?.GetType())), Time);
+    Clipboard = new(Time);
+    Program.OnControlKey = Clipboard.PressControlKey;
+    Selection = new(
+      Program, Clipboard, Layouts, () => Focus, (problem, error) => Problems.Add((problem, error?.GetType())), Time);
     _sender = new(Program);
 
     settings ??= AppSettings.Default;
@@ -71,6 +77,11 @@ internal sealed class ReplacementDesk : ICorrectionCommands, ICorrectionEvents
   public FakeTime Time { get; } = new();
 
   public FakeProgram Program { get; }
+
+  /// <summary>The clipboard, and how the program uses it.</summary>
+  public FakeClipboard Clipboard { get; }
+
+  public SelectionConverter Selection { get; }
 
   public LayoutReader Layouts { get; }
 
@@ -165,14 +176,24 @@ internal sealed class ReplacementDesk : ICorrectionCommands, ICorrectionEvents
       return false;
     }
 
-    var outcome = item.Request switch
+    if (item.Request is SelectionRequest selection)
+    {
+      Selection.Convert(selection, item.RequestedAt, (outcome, layout) =>
+      {
+        Outcomes.Add(outcome);
+        Engine.Complete(selection, outcome, layout);
+      });
+      return true;
+    }
+
+    var result = item.Request switch
     {
       ReplacementRequest replacement => Replacer.Replace(replacement, item.RequestedAt),
       ReplayRequest replay => Replacer.Replay(replay),
       _ => throw new InvalidOperationException("The replacement does not know this request."),
     };
-    Outcomes.Add(outcome);
-    Engine.Complete(item.Request, outcome);
+    Outcomes.Add(result);
+    Engine.Complete(item.Request, result);
     return true;
   }
 

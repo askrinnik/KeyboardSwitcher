@@ -18,7 +18,7 @@ namespace KeyboardSwitcher.IntegrationTests.Replacement;
 /// <remarks>All tests are explicit, see the project file.</remarks>
 [Collection(InputDesktopGroup.Name)]
 [Trait("Category", "Input")]
-public sealed class ReplacementTests : IDisposable
+public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
 {
   // The first word of each part is typed in the wrong layout, because the layout of the part before is still on. So a
   // series needs no change by the test and can be repeated at once.
@@ -28,38 +28,6 @@ public sealed class ReplacementTests : IDisposable
   /// <summary>Corrects only at the end of a word, so that the test knows the moment.</summary>
   private static readonly ApplicationBehavior AtTheEnd = new() { Mode = ApplicationMode.Careful };
 
-  private readonly InputDesktop _desktop;
-  private readonly nint _english;
-  private readonly nint _russian;
-  private LiveProgram? _program;
-
-  public ReplacementTests(InputDesktop desktop)
-  {
-    InputDesktop.AssertAllowed();
-    if (WindowsLayouts.IsRunner)
-    {
-      // Unlike the tests of the tables, the shortcut of Windows needs a shell that knows the layout.
-      Assert.NotEqual(0, TestNative.LoadKeyboardLayout("00000419", 0));
-    }
-
-    var layouts = new WindowsLayouts();
-    _english = layouts.GetHandle("00000409");
-    _russian = layouts.GetHandle("00000419");
-
-    desktop.Prepare();
-    _desktop = desktop;
-    _desktop.Layout = _english;
-  }
-
-  public void Dispose()
-  {
-    _program?.Dispose();
-
-    // The other tests type in the English layout.
-    _desktop.Layout = _english;
-    _desktop.AssertClean(_program?.System.Real ?? new InputSystem());
-  }
-
   [Fact(Explicit = true)]
   [Trait("Requirement", "FR-11")]
   [Trait("Requirement", "FR-13")]
@@ -68,10 +36,10 @@ public sealed class ReplacementTests : IDisposable
     var program = Start(AtTheEnd);
 
     TestInput.Type("ghbdtn ");
-    _desktop.AssertText("привет ", program.Describe);
+    Desktop.AssertText("привет ", program.Describe);
     program.WaitUntilIdle();
 
-    Assert.Equal(_russian, _desktop.Layout);
+    Assert.Equal(Russian, Desktop.Layout);
     Assert.Equal(InputOutcome.Completed, Assert.Single(program.Corrections).Outcome);
     Assert.Empty(program.Problems);
   }
@@ -85,18 +53,18 @@ public sealed class ReplacementTests : IDisposable
     for (var round = 0; round < 60; round++)
     {
       var (keys, typed, corrected) = round % 2 == 0 ? ("ghbdtn", "ghbdtn", "привет ") : ("hello", "руддщ", "hello ");
-      _desktop.Tell("clear");
+      Desktop.Tell("clear");
       TestInput.Type(keys);
-      _desktop.AssertText(typed);
+      Desktop.AssertText(typed);
 
       var start = Stopwatch.GetTimestamp();
       TestInput.Press(' ');
-      while (_desktop.Text != corrected && Stopwatch.GetElapsedTime(start) < TimeSpan.FromSeconds(2))
+      while (Desktop.Text != corrected && Stopwatch.GetElapsedTime(start) < TimeSpan.FromSeconds(2))
       {
       }
 
       times.Add(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
-      _desktop.AssertText(corrected);
+      Desktop.AssertText(corrected);
       program.WaitUntilIdle();
     }
 
@@ -127,7 +95,7 @@ public sealed class ReplacementTests : IDisposable
     // A few wrong rounds are enough to see the cause, and each of them takes seconds.
     for (var round = 0; round < 60 && report.WrongRounds < 3; round++)
     {
-      _desktop.Tell("clear");
+      Desktop.Tell("clear");
       foreach (var key in Keys)
       {
         TestInput.Type(key.ToString());
@@ -136,7 +104,7 @@ public sealed class ReplacementTests : IDisposable
 
       var start = Stopwatch.GetTimestamp();
       var text = "";
-      while ((text = _desktop.Text) != Text && Stopwatch.GetElapsedTime(start) < TimeSpan.FromSeconds(2))
+      while ((text = Desktop.Text) != Text && Stopwatch.GetElapsedTime(start) < TimeSpan.FromSeconds(2))
       {
         Thread.Sleep(1);
       }
@@ -148,7 +116,7 @@ public sealed class ReplacementTests : IDisposable
         facts = program.Describe();
 
         // One mistake must not make the next rounds wrong.
-        _desktop.Layout = _english;
+        Desktop.Layout = English;
         program.WaitForLayout(Language.English);
       }
     }
@@ -164,14 +132,14 @@ public sealed class ReplacementTests : IDisposable
   {
     var program = Start(AtTheEnd);
     TestInput.Type("ghbdtn ");
-    _desktop.AssertText("привет ", program.Describe);
+    Desktop.AssertText("привет ", program.Describe);
 
     TestInput.Press(TestInput.Pause);
     TestInput.Type("a ");
 
-    _desktop.AssertText("ghbdtn a ", program.Describe);
+    Desktop.AssertText("ghbdtn a ", program.Describe);
     program.WaitUntilIdle();
-    Assert.Equal(_english, _desktop.Layout);
+    Assert.Equal(English, Desktop.Layout);
     Assert.Empty(program.Problems);
   }
 
@@ -200,7 +168,7 @@ public sealed class ReplacementTests : IDisposable
 
     TestInput.Type(" ");
 
-    _desktop.AssertText(expected, program.Describe);
+    Desktop.AssertText(expected, program.Describe);
     program.WaitUntilIdle();
     Assert.False(program.System.IsKeyDown(0xA0));
     Assert.Empty(program.Problems);
@@ -216,9 +184,9 @@ public sealed class ReplacementTests : IDisposable
 
     TestInput.Type(keys);
 
-    _desktop.AssertText(expected, program.Describe);
+    Desktop.AssertText(expected, program.Describe);
     program.WaitUntilIdle();
-    Assert.Equal(_russian, _desktop.Layout);
+    Assert.Equal(Russian, Desktop.Layout);
     Assert.Empty(program.Problems);
   }
 
@@ -233,32 +201,56 @@ public sealed class ReplacementTests : IDisposable
 
     TestInput.Type(Keys);
 
-    _desktop.AssertText(Text, program.Describe);
+    Desktop.AssertText(Text, program.Describe);
     Assert.Empty(program.Problems);
   }
 
+  /// <summary>
+  /// With three layouts the shortcut leads to the other English layout first, so the correction needs a second press.
+  /// </summary>
   [Theory(Explicit = true)]
-  [InlineData(LayoutSwitchMethod.Shortcut)]
-  [InlineData(LayoutSwitchMethod.Request)]
+  [InlineData(LayoutSwitchMethod.Shortcut, 2)]
+  [InlineData(LayoutSwitchMethod.Shortcut, 3)]
+  [InlineData(LayoutSwitchMethod.Request, 2)]
+  [InlineData(LayoutSwitchMethod.Request, 3)]
   [Trait("Requirement", "FR-11")]
   [Trait("Requirement", "FR-43")]
-  public void Type_LayoutNeedsTheShortcut_ChangesAndLeavesNoMenuOpen(LayoutSwitchMethod method)
+  public void Type_LayoutNeedsTheShortcut_ChangesAndLeavesNoMenuOpen(LayoutSwitchMethod method, int installedLayouts)
   {
-    var program = Start(AtTheEnd with { LayoutSwitch = method });
-    if (method == LayoutSwitchMethod.Request)
+    using var list = WindowsLayouts.ReserveList();
+    if (installedLayouts == 3 && WindowsLayouts.IsRunner)
     {
-      _desktop.Tell("ignore request");
+      // The shell has to know it, see the base class.
+      Assert.NotEqual(0, TestNative.LoadKeyboardLayout("00020409", 0));
     }
 
-    // An open menu would get the keys of the second word.
-    TestInput.Type("ghbdtn rfr ");
+    Layouts.KeepOnly(installedLayouts == 2
+      ? [English, Russian]
+      : [English, Russian, Layouts.GetHandle("00020409")]);
+    var program = Start(AtTheEnd with { LayoutSwitch = method });
+    for (var round = 0; round < 10; round++)
+    {
+      Desktop.Tell("clear");
+      Desktop.Layout = English;
+      program.WaitForLayout(Language.English);
+      if (method == LayoutSwitchMethod.Request)
+      {
+        Desktop.Tell("ignore request");
+      }
 
-    _desktop.AssertText("привет как ", program.Describe);
-    program.WaitUntilIdle();
-    Assert.True(_desktop.Layout == _russian && _desktop.HasForeground, program.Describe());
-    var correction = Assert.Single(program.Corrections);
-    Assert.True(correction.Outcome == InputOutcome.Completed, program.Describe());
-    TypingReport.Print($"layout by the shortcut, method {method}", [correction.Duration.TotalMilliseconds]);
+      // An open menu would get the keys of the second word.
+      TestInput.Type("ghbdtn rfr ");
+
+      Desktop.AssertText("привет как ", program.Describe);
+      program.WaitUntilIdle();
+      Assert.True(Desktop.Layout == Russian && Desktop.HasForeground, program.Describe());
+      Assert.True(program.Corrections.Count == round + 1, program.Describe());
+      Assert.True(program.Corrections.All(report => report.Outcome == InputOutcome.Completed), program.Describe());
+    }
+
+    TypingReport.Print(
+      $"layout by the shortcut, method {method}, {installedLayouts} layouts",
+      program.Corrections.Select(report => report.Duration.TotalMilliseconds));
     Assert.Empty(program.Problems);
   }
 
@@ -274,7 +266,7 @@ public sealed class ReplacementTests : IDisposable
     TestInput.Send(TestInput.Shift, isDown: false);
     TestInput.Type("ello world ");
 
-    _desktop.AssertText("Hello world ", program.Describe);
+    Desktop.AssertText("Hello world ", program.Describe);
     program.WaitUntilIdle();
     Assert.False(program.System.IsCapsLockOn());
     Assert.Empty(program.Problems);
@@ -298,7 +290,7 @@ public sealed class ReplacementTests : IDisposable
     TestInput.Send(altGr with { IsDown = false });
     TestInput.Type(" ");
 
-    _desktop.AssertText("привет ₽ ", program.Describe);
+    Desktop.AssertText("привет ₽ ", program.Describe);
     program.WaitUntilIdle();
     var added = program.System.AddedKeys.ToArray();
     TypingReport.Print("keys that Windows added to AltGr", string.Join(", ", added.Select(key =>
@@ -327,11 +319,5 @@ public sealed class ReplacementTests : IDisposable
   {
     var start = Stopwatch.GetTimestamp();
     SpinWait.SpinUntil(() => Stopwatch.GetElapsedTime(start).TotalMilliseconds >= milliseconds);
-  }
-
-  private LiveProgram Start(ApplicationBehavior behavior, string process = LiveProgram.TestWindow)
-  {
-    _program = new(behavior, process);
-    return _program;
   }
 }

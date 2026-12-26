@@ -50,4 +50,24 @@ internal static partial class Kernel32
 
   [LibraryImport("kernel32.dll")]
   internal static partial uint WaitForSingleObject(nint handle, uint milliseconds);
+
+  /// <summary>The kind of memory that the clipboard takes (GMEM_MOVEABLE).</summary>
+  internal const uint MovableMemory = 0x2;
+
+  [LibraryImport("kernel32.dll")]
+  internal static partial nint GlobalAlloc(uint flags, nuint size);
+
+  [LibraryImport("kernel32.dll")]
+  internal static partial nint GlobalFree(nint memory);
+
+  [LibraryImport("kernel32.dll")]
+  internal static partial nuint GlobalSize(nint memory);
+
+  /// <summary>Returns the address, or zero if the handle is not such memory.</summary>
+  [LibraryImport("kernel32.dll")]
+  internal static partial nint GlobalLock(nint memory);
+
+  [LibraryImport("kernel32.dll")]
+  [return: MarshalAs(UnmanagedType.Bool)]
+  internal static partial bool GlobalUnlock(nint memory);
 }

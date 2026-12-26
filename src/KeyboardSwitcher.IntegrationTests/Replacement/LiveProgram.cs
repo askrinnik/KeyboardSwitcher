@@ -9,6 +9,7 @@ using KeyboardSwitcher.Windows.Focus;
 using KeyboardSwitcher.Windows.Input;
 using KeyboardSwitcher.Windows.Layouts;
 using KeyboardSwitcher.Windows.Replacement;
+using KeyboardSwitcher.Windows.Selection;
 using KeyboardSwitcher.Windows.Tests.Replacement;
 
 namespace KeyboardSwitcher.IntegrationTests.Replacement;
@@ -16,7 +17,7 @@ namespace KeyboardSwitcher.IntegrationTests.Replacement;
 /// <summary>All threads of the program with the shipped data, connected as the application does it.</summary>
 /// <remarks>
 /// <code>
-/// focus thread --> input thread with the engine --> replacement thread --> SendInput
+/// focus thread --> input thread with the engine --> replacement thread, selection thread --> SendInput
 /// </code>
 /// </remarks>
 internal sealed class LiveProgram
@@ -33,8 +34,10 @@ internal sealed class LiveProgram
   private readonly AppSettings _settings;
   private readonly InputThread _input;
   private readonly ReplacementThread _replacement;
+  private readonly SelectionThread _selection;
   private readonly FocusThread _focus;
   private ActiveLayout? _knownLayout;
+  private PostedReading? _lastReading;
 
   /// <summary>Starts everything and waits until the focused field is known.</summary>
   /// <param name="behavior">The profile of the test window.</param>
@@ -60,10 +63,13 @@ internal sealed class LiveProgram
     _input = new(engine, this, this, time, System);
     _focus = new(layouts, chosen, this, time);
     _replacement = new(layouts, () => _focus.Current, this, time, new ObservedReplacementSystem(Tell));
+    _selection = new(
+      layouts, () => _focus.Current, this, time, new ObservedReplacementSystem(Tell), new ClipboardSystem());
 
     try
     {
       _replacement.Start(_input);
+      _selection.Start(_input);
       _input.Start();
       _focus.Start();
       Assert.True(
@@ -97,10 +103,18 @@ internal sealed class LiveProgram
         .Prepend($"Installed layouts: {installed}. Problems: {string.Join(", ", Problems)}. Steps:"));
   }
 
-  /// <summary>Waits until the engine knows the layout of the window.</summary>
+  /// <summary>
+  /// Waits until the engine knows a layout that the test has set. Only a reading after the call counts: the focus thread
+  /// may still have an older one of the same layout, while the engine itself has changed the layout since.
+  /// </summary>
   public void WaitForLayout(Language language)
   {
-    Assert.True(InputDesktop.WaitFor(() => _focus.Current.Layout.Language == language), "The layout is not seen.");
+    var start = TimeProvider.System.GetTimestamp();
+    Assert.True(
+      InputDesktop.WaitFor(() => Volatile.Read(ref _lastReading) is { } last
+        && last.ObservedAt >= start
+        && last.Language == language),
+      "The layout is not seen.");
     Flush();
   }
 
@@ -120,6 +134,7 @@ internal sealed class LiveProgram
     // The input thread sends its held keys at the end, so it is the first one.
     _input.Dispose();
     _replacement.Dispose();
+    _selection.Dispose();
     _focus.Dispose();
   }
 
@@ -141,7 +156,11 @@ internal sealed class LiveProgram
     _replacement.Release(keys);
   }
 
-  public void ConvertSelection(SelectionRequest request) => Problems.Enqueue("Unexpected request for the selection");
+  public void ConvertSelection(SelectionRequest request)
+  {
+    Tell("engine: convert the selection");
+    _selection.ConvertSelection(request);
+  }
 
   public void OfferRule(RuleOffer offer)
   {
@@ -185,6 +204,7 @@ internal sealed class LiveProgram
     }
 
     _input.Post(engine => engine.ChangeLayout(layout.Active, layout.ObservedAt));
+    Volatile.Write(ref _lastReading, new(layout.Active.Language, layout.ObservedAt));
   }
 
   public void OnLayoutsChanged(LayoutSnapshot layouts)
@@ -211,4 +231,7 @@ internal sealed class LiveProgram
     _input.Post(_ => done.Set());
     Assert.True(done.Wait(TimeSpan.FromSeconds(10)));
   }
+
+  /// <summary>A reading that is on its way to the engine.</summary>
+  private sealed record PostedReading(Language? Language, long ObservedAt);
 }
