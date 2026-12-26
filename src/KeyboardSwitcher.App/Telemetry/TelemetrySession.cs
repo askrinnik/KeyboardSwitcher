@@ -19,10 +19,13 @@ internal sealed class TelemetrySession
   private const string RuntimeMeterName = "System.Runtime";
 
   private readonly ExportDeadline _deadline = new();
+  private readonly ITelemetryExporters _exporters;
   private readonly OpenTelemetrySdk _sdk;
 
+  /// <summary>Starts the collection. The session disposes the exporters at its end.</summary>
   public TelemetrySession(ITelemetryExporters exporters)
   {
+    _exporters = exporters;
     _sdk = OpenTelemetrySdk.Create(builder =>
     {
       // The SDK reads many OTEL_* variables from the environment of the user: addresses, headers, certificates, files
@@ -68,6 +71,7 @@ internal sealed class TelemetrySession
       () => _sdk.TracerProvider.Shutdown(_deadline.RemainingMilliseconds),
       () => _sdk.MeterProvider.Shutdown(_deadline.RemainingMilliseconds),
       () => _sdk.LoggerProvider.Shutdown(_deadline.RemainingMilliseconds));
+    _exporters.Dispose();
     _sdk.Dispose();
   }
 

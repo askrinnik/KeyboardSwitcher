@@ -54,6 +54,11 @@ internal static class TelemetryWarmUp
 
     public void AddTo(LoggerProviderBuilder logs, ExportDeadline deadline) =>
       logs.AddProcessor(new BatchLogRecordExportProcessor(new NoExporter<LogRecord>()));
+
+    public void Dispose()
+    {
+      // There is no connection.
+    }
   }
 
   private sealed class NoExporter<T> : BaseExporter<T>

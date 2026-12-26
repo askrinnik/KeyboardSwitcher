@@ -5,6 +5,7 @@ using KeyboardSwitcher.App.Telemetry;
 using KeyboardSwitcher.App.Tests.Logging;
 using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.Windows.Input;
+using KeyboardSwitcher.Windows.Tests;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 
@@ -38,18 +39,19 @@ public sealed class TelemetryExportTests : IAsyncDisposable
   [Theory]
   [Trait("Requirement", "TEL-5")]
   [InlineData("localhost", "127.0.0.1")]
+  [InlineData("localhost", "[::1]")]
   [InlineData("127.0.0.1", "127.0.0.1")]
   [InlineData("[::1]", "[::1]")]
-  public async Task Export_TurnedOn_SendsTracesMetricsAndLog(string host, string usedHost)
+  public async Task Export_TurnedOn_SendsTracesMetricsAndLog(string host, string listeningHost)
   {
-    await using var receiver = await TestReceiver.StartAsync(address: IPAddress.Parse(usedHost));
+    await using var receiver = await TestReceiver.StartAsync(address: IPAddress.Parse(listeningHost));
     var export = Create(receiver.CreateSettings(host));
     Send(export);
     await EndAsync(export);
 
     Assert.Equal(AllServices, PathsOf(receiver));
     Assert.All(receiver.Requests, request =>
-      Assert.Contains($"Host: {usedHost}:{receiver.Port}", request.Headers, StringComparison.Ordinal));
+      Assert.Contains($"Host: {host}:{receiver.Port}", request.Headers, StringComparison.Ordinal));
     var content = string.Concat(receiver.Requests.Select(request => request.Content));
     Assert.Contains("correction.auto", content, StringComparison.Ordinal);
     Assert.Contains("keyboardswitcher.corrections", content, StringComparison.Ordinal);
@@ -105,6 +107,7 @@ public sealed class TelemetryExportTests : IAsyncDisposable
     Send(export);
     export.ChangeSettings(second.CreateSettings() with { IsOn = false });
     await export.Work;
+    Guard.WaitFor(() => first.OpenConnections == 0 && second.OpenConnections == 0);
     Assert.Equal(AllServices, PathsOf(second));
     Assert.Equal(requests, first.Requests.Count);
     Assert.False(HasListeners());
@@ -314,19 +317,6 @@ public sealed class TelemetryExportTests : IAsyncDisposable
     Assert.True(export.Work.IsFaulted);
   }
 
-  [Theory]
-  [Trait("Requirement", "SEC-1")]
-  [InlineData("http://localhost:4317", "http://127.0.0.1:4317/")]
-  [InlineData("https://LOCALHOST", "https://127.0.0.1/")]
-  [InlineData("http://127.0.0.1:4317", "http://127.0.0.1:4317/")]
-  [InlineData("https://[::1]:4317", "https://[::1]:4317/")]
-  public void CreateEndpoint_AllowedAddresses_HasNoNameToResolve(string text, string expected)
-  {
-    Assert.True(TelemetryAddress.TryCreate(text, out var address, out _));
-
-    Assert.Equal(expected, OtlpExporters.CreateEndpoint(address).AbsoluteUri);
-  }
-
   [Fact]
   [Trait("Requirement", "SEC-1")]
   public async Task Export_ProxyInTheEnvironment_GetsNothing()
@@ -355,28 +345,13 @@ public sealed class TelemetryExportTests : IAsyncDisposable
     await process.WaitForExitAsync(TestContext.Current.CancellationToken);
 
     Assert.Equal(0, proxy.Connections);
-    Assert.Contains("Total: 3, Errors: 0, Failed: 0", output, StringComparison.Ordinal);
+    Assert.Contains("Total: 4, Errors: 0, Failed: 0", output, StringComparison.Ordinal);
     Assert.Equal(0, process.ExitCode);
   }
 
   [Fact]
   [Trait("Requirement", "SEC-1")]
-  public void Constructor_ProxyOfWindows_IsReplacedByVariables()
-  {
-    string[] names = ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"];
-    using var variables = new EnvironmentVariables(names.ToDictionary(name => name, _ => (string?)null));
-
-    _ = new OtlpExporters(TelemetryAddress.Default);
-
-    // .NET ignores the settings of Windows only if a variable names a proxy.
-    Assert.Equal(
-      [ProcessVariables.DeadProxy, ProcessVariables.DeadProxy, ProcessVariables.DeadProxy, ProcessVariables.DirectHosts],
-      names.Select(Environment.GetEnvironmentVariable));
-  }
-
-  [Fact]
-  [Trait("Requirement", "SEC-1")]
-  public void SourceCode_BanOfNetworkApis_HasNoException()
+  public void SourceCode_BanOfNetworkApis_HasOneException()
   {
     var folder = new DirectoryInfo(AppContext.BaseDirectory);
     while (!File.Exists(Path.Combine(folder.FullName, "KeyboardSwitcher.slnx")))
@@ -386,11 +361,15 @@ public sealed class TelemetryExportTests : IAsyncDisposable
 
     // Split, so that this file does not find itself.
     string[] types = [".cs", ".csproj", ".props", ".targets", ".editorconfig", ".globalconfig"];
-    var files = Directory.EnumerateFiles(folder.FullName, "*", SearchOption.AllDirectories)
+    const string rule = "RS" + "0030";
+    var lines = Directory.EnumerateFiles(folder.FullName, "*", SearchOption.AllDirectories)
       .Where(path => types.Contains(Path.GetExtension(path)))
-      .Where(path => File.ReadAllText(path).Contains("RS" + "0030", StringComparison.Ordinal));
+      .SelectMany(File.ReadLines, (path, line) => (Name: Path.GetRelativePath(folder.FullName, path), Line: line))
+      .Where(item => item.Line.Contains(rule, StringComparison.Ordinal));
 
-    Assert.Empty(files);
+    var exception = Assert.Single(lines);
+    Assert.Equal(Path.Combine("KeyboardSwitcher.App", "Telemetry", "LoopbackConnections.cs"), exception.Name);
+    Assert.Equal($"  \"{rule}:Do not use banned APIs\",", exception.Line);
   }
 
   private static string[] PathsOf(TestReceiver receiver) =>

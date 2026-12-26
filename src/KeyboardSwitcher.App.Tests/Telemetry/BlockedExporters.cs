@@ -27,6 +27,11 @@ internal sealed class BlockedExporters : ITelemetryExporters
   public void AddTo(LoggerProviderBuilder logs, ExportDeadline deadline) =>
     logs.AddProcessor(new BatchLogRecordExportProcessor(new Exporter<LogRecord>(this)));
 
+  /// <summary>Does not release the exports: the end of the session must not depend on them.</summary>
+  public void Dispose()
+  {
+  }
+
   public void Release() => _released.TrySetResult();
 
   private sealed class Exporter<T>(BlockedExporters owner) : BaseExporter<T>

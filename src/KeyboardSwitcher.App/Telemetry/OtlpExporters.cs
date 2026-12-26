@@ -13,17 +13,8 @@ namespace KeyboardSwitcher.App.Telemetry;
 /// dropped: the queues of the SDK are bounded, and there is no second attempt (TEL-2).
 /// </summary>
 /// <remarks>
-/// The exporter uses its own HTTP client, because the program must not use network APIs (SEC-1). These are the ways out
-/// of the computer:
-/// <code>
-/// name server or "hosts" file for localhost     no name is resolved, the address is a literal
-/// proxy of Windows or of the environment        ProcessVariables
-/// redirect of the receiver                      the client of the exporter does not follow it
-/// other address from the environment            ProcessVariables
-/// request after the end of the telemetry        the exporters below ask the deadline
-/// </code>
-/// With https, Windows can download a missing issuer certificate from the address that the certificate of the receiver
-/// names. Such a request has no telemetry data.
+/// <see cref="LoopbackConnections"/> makes sure that nothing leaves this computer (SEC-1). The exporters below start no
+/// request after the deadline, and <see cref="Dispose"/> ends the requests that still run.
 /// </remarks>
 internal sealed class OtlpExporters : ITelemetryExporters
 {
@@ -37,10 +28,11 @@ internal sealed class OtlpExporters : ITelemetryExporters
   private const int MetricIntervalMilliseconds = 60_000;
 
   private readonly Uri _endpoint;
+  private readonly LoopbackConnections _connections = new();
 
   public OtlpExporters(TelemetryAddress address)
   {
-    _endpoint = CreateEndpoint(address);
+    _endpoint = address.Uri;
     ProcessVariables.Prepare();
   }
 
@@ -59,18 +51,21 @@ internal sealed class OtlpExporters : ITelemetryExporters
       .AddProcessor(new BatchLogRecordExportProcessor(new LogExporter(exporter, deadline)));
   }
 
-  /// <summary>Replaces the name <c>localhost</c>, which the "hosts" file can redefine, by an address.</summary>
-  /// <remarks>Containers and most receivers listen on IPv4. One that listens only on IPv6 needs <c>[::1]</c>.</remarks>
-  internal static Uri CreateEndpoint(TelemetryAddress address) =>
-    address.Uri.Host == "localhost" ? new UriBuilder(address.Uri) { Host = "127.0.0.1" }.Uri : address.Uri;
+  /// <summary>Closes the connections. The SDK would leave them open.</summary>
+  public void Dispose() => _connections.Dispose();
 
-  private OtlpExporterOptions CreateOptions() => new()
+  private OtlpExporterOptions CreateOptions()
   {
-    Endpoint = _endpoint,
-    Protocol = OtlpExportProtocol.Grpc,
-    TimeoutMilliseconds = TimeoutMilliseconds,
-    MaxRequestSizeBytes = MaxRequestBytes,
-  };
+    var options = new OtlpExporterOptions
+    {
+      Endpoint = _endpoint,
+      Protocol = OtlpExportProtocol.Grpc,
+      TimeoutMilliseconds = TimeoutMilliseconds,
+      MaxRequestSizeBytes = MaxRequestBytes,
+    };
+    _connections.Use(options);
+    return options;
+  }
 
   // The threads of the SDK go on with a full queue after the shutdown gave up waiting for them.
   private sealed class TraceExporter(OtlpExporterOptions options, ExportDeadline deadline) : OtlpTraceExporter(options)
