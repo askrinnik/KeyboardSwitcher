@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Interop;
+using KeyboardSwitcher.Core.Rules;
 using KeyboardSwitcher.Windows.Shell;
 using Microsoft.Win32;
 
@@ -54,6 +55,16 @@ internal sealed class SettingsWindow : Window, ISettingsWindow
     }
 
     Activate();
+  }
+
+  public void ShowRule(WordRule rule)
+  {
+    if (_model.ShowRule(rule) is { } section)
+    {
+      // The view of the section has to exist before it can get the keyboard.
+      UpdateLayout();
+      section.FocusRow();
+    }
   }
 
   /// <summary>Returns the size and the smallest size for a monitor.</summary>

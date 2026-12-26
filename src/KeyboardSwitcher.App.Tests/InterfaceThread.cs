@@ -11,9 +11,18 @@ internal static class InterfaceThread
 {
   private static readonly Lazy<Dispatcher> Current = new(Start);
 
+  private static readonly Lock Turn = new();
+
   /// <summary>Runs a test there. No test may show a window, because it would appear on the screen of the user.</summary>
-  public static void Run(Action test) =>
-    Current.Value.Invoke(test, DispatcherPriority.Normal, TestContext.Current.CancellationToken, Guard.Time);
+  public static void Run(Action test)
+  {
+    // The limit must not include the time of the other tests, which all need this thread. They would also run inside of a
+    // test that waits for something.
+    lock (Turn)
+    {
+      Current.Value.Invoke(test, DispatcherPriority.Normal, TestContext.Current.CancellationToken, Guard.Time);
+    }
+  }
 
   private static Dispatcher Start()
   {

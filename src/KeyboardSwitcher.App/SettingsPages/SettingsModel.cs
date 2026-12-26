@@ -2,6 +2,7 @@ using System.Windows.Markup;
 using CommunityToolkit.Mvvm.ComponentModel;
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.App.Texts;
+using KeyboardSwitcher.Core.Rules;
 
 namespace KeyboardSwitcher.App.SettingsPages;
 
@@ -44,6 +45,20 @@ internal sealed class SettingsModel : ObservableObject, IDisposable
   };
 
   public bool HasSaveProblem => _changes.SaveError is not null;
+
+  /// <summary>Selects the section for word rules and a rule in it.</summary>
+  /// <returns>The section, or null if there is none.</returns>
+  public RulesSection? ShowRule(WordRule rule)
+  {
+    var section = Sections.OfType<RulesSection>().FirstOrDefault();
+    if (section is not null)
+    {
+      Selected = section;
+      section.ShowRule(rule);
+    }
+
+    return section;
+  }
 
   /// <summary>Called when the user comes to the window.</summary>
   public void OnActivated()

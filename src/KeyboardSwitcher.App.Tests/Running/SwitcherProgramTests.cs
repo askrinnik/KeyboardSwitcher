@@ -1,7 +1,11 @@
+using System.Collections.Concurrent;
+using System.Diagnostics.Metrics;
+using KeyboardSwitcher.App.Offers;
 using KeyboardSwitcher.App.Running;
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.App.Tests.Logging;
 using KeyboardSwitcher.App.Tests.Telemetry;
+using KeyboardSwitcher.App.Tests.Tray;
 using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Rules;
 using KeyboardSwitcher.Core.Settings;
@@ -177,6 +181,72 @@ public sealed class SwitcherProgramTests : IDisposable
     _program.ChangeSettings(settings => settings with { WordRules = [keep, correct] });
 
     Guard.WaitFor(() => _interface.Problems.Contains(ProgramProblem.RulesInConflict));
+  }
+
+  /// <summary>The whole way of a word that the user undoes twice: it leaves the memory only after the consent.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-54")]
+  [Trait("Requirement", "SEC-2")]
+  [Trait("Requirement", "SEC-3")]
+  public async Task OnRuleOffered_WordIsUndoneTwice_IsWrittenOnlyAfterTheConsent()
+  {
+    var search = new TypedTextSearch("ghbdtn", "привет");
+    await using var receiver = await TestReceiver.StartAsync();
+    var measurements = new ConcurrentQueue<string>();
+    using var listener = ListenToMetrics(measurements);
+
+    // On from the start: a change of the running program takes effect a little later and could miss the corrections.
+    Assert.Null(new SettingsStore(_directory.ProgramFolder).Save(
+      AppSettings.Default with { Telemetry = receiver.CreateSettings() }));
+    Assert.True(_program.Start());
+    _windows.WaitForField();
+    var changes = new SettingsChanges(_program.ChangeSettings, error => throw error);
+    changes.Show(_program.State!.Settings);
+    var clock = new TimerClock();
+    using var offers = new RuleOfferModel(changes, _ => { }, () => true, action => action(), clock);
+
+    for (var round = 0; round < 2; round++)
+    {
+      Assert.Empty(_interface.Offers);
+      _windows.Layouts.Active = FakeLayoutSystem.English;
+      Guard.WaitFor(() => _program.State.ActiveLayout?.Handle == FakeLayoutSystem.English);
+      _windows.Type("ghbdtn ");
+      _windows.WaitUntilIdle();
+      _windows.Press(HookEvents.Pause, HookEvents.PauseScan);
+      _windows.WaitUntilIdle();
+    }
+
+    Guard.WaitFor(() => !_interface.Offers.IsEmpty);
+    var word = Assert.Single(_interface.Offers).Word;
+    Assert.Equal("ghbdtn", word);
+    offers.Offer(word);
+    clock.RunNext();
+    clock.RunNext();
+    Assert.False(offers.IsOpen);
+
+    // Something else is saved meanwhile.
+    _program.ChangeSettings(settings => settings with { IsAutoCorrectionOn = false });
+    Assert.Empty(search.Find(await File.ReadAllBytesAsync(SettingsPath, TestContext.Current.CancellationToken)));
+
+    offers.Offer(word);
+    offers.Accept.Execute(null);
+    await offers.LastAccept.WaitAsync(Guard.Time, TestContext.Current.CancellationToken);
+    Assert.NotEmpty(search.Find(await File.ReadAllBytesAsync(SettingsPath, TestContext.Current.CancellationToken)));
+
+    // The running program sends these every 5 seconds. The last export at the end has a limit that a slow computer
+    // exceeds. The consent is the last entry, so everything about the undone words and the offer comes before it.
+    Guard.WaitFor(() => new ReceivedTelemetry(receiver.Requests) is var sent
+      && sent.Spans.Count(name => name == "correction.auto") == 2
+      && sent.Spans.Count(name => name == "correction.manual") == 2
+      && sent.Entries.Count(entry => entry.StartsWith("Correction Undo: ", StringComparison.Ordinal)) == 2
+      && sent.Entries.Contains("Settings changed: WordRules"));
+    _directory.End(_program);
+    Assert.Empty(search.Find(_directory.ReadAll()));
+    Assert.All(receiver.Requests, request => Assert.Empty(search.Find(request.Body)));
+
+    // The metrics leave only once a minute, so they are checked where they come from.
+    Assert.Equal(2, measurements.Count(text => text.StartsWith("keyboardswitcher.corrections.undone=", StringComparison.Ordinal)));
+    Assert.All(measurements, text => Assert.Empty(search.Find(text)));
   }
 
   [Fact]
@@ -468,6 +538,28 @@ public sealed class SwitcherProgramTests : IDisposable
 
   private WordCorrector? LoadCorrector() => LanguageData.TryLoad(
     _directory.ProgramFolder, new(Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, TimeProvider.System));
+
+  /// <summary>Writes down every measurement of the program with its tags.</summary>
+  private static MeterListener ListenToMetrics(ConcurrentQueue<string> measurements)
+  {
+    var listener = new MeterListener
+    {
+      InstrumentPublished = (instrument, self) =>
+      {
+        if (instrument.Meter.Name.StartsWith("KeyboardSwitcher", StringComparison.Ordinal))
+        {
+          self.EnableMeasurementEvents(instrument);
+        }
+      },
+    };
+    listener.SetMeasurementEventCallback<long>((instrument, value, tags, _) => Add(instrument, value, tags));
+    listener.SetMeasurementEventCallback<double>((instrument, value, tags, _) => Add(instrument, value, tags));
+    listener.Start();
+    return listener;
+
+    void Add(Instrument instrument, object value, ReadOnlySpan<KeyValuePair<string, object?>> tags) =>
+      measurements.Enqueue($"{instrument.Name}={value} {string.Join(", ", tags.ToArray())}");
+  }
 
   private SwitcherProgram Create(FakeWindows windows) =>
     new(_directory.ProgramFolder, _interface, windows, windows.Clock, _instance);

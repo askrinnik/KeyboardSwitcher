@@ -53,6 +53,8 @@ menu key. A left click does nothing.
 | Settings | Opens the settings |
 | Exit | Ends the application |
 
+While the application offers a rule, the menu begins with it, see [Offer of a rule](#offer-of-a-rule).
+
 `Esc` or a click elsewhere closes the menu. The menu, the tooltip and the settings are in Russian if Windows is in Russian,
 otherwise in English; you can choose another language in the settings. They are light or dark like the applications of
 Windows.
@@ -187,7 +189,36 @@ windows" for the older window without tabs. An entry with the name `cmd` or `pow
 - **Always this variant:** the word is always written as in the rule. With the rule `VS`, both `VS` and `МЫ` give
   `VS`, but `мы` and `Мы` stay.
 
-If you undo the same correction twice, the application offers to add a rule.
+The section "Rules" lists the words in alphabetical order; the search field finds a part of a word. "New rule" begins a
+rule, and nothing is saved until you press "Add the rule". The options of an existing rule work at once, a changed word
+after `Enter` or when you leave the field. `Delete` in the list deletes the rule. The rule `VS` of a new installation is
+an ordinary one: you can change or delete it.
+
+| Option | Meaning |
+|---|---|
+| Where the rule applies | To the whole word, the beginning or any part. "Always this variant" needs the whole word |
+| Tell capital and small letters apart | If it is on, the rule `VS` does not apply to `vs` |
+
+A rule has one word of at most 64 characters. A text that can never match is not saved, for example one with a space, a
+hyphen or a character that your layouts do not have. Two rules must not contradict each other or say the same, also if one
+word is the other one typed in the wrong layout. Then the message names the other rule, and a button shows it. If you
+edited the settings file yourself, the list marks a rule that is "Not used" because of an earlier one.
+
+#### Offer of a rule
+
+If you undo the correction of the same word twice, a small window at the tray icons offers a rule "Do not correct". It
+does not take the keyboard, so you can go on typing.
+
+- The window closes after 20 seconds, later while the mouse is over it. "No" closes it at once.
+- For two minutes, the offer is also the first item in the menu of the tray icon. That is the way for the keyboard and for
+  a screen reader: press `Win+B` and open the menu of the icon.
+- During a full-screen program or a presentation there is no window, only the menu item.
+- If another of your rules corrects the word, the button shows that rule.
+- A further offer waits until you have answered the open one. Only the last one waits.
+- The window avoids the text cursor. Some programs do not tell Windows where it is; then the window can cover it.
+
+The window shows the word, because you have to know what you agree to. Before you agree, the word is only in the memory of
+the application. When the offer ends without your consent, the application forgets it.
 
 ## Log
 

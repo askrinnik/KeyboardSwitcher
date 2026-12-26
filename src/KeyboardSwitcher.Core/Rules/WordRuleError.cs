@@ -9,6 +9,12 @@ public enum WordRuleError
   /// <summary>The text has white space or a control character. They end a word, so the rule would never match.</summary>
   InvalidCharacter,
 
+  /// <summary>The text has a character that no layout types with one key, such as an emoji.</summary>
+  UntypableCharacter,
+
+  /// <summary>The text is longer than <see cref="WordRule.MaxTextLength"/>, so the rule would never match.</summary>
+  TextTooLong,
+
   /// <summary>"Always this variant" exists only for the whole word (FR-51).</summary>
   VariantNeedsWholeWord,
 

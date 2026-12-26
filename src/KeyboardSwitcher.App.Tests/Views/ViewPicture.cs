@@ -75,8 +75,10 @@ internal sealed class ViewPicture
   {
     var pixels = new byte[_picture.PixelWidth * _picture.PixelHeight * BytesPerPixel];
     _picture.CopyPixels(pixels, _picture.PixelWidth * BytesPerPixel, 0);
+
+    // Not the transparent corners. The rounding of WPF can make a text in front of a colour 254.
     var colors = pixels.Chunk(BytesPerPixel)
-      .Where(pixel => pixel[3] == 255)
+      .Where(pixel => pixel[3] >= 254)
       .CountBy(pixel => Color.FromRgb(pixel[2], pixel[1], pixel[0]))
       .ToDictionary();
 

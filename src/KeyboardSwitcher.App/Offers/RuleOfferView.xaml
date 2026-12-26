@@ -1,0 +1,32 @@
+<UserControl x:Class="KeyboardSwitcher.App.Offers.RuleOfferView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+             FontSize="14">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="ToVisibility" />
+  </UserControl.Resources>
+  <!-- The corners outside of the border are transparent. -->
+  <Border x:Name="Page"
+          Width="360"
+          Padding="16,12,16,16"
+          Background="{DynamicResource ApplicationBackgroundBrush}"
+          BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}"
+          BorderThickness="1"
+          CornerRadius="8">
+    <StackPanel>
+      <TextBlock FontWeight="SemiBold" Text="{Binding Title}" TextWrapping="Wrap" />
+      <TextBlock Margin="0,6,0,0" FontSize="12" Text="{Binding Text}" TextWrapping="Wrap" />
+      <!-- A button with the focus would take the keyboard from the text. The menu of the tray icon is the way for keys. -->
+      <WrapPanel Margin="0,4,0,0">
+        <Button Margin="0,8,8,0"
+                Command="{Binding Accept}"
+                Content="{Binding AcceptName}"
+                Focusable="False"
+                Visibility="{Binding IsOpen, Converter={StaticResource ToVisibility}}" />
+        <Button Margin="0,8,0,0" Command="{Binding Decline}" Content="{Binding DeclineName}" Focusable="False" />
+      </WrapPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

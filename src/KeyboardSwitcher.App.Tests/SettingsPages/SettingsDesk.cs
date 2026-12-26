@@ -1,4 +1,5 @@
 using KeyboardSwitcher.App.Settings;
+using KeyboardSwitcher.Core.Rules;
 using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.Core.Tests.Correction;
 using KeyboardSwitcher.Windows.Layouts;
@@ -22,6 +23,7 @@ internal sealed class SettingsDesk
   /// <param name="hotkeys">The hotkeys, or null for the default ones.</param>
   /// <param name="language">The language of the interface.</param>
   /// <param name="applications">The programs, or null for the built-in ones.</param>
+  /// <param name="rules">The word rules, or null for the ones of a new installation.</param>
   /// <param name="installed">The installed layouts, see <see cref="FakeLayoutSystem"/>.</param>
   public SettingsDesk(
     string? russian = RussianId,
@@ -29,12 +31,14 @@ internal sealed class SettingsDesk
     (string Word, string Selection)? hotkeys = null,
     InterfaceLanguage language = InterfaceLanguage.English,
     ApplicationProfiles? applications = null,
+    IEnumerable<WordRule>? rules = null,
     params int[] installed)
   {
     Saved = AppSettings.Default with
     {
       InterfaceLanguage = language,
       Applications = applications ?? ApplicationProfiles.Default,
+      WordRules = [.. rules ?? WordRuleSet.DefaultRules],
       Layouts = CreateLayouts(russian, english),
       Hotkeys = hotkeys is var (word, selection) ? CreateHotkeys(word, selection) : HotkeySettings.Default,
     };
@@ -49,12 +53,15 @@ internal sealed class SettingsDesk
       change =>
       {
         Saved = change(Saved);
-        return null;
+        return Error;
       },
       error => throw error);
     Changes.Show(Saved);
     Changes.ShowLayouts(_reader.Current);
   }
+
+  /// <summary>Why no change gets into the file, or null.</summary>
+  public SettingsSaveError? Error { get; set; }
 
   public AppSettings Saved { get; private set; }
 

@@ -7,6 +7,9 @@ namespace KeyboardSwitcher.Core.Rules;
 /// <summary>A valid, immutable rule for a word (FR-50 to FR-52).</summary>
 public sealed record WordRule
 {
+  /// <summary>No longer input counts as a word, so no rule is asked about it.</summary>
+  public const int MaxTextLength = LanguageDetector.MaxKeys;
+
   private WordRule(string text, WordRuleAction action, WordRuleMatch match, bool isCaseSensitive, Language? language)
   {
     Text = text;
@@ -52,8 +55,26 @@ public sealed record WordRule
     return rule is not null;
   }
 
+  /// <summary>
+  /// Tells whether a word that can be typed in these layouts can match. A mark that ends every word, such as "-", or a
+  /// character that is in neither layout makes a rule useless. The layouts can change, so this is no error of the rule.
+  /// </summary>
+  public bool CanMatch(WorkingLayouts layouts)
+  {
+    ArgumentNullException.ThrowIfNull(layouts);
+
+    return VariantLanguage is { } language
+      ? CanMatch(layouts, layouts[language], language)
+        || CanMatch(layouts, layouts[language], language == Language.English ? Language.Russian : Language.English)
+      : Enum.GetValues<Language>().Any(active => CanMatch(layouts, layouts[active], active));
+  }
+
   /// <summary>Hides the text: words of the user must not reach a log (SEC-3).</summary>
   public override string ToString() => nameof(WordRule);
+
+  /// <summary>Whether the keys of the text in a layout make one word while the layout of a language is on.</summary>
+  private bool CanMatch(WorkingLayouts layouts, KeyboardLayout layout, Language active) =>
+    Text.All(character => layout.TryGetStroke(character, out var stroke) && !layouts.IsWordBoundary(stroke, active));
 
   private static WordRuleError? Validate(string? text, WordRuleAction action, WordRuleMatch match, Language? language)
   {
@@ -70,6 +91,16 @@ public sealed record WordRule
     if (text.Any(character => char.IsWhiteSpace(character) || char.IsControl(character)))
     {
       return WordRuleError.InvalidCharacter;
+    }
+
+    if (text.Any(char.IsSurrogate))
+    {
+      return WordRuleError.UntypableCharacter;
+    }
+
+    if (text.Length > MaxTextLength)
+    {
+      return WordRuleError.TextTooLong;
     }
 
     if (action == WordRuleAction.DoNotCorrect)
