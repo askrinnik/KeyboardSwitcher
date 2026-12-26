@@ -30,6 +30,7 @@ internal sealed class FakeWindows : IWindowsParts
   private readonly FakeTime _time = new();
   private Func<Action<CorrectionEngine>, bool> _post = _ => false;
   private volatile bool _isFieldKnown;
+  private volatile bool _isBlocked;
 
   public FakeWindows()
   {
@@ -56,6 +57,12 @@ internal sealed class FakeWindows : IWindowsParts
 
   /// <summary>Called on the replacement thread before it sends anything.</summary>
   public Action OnReplace { get; set; } = () => { };
+
+  /// <summary>The clock of the program.</summary>
+  public PausedClock Clock { get; } = new();
+
+  /// <summary>Whether <see cref="Block"/> still occupies the input thread.</summary>
+  public bool IsBlocked => _isBlocked;
 
   public int Ends { get; private set; }
 
@@ -109,8 +116,13 @@ internal sealed class FakeWindows : IWindowsParts
     }
   }
 
+  /// <remarks>
+  /// The engine gives a correction up after 500 ms. A slow computer needs longer, so its clock stands until
+  /// <see cref="WaitUntilIdle"/>.
+  /// </remarks>
   public void Press(byte virtualKey, byte scanCode)
   {
+    Clock.Pause();
     Send(HookEvents.Hook(virtualKey, scanCode));
     Send(HookEvents.Hook(virtualKey, scanCode, isDown: false));
   }
@@ -133,8 +145,21 @@ internal sealed class FakeWindows : IWindowsParts
     return result.Task.WaitAsync(Guard.Time, TestContext.Current.CancellationToken).GetAwaiter().GetResult();
   }
 
-  /// <summary>Occupies the input thread until the event is set.</summary>
-  public void Block(ManualResetEventSlim release) => Assert.True(_post(_ => release.Wait(Guard.Time)));
+  /// <summary>Occupies the input thread until the event is set, and returns when it is occupied.</summary>
+  public void Block(ManualResetEventSlim release)
+  {
+    using var isEntered = new ManualResetEventSlim();
+    Assert.True(_post(_ =>
+    {
+      _isBlocked = true;
+      isEntered.Set();
+      release.Wait(Guard.Time);
+      _isBlocked = false;
+    }));
+
+    // Work that still waits in the queue is dropped at the end of the program and would block nothing.
+    Assert.True(isEntered.Wait(Guard.Time, TestContext.Current.CancellationToken));
+  }
 
   /// <summary>Waits until the engine knows the text field.</summary>
   public void WaitForField()
@@ -143,7 +168,11 @@ internal sealed class FakeWindows : IWindowsParts
     OnInputThread(_ => true);
   }
 
-  public void WaitUntilIdle() => Guard.WaitFor(() => OnInputThread(engine => !engine.IsHolding));
+  public void WaitUntilIdle()
+  {
+    Guard.WaitFor(() => OnInputThread(engine => !engine.IsHolding));
+    Clock.Continue();
+  }
 
   /// <summary>Does what Windows does: the hook sees the key first, and only a key that it passes reaches the field.</summary>
   private void Send(User32.KeyboardHookInfo info) => OnInputThread(_ =>

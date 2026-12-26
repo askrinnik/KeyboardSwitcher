@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using KeyboardSwitcher.App.Logging;
 using KeyboardSwitcher.Core.Settings;
 using Microsoft.Extensions.Logging;
@@ -18,14 +17,14 @@ public sealed class LogFilesTests : IDisposable
   [Trait("Requirement", "LOG-2")]
   public void Dispose_WaitingEntries_AreWrittenInOrder()
   {
-    using (var files = Create(LogSettings.Default))
+    var files = Create(LogSettings.Default);
+    var logger = files.CreateLogger("");
+    for (var i = 0; i < 100; i++)
     {
-      var logger = files.CreateLogger("");
-      for (var i = 0; i < 100; i++)
-      {
-        Write(logger, LogLevel.Information, $"entry {i};");
-      }
+      Write(logger, LogLevel.Information, $"entry {i};");
     }
+
+    _directory.End(files);
 
     var lines = _directory.Read().Split('\n', StringSplitOptions.RemoveEmptyEntries);
     Assert.Equal(100, lines.Length);
@@ -69,7 +68,7 @@ public sealed class LogFilesTests : IDisposable
     files.ChangeSettings(new LogSettings { IsOn = false });
     Write(logger, LogLevel.Error, "off again");
     Assert.False(logger.IsEnabled(LogLevel.Error));
-    files.Dispose();
+    _directory.End(files);
 
     var line = Assert.Single(_directory.Read().Split('\n', StringSplitOptions.RemoveEmptyEntries));
     Assert.Contains("now on", line, StringComparison.Ordinal);
@@ -153,7 +152,7 @@ public sealed class LogFilesTests : IDisposable
 
   [Fact]
   [Trait("Requirement", "NFR-2")]
-  public void Log_FullQueueAndDiskThatDoesNotAnswer_ReturnsAtOnceAndCountsTheLoss()
+  public async Task Log_FullQueueAndDiskThatDoesNotAnswer_ReturnsAtOnceAndCountsTheLoss()
   {
     using var target = new SlowTarget();
     using var files = new LogFiles(target, LogSettings.Default, _clock, capacity: 10);
@@ -161,13 +160,17 @@ public sealed class LogFilesTests : IDisposable
     Write(logger, LogLevel.Information, "first");
     Assert.True(target.IsWriting.Wait(Timeout, TestContext.Current.CancellationToken));
 
-    var start = Stopwatch.GetTimestamp();
-    for (var i = 0; i < 1000; i++)
-    {
-      Write(logger, LogLevel.Information, "next");
-    }
-
-    Assert.InRange(Stopwatch.GetElapsedTime(start), TimeSpan.Zero, TimeSpan.FromSeconds(5));
+    // The disk answers only after this has ended.
+    var writing = Task.Run(
+      () =>
+      {
+        for (var i = 0; i < 1000; i++)
+        {
+          Write(logger, LogLevel.Information, "next");
+        }
+      },
+      TestContext.Current.CancellationToken);
+    await writing.WaitAsync(Timeout, TestContext.Current.CancellationToken);
     Assert.False(files.Flush(TimeSpan.FromMilliseconds(20)));
 
     target.Continue.Set();

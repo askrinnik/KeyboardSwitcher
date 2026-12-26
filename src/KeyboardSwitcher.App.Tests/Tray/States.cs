@@ -16,8 +16,12 @@ internal static class States
   /// <param name="active">The handle of the layout of the active window, or null if it is not known yet.</param>
   /// <param name="obstacles">What the engine reports.</param>
   /// <param name="isHookInstalled">Whether the program gets the keys.</param>
+  /// <param name="language">The language of the texts. The one of Windows would depend on the computer.</param>
   public static ProgramState Create(
-    int? active, AutoCorrectionObstacles obstacles = AutoCorrectionObstacles.None, bool isHookInstalled = true)
+    int? active,
+    AutoCorrectionObstacles obstacles = AutoCorrectionObstacles.None,
+    bool isHookInstalled = true,
+    InterfaceLanguage language = InterfaceLanguage.English)
   {
     var system = FakeLayoutSystem.With(
       FakeLayoutSystem.English,
@@ -27,7 +31,7 @@ internal static class States
       FakeLayoutSystem.UsForRussian);
     var layouts = new LayoutReader(Working, new FakeTime(), system).Current;
     return new(
-      AppSettings.Default,
+      AppSettings.Default with { InterfaceLanguage = language },
       layouts,
       active is { } handle ? layouts.Installed.Single(layout => layout.Handle == handle) : null,
       obstacles,

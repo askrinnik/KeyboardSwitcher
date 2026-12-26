@@ -1,0 +1,22 @@
+<ContextMenu x:Class="KeyboardSwitcher.App.Tray.TrayMenu"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:system="clr-namespace:System;assembly=System.Runtime"
+             AutomationProperties.Name="{Binding Texts.MenuName}"
+             Style="{DynamicResource {x:Type ContextMenu}}">
+  <!-- The theme is only for ContextMenu itself: WPF does not look for the styles of a base class. -->
+  <ContextMenu.Resources>
+    <BooleanToVisibilityConverter x:Key="ToVisibility" />
+    <!-- The theme makes an item with a check mark higher than one without. -->
+    <system:Double x:Key="RowHeight">36</system:Double>
+  </ContextMenu.Resources>
+  <MenuItem Header="{Binding Texts.MenuAutoCorrection}" IsCheckable="True" IsChecked="{Binding IsAutoCorrectionOn}" />
+  <MenuItem Header="{Binding Texts.MenuSounds}" IsCheckable="True" IsChecked="{Binding IsSoundOn}" />
+  <Separator />
+  <MenuItem Header="{Binding Texts.MenuSettings}"
+            MinHeight="{StaticResource RowHeight}"
+            Visibility="{Binding HasSettingsWindow, Converter={StaticResource ToVisibility}}"
+            Click="OnSettingsClick" />
+  <MenuItem Header="{Binding Texts.MenuExit}" MinHeight="{StaticResource RowHeight}" Click="OnExitClick" />
+</ContextMenu>

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="MenuName" xml:space="preserve">
+    <value>KeyboardSwitcher</value>
+  </data>
+  <data name="MenuAutoCorrection" xml:space="preserve">
+    <value>Автоисправление</value>
+  </data>
+  <data name="MenuSounds" xml:space="preserve">
+    <value>Звуковые эффекты</value>
+  </data>
+  <data name="MenuSettings" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="MenuExit" xml:space="preserve">
+    <value>Выход</value>
+  </data>
+  <data name="TrayLayout" xml:space="preserve">
+    <value>Раскладка: {0}</value>
+  </data>
+  <data name="TrayUnknownLayout" xml:space="preserve">
+    <value>ещё неизвестна</value>
+  </data>
+  <data name="TrayWorks" xml:space="preserve">
+    <value>Автоисправление действует</value>
+  </data>
+  <data name="TrayWorksNot" xml:space="preserve">
+    <value>Нет автоисправления: {0}</value>
+  </data>
+  <data name="TrayNoHook" xml:space="preserve">
+    <value>нет доступа к клавиатуре</value>
+  </data>
+  <data name="TrayMissingData" xml:space="preserve">
+    <value>нет языковых данных</value>
+  </data>
+  <data name="TrayMissingLayout" xml:space="preserve">
+    <value>нет рабочей раскладки</value>
+  </data>
+  <data name="TrayTurnedOff" xml:space="preserve">
+    <value>отключено</value>
+  </data>
+  <data name="TrayElevatedWindow" xml:space="preserve">
+    <value>окно администратора</value>
+  </data>
+  <data name="TrayApplicationMode" xml:space="preserve">
+    <value>режим приложения</value>
+  </data>
+  <data name="TrayPasswordField" xml:space="preserve">
+    <value>поле пароля</value>
+  </data>
+  <data name="TrayForeignLayout" xml:space="preserve">
+    <value>посторонняя раскладка</value>
+  </data>
+</root>

@@ -39,10 +39,22 @@ now; the tooltip gives the reason:
 - you turned it off in the menu;
 - the active layout is not one of your two layouts;
 - the mode of the application is "Manual only" or "Off";
-- the window belongs to a program that runs as administrator.
+- the window belongs to a program that runs as administrator;
+- the cursor is in a password field;
+- one of the two layouts is not installed, the language data is missing, or Windows gives no access to the keyboard.
 
-The right-click menu turns automatic correction and sounds on or off, opens the settings and exits the application.
-When automatic correction is off, the hotkeys still work.
+Right-click the icon to open the menu. From the keyboard, press `Win+B`, go to the icon with the arrow keys and press the
+menu key. A left click does nothing.
+
+| Item | Action |
+|---|---|
+| Automatic correction | Turns the automatic correction on or off. The hotkeys still work when it is off |
+| Sound effects | Turns all sounds on or off |
+| Settings | Opens the settings |
+| Exit | Ends the application |
+
+`Esc` or a click elsewhere closes the menu. The menu and the tooltip are in Russian if Windows is in Russian, otherwise in
+English. The menu is light or dark like the applications of Windows.
 
 ## Settings
 

@@ -1,22 +1,27 @@
 using System.Globalization;
+using KeyboardSwitcher.App.Texts;
 using KeyboardSwitcher.App.Tray;
 using KeyboardSwitcher.Core.Correction;
+using KeyboardSwitcher.Core.Settings;
+using KeyboardSwitcher.Windows.Layouts;
 using KeyboardSwitcher.Windows.Tests.Layouts;
 
 namespace KeyboardSwitcher.App.Tests.Tray;
 
 public sealed class TrayIconLookTests
 {
+  private static readonly InterfaceTexts English = InterfaceTexts.For(InterfaceLanguage.English);
+
   /// <summary>Every flag of the engine with its text, so that a new flag without a text fails.</summary>
-  private static readonly Dictionary<AutoCorrectionObstacles, string> Texts = new()
+  private static Dictionary<AutoCorrectionObstacles, string> GetReasons(InterfaceTexts texts) => new()
   {
-    [AutoCorrectionObstacles.TurnedOff] = TrayTexts.TurnedOff,
-    [AutoCorrectionObstacles.ForeignLayout] = TrayTexts.ForeignLayout,
-    [AutoCorrectionObstacles.ApplicationMode] = TrayTexts.ApplicationMode,
-    [AutoCorrectionObstacles.ElevatedWindow] = TrayTexts.ElevatedWindow,
-    [AutoCorrectionObstacles.MissingLayout] = TrayTexts.MissingLayout,
-    [AutoCorrectionObstacles.MissingData] = TrayTexts.MissingData,
-    [AutoCorrectionObstacles.PasswordField] = TrayTexts.PasswordField,
+    [AutoCorrectionObstacles.TurnedOff] = texts.TrayTurnedOff,
+    [AutoCorrectionObstacles.ForeignLayout] = texts.TrayForeignLayout,
+    [AutoCorrectionObstacles.ApplicationMode] = texts.TrayApplicationMode,
+    [AutoCorrectionObstacles.ElevatedWindow] = texts.TrayElevatedWindow,
+    [AutoCorrectionObstacles.MissingLayout] = texts.TrayMissingLayout,
+    [AutoCorrectionObstacles.MissingData] = texts.TrayMissingData,
+    [AutoCorrectionObstacles.PasswordField] = texts.TrayPasswordField,
   };
 
   public static TheoryData<AutoCorrectionObstacles> AllObstacles =>
@@ -50,7 +55,7 @@ public sealed class TrayIconLookTests
     var late = TrayIconLook.From(States.Create(layout, AutoCorrectionObstacles.ForeignLayout));
 
     Assert.Equal((label, TrayIconColor.Grey), (early.Label, early.Color));
-    Assert.EndsWith(TrayTexts.WorksNot + TrayTexts.ForeignLayout, early.Tooltip, StringComparison.Ordinal);
+    Assert.EndsWith(English.TrayWorksNot(English.TrayForeignLayout), early.Tooltip, StringComparison.Ordinal);
     Assert.Equal(early, late);
   }
 
@@ -65,7 +70,7 @@ public sealed class TrayIconLookTests
     var look = TrayIconLook.From(States.Create(FakeLayoutSystem.Russian, obstacle));
 
     Assert.Equal(("RU", TrayIconColor.Grey), (look.Label, look.Color));
-    Assert.EndsWith(TrayTexts.WorksNot + Texts[obstacle], look.Tooltip, StringComparison.Ordinal);
+    Assert.EndsWith(English.TrayWorksNot(GetReasons(English)[obstacle]), look.Tooltip, StringComparison.Ordinal);
   }
 
   [Fact]
@@ -76,33 +81,43 @@ public sealed class TrayIconLookTests
     var look = TrayIconLook.From(States.Create(FakeLayoutSystem.English, isHookInstalled: false));
 
     Assert.Equal(TrayIconColor.Grey, look.Color);
-    Assert.EndsWith(TrayTexts.WorksNot + TrayTexts.NoHook, look.Tooltip, StringComparison.Ordinal);
+    Assert.EndsWith(English.TrayWorksNot(English.TrayNoHook), look.Tooltip, StringComparison.Ordinal);
   }
 
-  /// <summary>All 256 combinations, also the ones that cannot happen.</summary>
-  [Fact]
+  /// <summary>All 256 combinations with a long name of a layout, also the ones that cannot happen.</summary>
+  [Theory]
+  [InlineData(InterfaceLanguage.English)]
+  [InlineData(InterfaceLanguage.Russian)]
   [Trait("Requirement", "FR-71")]
   [Trait("Requirement", "FR-72")]
-  public void From_AnyCombination_NamesAllReasonsThatHavePlace()
+  [Trait("Requirement", "FR-81")]
+  public void From_AnyCombination_NamesAllReasonsThatHavePlace(InterfaceLanguage language)
   {
-    for (var flags = 0; flags < 1 << Texts.Count; flags++)
+    var texts = InterfaceTexts.For(language);
+    var reasons = GetReasons(texts);
+    var state = States.Create(FakeLayoutSystem.English, language: language);
+    var english = state.ActiveLayout!;
+    var active = new InstalledLayout(english.Handle, english.Id, new('n', 60));
+    for (var flags = 0; flags < 1 << reasons.Count; flags++)
     {
       foreach (var isHookInstalled in new[] { true, false })
       {
         var obstacles = (AutoCorrectionObstacles)flags;
-        var look = TrayIconLook.From(States.Create(FakeLayoutSystem.English, obstacles, isHookInstalled));
+        var look = TrayIconLook.From(
+          state with { ActiveLayout = active, Obstacles = obstacles, IsHookInstalled = isHookInstalled });
 
         var isEffective = obstacles == AutoCorrectionObstacles.None && isHookInstalled;
-        var expected = Texts.Where(text => obstacles.HasFlag(text.Key)).Select(text => text.Value).ToList();
+        var expected = reasons.Where(text => obstacles.HasFlag(text.Key)).Select(text => text.Value).ToList();
         if (!isHookInstalled)
         {
-          expected.Add(TrayTexts.NoHook);
+          expected.Add(texts.TrayNoHook);
         }
 
         var missing = expected.Where(text => !look.Tooltip.Contains(text, StringComparison.Ordinal)).ToArray();
         Assert.Equal(isEffective ? TrayIconColor.English : TrayIconColor.Grey, look.Color);
         Assert.InRange(look.Tooltip.Length, 1, TrayIconLook.MaximumLength);
-        Assert.Equal(missing.Length > 0, look.Tooltip.EndsWith(TrayTexts.More, StringComparison.Ordinal));
+        Assert.StartsWith(texts.TrayLayout(new('n', 19)), look.Tooltip, StringComparison.Ordinal);
+        Assert.Equal(missing.Length > 0, look.Tooltip.EndsWith('…'));
         if (expected.Count <= 3)
         {
           Assert.Empty(missing);
@@ -140,8 +155,8 @@ public sealed class TrayIconLookTests
     var first = new string('a', 30);
     var name = new string('n', 100);
 
-    var some = TrayIconLook.GetTooltip(name, [first, "second", new string('c', 60)]);
-    var one = TrayIconLook.GetTooltip(name, [new string('a', 200), "second"]);
+    var some = TrayIconLook.GetTooltip(English, name, [first, "second", new string('c', 60)]);
+    var one = TrayIconLook.GetTooltip(English, name, [new string('a', 200), "second"]);
 
     Assert.EndsWith($"{first}, second, …", some, StringComparison.Ordinal);
     Assert.InRange(some.Length, 1, TrayIconLook.MaximumLength);

@@ -16,6 +16,7 @@ internal static partial class TestInput
   public const ushort Enter = 0x0D;
   public const ushort End = 0x23;
   public const ushort Escape = 0x1B;
+  public const ushort Down = 0x28;
 
   private const uint Keyboard = 1;
   private const uint KeyUp = 0x2;

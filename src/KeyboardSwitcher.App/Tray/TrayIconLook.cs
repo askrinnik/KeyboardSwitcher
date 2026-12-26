@@ -1,5 +1,6 @@
 using System.Globalization;
 using KeyboardSwitcher.App.Running;
+using KeyboardSwitcher.App.Texts;
 using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Layouts;
 using KeyboardSwitcher.Windows.Layouts;
@@ -18,27 +19,35 @@ internal sealed record TrayIconLook(string Label, TrayIconColor Color, string To
   /// <summary>The limit of Windows. NotifyIcon throws an exception for a longer text.</summary>
   public const int MaximumLength = 127;
 
-  /// <summary>A long name of a layout must leave place for the reasons.</summary>
   private const int MaximumNameLength = 36;
+
+  /// <summary>A long name of a layout is cut so far to leave place for the reasons.</summary>
+  private const int MinimumNameLength = 20;
+
+  private const string Separator = ", ";
+
+  /// <summary>The end of a text or a list that is not complete.</summary>
+  private const string More = "…";
 
   /// <summary>
   /// The most important reason first, because the last ones can be cut: what stops the program everywhere, then what
   /// belongs only to the current window.
   /// </summary>
-  private static readonly (AutoCorrectionObstacles Obstacle, Func<string> GetText)[] Reasons =
+  private static readonly (AutoCorrectionObstacles Obstacle, Func<InterfaceTexts, string> GetText)[] Reasons =
   [
-    (AutoCorrectionObstacles.MissingData, () => TrayTexts.MissingData),
-    (AutoCorrectionObstacles.MissingLayout, () => TrayTexts.MissingLayout),
-    (AutoCorrectionObstacles.TurnedOff, () => TrayTexts.TurnedOff),
-    (AutoCorrectionObstacles.ElevatedWindow, () => TrayTexts.ElevatedWindow),
-    (AutoCorrectionObstacles.ApplicationMode, () => TrayTexts.ApplicationMode),
-    (AutoCorrectionObstacles.PasswordField, () => TrayTexts.PasswordField),
-    (AutoCorrectionObstacles.ForeignLayout, () => TrayTexts.ForeignLayout),
+    (AutoCorrectionObstacles.MissingData, texts => texts.TrayMissingData),
+    (AutoCorrectionObstacles.MissingLayout, texts => texts.TrayMissingLayout),
+    (AutoCorrectionObstacles.TurnedOff, texts => texts.TrayTurnedOff),
+    (AutoCorrectionObstacles.ElevatedWindow, texts => texts.TrayElevatedWindow),
+    (AutoCorrectionObstacles.ApplicationMode, texts => texts.TrayApplicationMode),
+    (AutoCorrectionObstacles.PasswordField, texts => texts.TrayPasswordField),
+    (AutoCorrectionObstacles.ForeignLayout, texts => texts.TrayForeignLayout),
   ];
 
   /// <summary>Decides what to show.</summary>
   public static TrayIconLook From(ProgramState state)
   {
+    var texts = InterfaceTexts.For(state.Settings.InterfaceLanguage);
     var layout = state.ActiveLayout;
     var language = FindLanguage(state.Layouts, layout);
     var obstacles = state.Obstacles;
@@ -53,8 +62,8 @@ internal sealed record TrayIconLook(string Label, TrayIconColor Color, string To
 
     var reasons = Reasons
       .Where(reason => obstacles.HasFlag(reason.Obstacle))
-      .Select(reason => reason.GetText());
-    string[] all = state.IsHookInstalled ? [.. reasons] : [TrayTexts.NoHook, .. reasons];
+      .Select(reason => reason.GetText(texts));
+    string[] all = state.IsHookInstalled ? [.. reasons] : [texts.TrayNoHook, .. reasons];
     var color = (all, language) switch
     {
       ([], Language.English) => TrayIconColor.English,
@@ -62,33 +71,37 @@ internal sealed record TrayIconLook(string Label, TrayIconColor Color, string To
       _ => TrayIconColor.Grey,
     };
 
-    return new(GetLabel(layout, language), color, GetTooltip(layout?.Name, all));
+    return new(GetLabel(layout, language), color, GetTooltip(texts, layout?.Name, all));
   }
 
-  /// <summary>Makes the text of the tooltip and leaves out the last reasons if Windows cannot show all of them.</summary>
+  /// <summary>
+  /// Makes the text of the tooltip. If Windows cannot show all of it, first the name of the layout gets shorter and then
+  /// the last reasons are left out.
+  /// </summary>
+  /// <param name="texts">The language.</param>
   /// <param name="layout">The name of the layout, or null if it is not known yet.</param>
   /// <param name="reasons">Why automatic correction does nothing, the most important reason first.</param>
-  internal static string GetTooltip(string? layout, IReadOnlyList<string> reasons)
+  internal static string GetTooltip(InterfaceTexts texts, string? layout, IReadOnlyList<string> reasons)
   {
-    var name = layout is null ? TrayTexts.UnknownLayout : Cut(layout, MaximumNameLength);
-    var start = $"{TrayTexts.Layout}{name}\n";
+    var name = layout ?? texts.TrayUnknownLayout;
     if (reasons is [])
     {
-      return Cut(layout is null ? start.TrimEnd() : start + TrayTexts.Works, MaximumLength);
+      var line = texts.TrayLayout(Cut(name, MaximumNameLength));
+      return layout is null ? line : $"{line}\n{texts.TrayWorks}";
     }
 
-    start += TrayTexts.WorksNot;
     for (var count = reasons.Count; count > 0; count--)
     {
-      var end = count == reasons.Count ? "" : TrayTexts.Separator + TrayTexts.More;
-      var text = start + string.Join(TrayTexts.Separator, reasons.Take(count)) + end;
-      if (text.Length <= MaximumLength)
+      var end = count == reasons.Count ? "" : Separator + More;
+      var line = texts.TrayWorksNot(string.Join(Separator, reasons.Take(count)) + end);
+      var place = MaximumLength - $"{texts.TrayLayout("")}\n{line}".Length;
+      if (place >= Math.Min(name.Length, MinimumNameLength))
       {
-        return text;
+        return $"{texts.TrayLayout(Cut(name, Math.Min(place, MaximumNameLength)))}\n{line}";
       }
     }
 
-    return Cut(start + reasons[0], MaximumLength);
+    return Cut($"{texts.TrayLayout(Cut(name, MinimumNameLength))}\n{texts.TrayWorksNot(reasons[0])}", MaximumLength);
   }
 
   /// <summary>
@@ -119,5 +132,5 @@ internal sealed record TrayIconLook(string Label, TrayIconColor Color, string To
   }
 
   private static string Cut(string text, int length) =>
-    text.Length <= length ? text : text[..(length - TrayTexts.More.Length)] + TrayTexts.More;
+    text.Length <= length ? text : text[..(length - More.Length)] + More;
 }

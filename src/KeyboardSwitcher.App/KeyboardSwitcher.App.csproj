@@ -6,6 +6,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>KeyboardSwitcher</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The language of the resource file without a language in its name. -->
+    <NeutralLanguage>en</NeutralLanguage>
   </PropertyGroup>
   <ItemGroup>
     <!-- Windows Forms is only for the tray icon. Its types have the same names as the ones of WPF. -->

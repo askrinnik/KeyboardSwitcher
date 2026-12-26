@@ -346,9 +346,13 @@ public sealed class SwitcherProgram : IDisposable
     {
       // On a thread of its own, because this one can be the UI thread or the one with an error, and because only so all
       // parts have one limit together. What hangs then ends with the process.
-      var stopper = new Thread(() => StopThreads(threads)) { Name = "Stop", IsBackground = true };
+      var time = TimeSpan.Zero;
+      var stopper = new Thread(() => time = StopThreads(threads)) { Name = "Stop", IsBackground = true };
       stopper.Start();
-      if (!stopper.Join(ThreadsTime))
+
+      // Each thread has a longer limit and is then left alone. On a busy computer that can come before this wait ends,
+      // but the time still tells it.
+      if (!stopper.Join(ThreadsTime) || time >= ThreadsTime)
       {
         _log?.OnStopIncomplete();
       }
@@ -363,8 +367,9 @@ public sealed class SwitcherProgram : IDisposable
     _instance?.Dispose();
   }
 
-  private void StopThreads(ProgramThreads threads)
+  private TimeSpan StopThreads(ProgramThreads threads)
   {
+    var start = Stopwatch.GetTimestamp();
     try
     {
       threads.Stop();
@@ -373,5 +378,7 @@ public sealed class SwitcherProgram : IDisposable
     {
       _log?.OnUnhandledError(ErrorOrigin.Thread, exception);
     }
+
+    return Stopwatch.GetElapsedTime(start);
   }
 }
