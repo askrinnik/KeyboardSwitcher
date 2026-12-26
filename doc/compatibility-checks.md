@@ -1,0 +1,154 @@
+# Checks in real applications
+
+The automatic tests type into a test window on a server. This list covers what they cannot show: a physical keyboard and
+the applications that people use (TST-4, NFR-7). A person does the checks by hand.
+
+## Before you start
+
+1. Exit Punto Switcher.
+2. Build and start the application from the repository root:
+
+   ```powershell
+   dotnet run --project src/KeyboardSwitcher.App -c Release
+   ```
+
+3. Leave the settings as they are after the first start. The checks name each setting that they change.
+4. Use new, empty documents. In a messenger, write only to yourself.
+
+If something goes wrong, exit the application with the menu of the tray icon. Your keyboard then works as before.
+
+## How to write down a result
+
+| Result | Meaning |
+|---|---|
+| OK | Everything is as described |
+| Problem | Something is different. Write the step, what you typed, what you got, and whether it happens each time |
+| - | You do not have the program or the device |
+
+This file is public. Write only the name and the version of a program, never your own text, names of people, files or
+window titles. The log in the folder `logs` next to the program has no typed text and helps to find a cause.
+
+## Basic check
+
+The later sections use these steps in each program. The first column is the short name for the results.
+
+| Step | Do this | Expected |
+|---|---|---|
+| B1 | Turn on the English layout. Type `ghbdtn` and a space | `привет `, the Russian layout, a falling sound |
+| B2 | Press `Pause`, then `Pause` again | `ghbdtn ` and the English layout, then `привет ` and the Russian one. A rising sound each time |
+| B3 | On a new line, turn on the English layout. Press the keys of `привет как дела` fast, without a stop | `привет как дела`. No character is lost or in the wrong place |
+| B4 | On a new line, turn on the Russian layout. Type `руддщ` and a space | `hello `, the English layout |
+| B5 | On a new line, turn on the English layout. Type `ghbdtn` and press `Enter` | `привет`, and `Enter` does its usual work once |
+| B6 | Copy any word. Type `ghbdtn` and a space, press `Pause`, select `ghbdtn` and press `Ctrl+Pause` | The selected text becomes `привет` |
+| B7 | Press `Ctrl+V` after B6 | The word that you copied, not `ghbdtn` or `привет` |
+
+Terminals are different in B5 to B7, see [Development and terminals](#development-and-terminals).
+
+## Keyboard, power and sounds
+
+[Issue 105](https://github.com/askrinnik/KeyboardSwitcher/issues/105). Do this section first, in Notepad.
+
+| Step | Do this | Expected | Requirement |
+|---|---|---|---|
+| K1 | Do the basic check | As described | FR-10 to FR-14, FR-30 to FR-34 |
+| K2 | Type usual text in both languages for five minutes, as fast as you can. Change the layout on purpose sometimes | No character is lost or in the wrong place. Correct words stay | FR-13, AL-4 |
+| K3 | Hold a letter key until it repeats, then type on | The letters repeat as usual | FR-13 |
+| K4 | Type `ghbdtn` and a space, press `Print Screen`, close the screenshot with `Esc`, press `Pause` | `ghbdtn ` | FR-66, FR-67 |
+| K5 | Change the layout with your usual keys and with a click in the taskbar | The tray icon follows at once. No sound | FR-70, FR-73, FR-94 |
+| K6 | Lock the computer with `Win+L`, unlock it, do B1 | As B1 | NFR-5 |
+| K7 | Let the computer sleep for at least a minute, wake it, do B1 | As B1 | NFR-5 |
+| K8 | If you have a second keyboard, for example by Bluetooth: connect it and do B1 to B3 with it | As described | FR-13 |
+| K9 | Listen to both sounds, also with music | Short and quiet. You can tell them apart. No crackle and no delay while you type | FR-90, FR-93 |
+| K10 | Turn off "Sound effects" in the menu of the icon, do B1, turn it on again | No sound | FR-91 |
+| K11 | Turn off "Automatic correction" in the menu, do B1, press `Pause`, turn it on again | Grey icon, no correction. `Pause` still converts the word | FR-71, FR-76 |
+
+## Office
+
+[Issue 106](https://github.com/askrinnik/KeyboardSwitcher/issues/106). Do the basic check in each program and
+these steps:
+
+| Step | Do this | Expected | Requirement |
+|---|---|---|---|
+| O1 | Word: do B1 at the beginning of a sentence | `Привет ` or `привет `. Word may write the capital itself. No letter is doubled or lost | FR-13 |
+| O2 | Word: type `ПРивет` and a space in the Russian layout | `Привет ` | FR-21 |
+| O3 | Word: press `Ctrl+Z` several times after a correction | Only write down what happens. No crash and no lost text | - |
+| O4 | Word: do B1 in a table cell, in a comment and in bold text | As B1. The text stays bold | FR-13 |
+| O5 | Excel: type `ghbdtn` in a cell and press `Enter`. The same with `Tab` | `привет` in the cell. The selection moves once | FR-14 |
+| O6 | Excel: do B1 in the formula bar | As B1 | FR-13 |
+| O7 | Outlook: do the basic check in the text and in the subject of a new mail to yourself. Do not send it | As described | FR-13, FR-34 |
+
+## Development and terminals
+
+[Issue 107](https://github.com/askrinnik/KeyboardSwitcher/issues/107). These programs have the mode "Careful" from the
+beginning.
+
+| Step | Do this | Expected | Requirement |
+|---|---|---|---|
+| D1 | Visual Studio and VS Code: do the basic check in a comment | As described | FR-13, FR-41 |
+| D2 | Write code for five minutes with the English layout, with open completion lists | No correct name changes. `IEnumerable` stays | FR-17, FR-21 |
+| D3 | Begin a name so that the completion list is open, choose an entry with `Enter` and with `Tab` | The entry is inserted once | FR-14 |
+| D4 | Type `ghbdtn` and a space in a comment while a completion list is open | `привет `. The list does not insert a word | FR-13 |
+| D5 | VS Code: do B1 in the search field and in the built-in terminal | As B1 | FR-13 |
+| D6 | Windows Terminal, with PowerShell: type `echo ghbdtn` and a space | `echo привет ` | FR-15 |
+| D7 | Windows Terminal: type `echo ghbdtn` and press `Enter` | The command prints `ghbdtn` | FR-15 |
+| D8 | Windows Terminal: run `ping -t localhost` and press `Ctrl+Pause` | The program gets the keys: `ping` shows its statistics and goes on. Stop it with `Ctrl+C` | FR-33 |
+| D9 | Any other terminal: select the program in the section "Programs" and look at "This is a terminal". Do D6 and D7 | The mark is on, or you can turn it on. Then as described | FR-15 |
+
+VS Code counts as an editor, not as a terminal. So in its built-in terminal, `Enter` can correct the word before the
+command runs. Write down in D5 whether that disturbs you; the result decides whether something has to change.
+
+## Browsers and messengers
+
+[Issue 108](https://github.com/askrinnik/KeyboardSwitcher/issues/108). Do the basic check in each browser and in each
+messenger that you use.
+
+| Step | Do this | Expected | Requirement |
+|---|---|---|---|
+| W1 | Address bar: type `ghbdtn` and a space, then delete the text | `привет `. The suggestions add nothing to it | FR-13 |
+| W2 | Address bar: type `example.com` with the English layout and press `Enter` | The address does not change | FR-17 |
+| W3 | Search field of a page: do B5 | The search is for `привет` | FR-14 |
+| W4 | A large web editor, for example of documents or mail: do the basic check in a new document | As described | FR-13, FR-34 |
+| W5 | A password field of any page: look at the icon, type some letters and delete them | Grey icon, no correction. Do not send the form | SEC-4 |
+| W6 | Type `ghbdtn` and at once change the window with `Alt+Tab` | No text appears in the other window | NFR-4 |
+| W7 | Messenger: do B5 in the chat with yourself | The message is `привет` and is sent once | FR-14 |
+| W8 | Messenger: do B6 and B7 in the chat with yourself | As described | FR-34 |
+
+## Games, remote desktop and administrator windows
+
+[Issue 109](https://github.com/askrinnik/KeyboardSwitcher/issues/109).
+
+| Step | Do this | Expected | Requirement |
+|---|---|---|---|
+| G1 | A game: set the mode "Off" for it in the section "Programs", then play for some minutes | All keys work as usual. The icon is grey | FR-40, FR-71 |
+| G2 | The same game with the mode "Normal", if it has a chat: do B1 there | As B1, or no change at all. Write down which | FR-43 |
+| G3 | Remote desktop: do B1 to B3 in Notepad of the other computer | As described, or no change at all. A half changed word is a problem | FR-43 |
+| G4 | Start Notepad as administrator, do B1 there | No correction. Grey icon, and its tooltip gives the reason | FR-71, FR-72 |
+| G5 | Go back from there to a usual window, do B1 | Coloured icon, as B1 | FR-71 |
+
+If G2 or G3 has a problem, try the settings of the table "If the correction does not work well" in the
+[user guide](user-guide.md#programs) and write down what helped.
+
+## Desktop
+
+[Issue 110](https://github.com/askrinnik/KeyboardSwitcher/issues/110).
+
+| Step | Do this | Expected | Requirement |
+|---|---|---|---|
+| S1 | Look at the icon at your usual scaling, in the light and in the dark theme of Windows | You can read the letters | FR-74 |
+| S2 | Change the theme of Windows while the settings are open | The window follows and stays readable | FR-82 |
+| S3 | Several monitors: open the menu and the settings, move the settings to a monitor with another scaling | The menu is at the icon. The window is sharp and complete | FR-74, FR-75 |
+| S4 | Start the application again while it runs | The settings come to the front | FR-100 |
+| S5 | Task Manager: restart "Windows Explorer" | The icon comes back. B1 works | FR-70 |
+| S6 | Turn on "Start with Windows", sign out and in again | The application runs. No window opens. B1 works | FR-83 |
+| S7 | Start Narrator with `Win+Ctrl+Enter`. Press `Win+B`, go to the icon, open the menu and the settings | Narrator reads the icon, each item and each setting. The same keys end it | FR-75, FR-80 |
+
+Before S6, note whether autostart was on, and set it back afterwards.
+
+## Results
+
+One row for each program and version. "Settings" names what had to be changed for the program, or "default".
+
+| Date | Program and version | Steps | Result | Settings | Issue |
+|---|---|---|---|---|---|
+
+The programs with the result "OK" are the list of checked programs of NFR-7.
