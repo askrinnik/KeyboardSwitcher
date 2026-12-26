@@ -113,6 +113,11 @@ public sealed class LayoutReader
       }
     }
 
-    return new(handles, installed.AsReadOnly(), settings, previous?.Working);
+    // Windows still knows the name of a layout that the user removed from the keyboard list.
+    var missing = settings.FindMissing(installed.Select(layout => layout.Id))
+      .Select(language => settings[language]!)
+      .ToDictionary(id => id, _system.GetDisplayName);
+
+    return new(handles, installed.AsReadOnly(), settings, previous?.Working, missing);
   }
 }

@@ -19,7 +19,7 @@ public class HotkeyTests
   [InlineData("Shift+F1", "Shift+F1")]
   [InlineData("ScrollLock", "ScrollLock")]
   [InlineData("ctrl+PAUSE", "Ctrl+Pause")]
-  [InlineData("Win + Shift + Alt + Ctrl + K", "Ctrl+Alt+Shift+Win+K")]
+  [InlineData("Shift + Alt + Ctrl + F9", "Ctrl+Alt+Shift+F9")]
   [InlineData("Ctrl+Digit1", "Ctrl+Digit1")]
   [InlineData("Alt+Backspace", "Alt+Backspace")]
   [Trait("Requirement", "FR-36")]
@@ -55,7 +55,18 @@ public class HotkeyTests
   [InlineData("Ctrl+Alt+Delete", HotkeyError.Reserved)]
   [InlineData("Win+L", HotkeyError.Reserved)]
   [InlineData("Alt+Tab", HotkeyError.Reserved)]
+  [InlineData("Alt+Shift+Tab", HotkeyError.Reserved)]
+  [InlineData("Ctrl+Escape", HotkeyError.Reserved)]
+  [InlineData("Alt+F4", HotkeyError.Reserved)]
+  [InlineData("Win+Space", HotkeyError.Reserved)]
+  [InlineData("Win+Pause", HotkeyError.Reserved)]
+  [InlineData("Ctrl+Win+K", HotkeyError.Reserved)]
   [InlineData("Ctrl+C", HotkeyError.Reserved)]
+  [InlineData("Shift+Insert", HotkeyError.Reserved)]
+  [InlineData("Ctrl+Alt+E", HotkeyError.TypesCharacter)]
+  [InlineData("Ctrl+Alt+Shift+Digit8", HotkeyError.TypesCharacter)]
+  [InlineData("Ctrl+Alt+Space", HotkeyError.TypesCharacter)]
+  [InlineData("Alt+Numpad0", HotkeyError.TypesCharacter)]
   [Trait("Requirement", "FR-36")]
   public void TryParse_UnusableCombination_TellsTheReason(string? text, HotkeyError expected)
   {
@@ -80,10 +91,34 @@ public class HotkeyTests
   {
     foreach (var key in Enum.GetValues<HotkeyKey>().Where(key => key != HotkeyKey.None))
     {
-      Assert.True(Hotkey.TryCreate(key, HotkeyModifiers.Ctrl | HotkeyModifiers.Win, out var hotkey, out _));
+      // Each key can be used with one of these.
+      Assert.True(
+        Hotkey.TryCreate(key, HotkeyModifiers.Alt | HotkeyModifiers.Shift, out var hotkey, out _)
+        || Hotkey.TryCreate(key, HotkeyModifiers.Ctrl | HotkeyModifiers.Alt, out hotkey, out _)
+        || Hotkey.TryCreate(key, HotkeyModifiers.Ctrl, out hotkey, out _));
       Assert.True(Hotkey.TryParse(hotkey.ToText(), out var parsed, out _));
       Assert.Equal(hotkey, parsed);
     }
+  }
+
+  [Theory]
+  [InlineData("Pause", false)]
+  [InlineData("Ctrl+Pause", false)]
+  [InlineData("ScrollLock", false)]
+  [InlineData("F13", false)]
+  [InlineData("Ctrl+F12", false)]
+  [InlineData("Alt+Shift+K", false)]
+  [InlineData("F5", true)]
+  [InlineData("Insert", true)]
+  [InlineData("Ctrl+B", true)]
+  [InlineData("Ctrl+Shift+T", true)]
+  [InlineData("Alt+Left", true)]
+  [InlineData("Ctrl+Backspace", true)]
+  [Trait("Requirement", "FR-36")]
+  public void IsUsedByPrograms_Combination_TellsWhetherProgramsLoseAFunction(string text, bool expected)
+  {
+    Assert.True(Hotkey.TryParse(text, out var hotkey, out _));
+    Assert.Equal(expected, hotkey.IsUsedByPrograms);
   }
 
   [Fact]

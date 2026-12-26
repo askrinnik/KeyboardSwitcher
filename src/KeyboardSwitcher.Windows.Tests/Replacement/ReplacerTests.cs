@@ -156,7 +156,7 @@ public class ReplacerTests
 
   [Theory]
   [InlineData("Alt+Pause", Alt)]
-  [InlineData("Win+Pause", Win)]
+  [InlineData("Alt+Shift+Pause", Alt, Shift)]
   [InlineData("Ctrl+Alt+Pause", Ctrl, Alt)]
   [Trait("Requirement", "FR-36")]
   public void Replace_HotkeyWithModifiers_OpensNoMenuAndKeepsThemDown(string text, params byte[] modifiers)

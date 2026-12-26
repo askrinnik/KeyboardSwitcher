@@ -27,6 +27,17 @@ public sealed record Hotkey
 
   public HotkeyModifiers Modifiers { get; }
 
+  /// <summary>
+  /// Whether many programs have a function for the combination, for example Ctrl+B or F5. It is usable, but the user has to
+  /// know that these programs do not get it any more.
+  /// </summary>
+  public bool IsUsedByPrograms => Key switch
+  {
+    HotkeyKey.Pause or HotkeyKey.ScrollLock or (>= HotkeyKey.F13 and <= HotkeyKey.F24) => false,
+    HotkeyKey.Insert or (>= HotkeyKey.F1 and <= HotkeyKey.F12) => Modifiers == HotkeyModifiers.None,
+    _ => Modifiers is HotkeyModifiers.Ctrl or HotkeyModifiers.Alt or (HotkeyModifiers.Ctrl | HotkeyModifiers.Shift),
+  };
+
   /// <summary>Pause: the last word (FR-30).</summary>
   internal static Hotkey Pause { get; } = new(HotkeyKey.Pause, HotkeyModifiers.None);
 
@@ -96,19 +107,42 @@ public sealed record Hotkey
 
     return (modifiers & ~HotkeyModifiers.Shift) == 0 && !WorksAlone(key) ? HotkeyError.NeedsModifier
       : IsReserved(key, modifiers) ? HotkeyError.Reserved
+      : TypesCharacter(key, modifiers) ? HotkeyError.TypesCharacter
       : null;
   }
 
-  private static bool WorksAlone(HotkeyKey key) =>
-    key is HotkeyKey.Pause or HotkeyKey.ScrollLock or HotkeyKey.Insert or (>= HotkeyKey.F1 and <= HotkeyKey.F24);
+  private static bool WorksAlone(HotkeyKey key) => key is HotkeyKey.Pause or HotkeyKey.ScrollLock or HotkeyKey.Insert || IsFunctionKey(key);
 
-  // The hook would take these combinations away from every program. Two of them never reach it: Ctrl+Alt+Delete, Win+L.
-  // Win+Space and the clipboard combinations are also sent by this program.
-  private static bool IsReserved(HotkeyKey key, HotkeyModifiers modifiers) => (modifiers, key) is
-    (HotkeyModifiers.Ctrl | HotkeyModifiers.Alt, HotkeyKey.Delete)
-    or (HotkeyModifiers.Ctrl, HotkeyKey.C or HotkeyKey.V or HotkeyKey.X or HotkeyKey.Z or HotkeyKey.Escape)
-    or (HotkeyModifiers.Ctrl | HotkeyModifiers.Shift, HotkeyKey.Escape)
-    or (HotkeyModifiers.Alt, HotkeyKey.Tab or HotkeyKey.Escape or HotkeyKey.F4)
-    or (HotkeyModifiers.Alt | HotkeyModifiers.Shift, HotkeyKey.Tab)
-    or (HotkeyModifiers.Win, HotkeyKey.L or HotkeyKey.Space);
+  private static bool IsFunctionKey(HotkeyKey key) => key is >= HotkeyKey.F1 and <= HotkeyKey.F24;
+
+  private static bool IsLetterOrDigit(HotkeyKey key) =>
+    key is (>= HotkeyKey.A and <= HotkeyKey.Z) or (>= HotkeyKey.Digit0 and <= HotkeyKey.Digit9);
+
+  /// <summary>
+  /// The hook would take these combinations away from every program. All with Win belong to Windows, and new versions of
+  /// it add more. Some of the others never reach the hook, for example Ctrl+Alt+Delete.
+  /// </summary>
+  private static bool IsReserved(HotkeyKey key, HotkeyModifiers modifiers) =>
+    (modifiers & HotkeyModifiers.Win) != 0
+    || (modifiers, key) is
+      (HotkeyModifiers.Ctrl | HotkeyModifiers.Alt, HotkeyKey.Delete or HotkeyKey.Tab)
+      or (HotkeyModifiers.Alt, HotkeyKey.Tab or HotkeyKey.Escape or HotkeyKey.F4 or HotkeyKey.Space)
+      or (HotkeyModifiers.Alt | HotkeyModifiers.Shift, HotkeyKey.Tab or HotkeyKey.Escape)
+      or (HotkeyModifiers.Ctrl | HotkeyModifiers.Shift, HotkeyKey.Escape)
+      or (HotkeyModifiers.Ctrl, HotkeyKey.Escape or HotkeyKey.A or HotkeyKey.C or HotkeyKey.S or HotkeyKey.V
+        or HotkeyKey.X or HotkeyKey.Y or HotkeyKey.Z)
+
+      // The older combinations for the clipboard, which terminals still need.
+      or (HotkeyModifiers.Ctrl or HotkeyModifiers.Shift, HotkeyKey.Insert);
+
+  /// <summary>
+  /// Ctrl+Alt is the same as AltGr, which types characters such as the euro sign. This depends on the layout, but the
+  /// layout can change after the choice of the hotkey. Alt with the keypad types a character by its number.
+  /// </summary>
+  private static bool TypesCharacter(HotkeyKey key, HotkeyModifiers modifiers)
+  {
+    const HotkeyModifiers altGr = HotkeyModifiers.Ctrl | HotkeyModifiers.Alt;
+    return ((modifiers & altGr) == altGr && (IsLetterOrDigit(key) || key == HotkeyKey.Space))
+      || (modifiers == HotkeyModifiers.Alt && key is >= HotkeyKey.Numpad0 and <= HotkeyKey.Numpad9);
+  }
 }

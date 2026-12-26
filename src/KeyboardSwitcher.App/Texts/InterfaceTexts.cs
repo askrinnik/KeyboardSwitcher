@@ -87,6 +87,52 @@ internal sealed class InterfaceTexts
 
   public string AutostartRemovableDisk => Get();
 
+  public string LayoutsName => Get();
+
+  public string LayoutsRussian => Get();
+
+  public string LayoutsEnglish => Get();
+
+  public string LayoutsNotInstalled => Get();
+
+  public string LayoutsNone => Get();
+
+  public string LayoutsChoose => Get();
+
+  public string LayoutsHint => Get();
+
+  public string LayoutsOpenPage => Get();
+
+  public string HotkeysName => Get();
+
+  public string HotkeysWord => Get();
+
+  public string HotkeysWordHint => Get();
+
+  public string HotkeysSelection => Get();
+
+  public string HotkeysSelectionHint => Get();
+
+  public string HotkeysPress => Get();
+
+  public string HotkeysPrompt => Get();
+
+  public string HotkeysUnknownKey => Get();
+
+  public string HotkeysHint => Get();
+
+  public string HotkeysReset => Get();
+
+  public string KeySpace => Get();
+
+  public string KeyLeft => Get();
+
+  public string KeyUp => Get();
+
+  public string KeyRight => Get();
+
+  public string KeyDown => Get();
+
   /// <summary>Returns the texts in the language of the settings.</summary>
   public static InterfaceTexts For(InterfaceLanguage language) => Choose(language, CultureInfo.CurrentUICulture);
 
@@ -103,6 +149,20 @@ internal sealed class InterfaceTexts
   public string TrayLayout(string name) => string.Format(Culture, Get(), name);
 
   public string TrayWorksNot(string reasons) => string.Format(Culture, Get(), reasons);
+
+  public string LayoutsMissingName(string name) => string.Format(Culture, Get(), name);
+
+  public string HotkeysNeedsModifier(string hotkey) => string.Format(Culture, Get(), hotkey);
+
+  public string HotkeysReserved(string hotkey) => string.Format(Culture, Get(), hotkey);
+
+  public string HotkeysTypesCharacter(string hotkey) => string.Format(Culture, Get(), hotkey);
+
+  public string HotkeysUsedTwice(string hotkey) => string.Format(Culture, Get(), hotkey);
+
+  public string HotkeysUsedByPrograms(string hotkey) => string.Format(Culture, Get(), hotkey);
+
+  public string KeyNumpad(string key) => string.Format(Culture, Get(), key);
 
   // The name of a missing text is better than an error in the interface.
   private string Get([CallerMemberName] string name = "") => Resources.GetString(name, Culture) ?? name;

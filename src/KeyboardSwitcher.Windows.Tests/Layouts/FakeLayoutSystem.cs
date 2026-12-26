@@ -33,6 +33,9 @@ internal sealed class FakeLayoutSystem : ILayoutSystem
   /// <summary>Whether the layouts can make one character of the accent and the next key.</summary>
   internal bool IsAccentCombined { get; set; }
 
+  /// <summary>Names that differ from the usual ones.</summary>
+  internal Dictionary<string, string> Names { get; } = [];
+
   internal int FindCount { get; private set; }
 
   internal Action? BeforeTranslate { get; set; }
@@ -65,7 +68,7 @@ internal sealed class FakeLayoutSystem : ILayoutSystem
       out var id) ? id : null;
   }
 
-  public string GetDisplayName(LayoutId id) => $"Layout {id}";
+  public string GetDisplayName(LayoutId id) => Names.GetValueOrDefault(id.Value, $"Layout {id}");
 
   public nint GetActive(nint window)
   {

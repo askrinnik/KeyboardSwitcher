@@ -16,6 +16,12 @@
       <DataTemplate DataType="{x:Type pages:GeneralSection}">
         <pages:GeneralView />
       </DataTemplate>
+      <DataTemplate DataType="{x:Type pages:WorkingLayoutsSection}">
+        <pages:LayoutsView />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type pages:HotkeyFieldsSection}">
+        <pages:HotkeysView />
+      </DataTemplate>
     </ResourceDictionary>
   </UserControl.Resources>
   <!-- It gets the size of the texts that the user chose in Windows. -->

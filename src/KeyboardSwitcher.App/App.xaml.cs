@@ -7,6 +7,7 @@ using KeyboardSwitcher.App.Sounds;
 using KeyboardSwitcher.App.Tray;
 using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Settings;
+using KeyboardSwitcher.Windows.Layouts;
 using KeyboardSwitcher.Windows.Shell;
 using KeyboardSwitcher.Windows.Startup;
 using Forms = System.Windows.Forms;
@@ -25,6 +26,9 @@ public partial class App : Application
 
   /// <summary>The page of the Windows settings with the programs that start with the session.</summary>
   private const string StartupPage = "ms-settings:startupapps";
+
+  /// <summary>The page of the Windows settings with the languages and their keyboards.</summary>
+  private const string LanguagePage = "ms-settings:regionlanguage";
 
   /// <summary>The limit for the removal of the icon after an error. The Explorer can hang, and the keyboard is waiting.</summary>
   private static readonly TimeSpan HideTime = TimeSpan.FromMilliseconds(250);
@@ -107,7 +111,13 @@ public partial class App : Application
 
     // The place for the sections of the settings window (FR-80), in the order of the list.
     SettingsWindow CreateSettingsWindow() => new(
-      new(changes, [new GeneralSection(changes, autostart, OpenStartupPage, program.OnInterfaceError)]),
+      new(
+        changes,
+        [
+          new GeneralSection(changes, autostart, () => OpenPage(StartupPage), program.OnInterfaceError),
+          new WorkingLayoutsSection(changes, () => OpenPage(LanguagePage), program.OnInterfaceError),
+          new HotkeyFieldsSection(changes),
+        ]),
       foreground.Remember);
 
     // On another thread, so that the menu can close at once. The end takes some seconds if a part hangs.
@@ -131,9 +141,9 @@ public partial class App : Application
     }
   }
 
-  private static void OpenStartupPage()
+  private static void OpenPage(string page)
   {
-    using var process = Process.Start(new ProcessStartInfo(StartupPage) { UseShellExecute = true });
+    using var process = Process.Start(new ProcessStartInfo(page) { UseShellExecute = true });
   }
 
   /// <summary>
@@ -150,8 +160,9 @@ public partial class App : Application
   /// <summary>The place of the tray icon, the sounds and the messages.</summary>
   private sealed class UserInterface(TrayIcon icon, Action<Action> post) : IProgramEvents
   {
-    // The state changes with every window, but the settings only seldom.
+    // The state changes with every window, but these only seldom.
     private AppSettings? _shown;
+    private LayoutSnapshot? _shownLayouts;
 
     public SettingsChanges? Changes { get; set; }
 
@@ -165,6 +176,12 @@ public partial class App : Application
       {
         _shown = state.Settings;
         post(() => changes.Show(state.Settings));
+      }
+
+      if (Changes is { } window && state.Layouts != _shownLayouts)
+      {
+        _shownLayouts = state.Layouts;
+        post(() => window.ShowLayouts(state.Layouts));
       }
     }
 

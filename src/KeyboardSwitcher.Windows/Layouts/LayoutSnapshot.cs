@@ -9,9 +9,21 @@ public sealed class LayoutSnapshot
 {
   private readonly FrozenDictionary<nint, (ActiveLayout Active, InstalledLayout Installed)> _byHandle;
 
+  private readonly IReadOnlyDictionary<LayoutId, string> _missingNames;
+
+  /// <param name="handles">The keyboard list of Windows.</param>
+  /// <param name="installed">The layouts of this list that have a name.</param>
+  /// <param name="settings">The choice of the user.</param>
+  /// <param name="previous">The working layouts before.</param>
+  /// <param name="missingNames">The names of the chosen layouts that are not installed.</param>
   internal LayoutSnapshot(
-    IReadOnlyList<nint> handles, IReadOnlyList<InstalledLayout> installed, LayoutSettings settings, WorkingLayouts? previous)
+    IReadOnlyList<nint> handles,
+    IReadOnlyList<InstalledLayout> installed,
+    LayoutSettings settings,
+    WorkingLayouts? previous,
+    IReadOnlyDictionary<LayoutId, string>? missingNames = null)
   {
+    _missingNames = missingNames ?? FrozenDictionary<LayoutId, string>.Empty;
     Handles = handles;
     Installed = installed;
     Settings = settings;
@@ -53,6 +65,26 @@ public sealed class LayoutSnapshot
     Language.English => English,
     _ => throw new ArgumentOutOfRangeException(nameof(language)),
   };
+
+  /// <summary>
+  /// Returns what the working layout of a language would be with other settings, for a window that shows a choice before
+  /// the next snapshot has it.
+  /// </summary>
+  public WorkingLayout Find(LayoutSettings settings, Language language) => WorkingLayout.Find(Installed, settings, language);
+
+  /// <summary>
+  /// Returns the layouts that the user can choose for a language (FR-1): the ones that type all its letters and are not
+  /// chosen for the other language. The ones of the language come first.
+  /// </summary>
+  public IReadOnlyList<InstalledLayout> FindChoices(LayoutSettings settings, Language language) =>
+    [.. WorkingLayout.FindChoices(Installed, settings, language)];
+
+  /// <summary>Returns the name of a layout for the user, also if it is the chosen one and not installed any more.</summary>
+  public string GetName(LayoutId id)
+  {
+    ArgumentNullException.ThrowIfNull(id);
+    return Installed.FirstOrDefault(layout => layout.Id == id)?.Name ?? _missingNames.GetValueOrDefault(id, id.Value);
+  }
 
   /// <summary>Describes a layout by its handle.</summary>
   internal bool TryGet(nint handle, out ActiveLayout active, out InstalledLayout? installed)

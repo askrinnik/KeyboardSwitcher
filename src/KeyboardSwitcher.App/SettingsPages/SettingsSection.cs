@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.App.Texts;
 
@@ -30,6 +32,20 @@ internal abstract class SettingsSection(SettingsChanges changes) : ObservableObj
   public virtual void OnActivated()
   {
   }
+
+  /// <summary>Creates the command of a button that opens a page of the Windows settings.</summary>
+  protected static IRelayCommand CreateOpenCommand(Action openPage, Action<Exception> onError) => new RelayCommand(() =>
+  {
+    try
+    {
+      openPage();
+    }
+    catch (Win32Exception exception)
+    {
+      // Windows did not open it. The texts of the section tell the way there too.
+      onError(exception);
+    }
+  });
 
   /// <summary>A screen reader uses it as the name of the item in the list.</summary>
   public override string ToString() => Name;

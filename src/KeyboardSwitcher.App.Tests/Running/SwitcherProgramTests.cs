@@ -145,6 +145,28 @@ public sealed class SwitcherProgramTests : IDisposable
   }
 
   [Fact]
+  [Trait("Requirement", "FR-36")]
+  [Trait("Requirement", "FR-84")]
+  public void ChangeSettings_OtherHotkey_ReplacesTheOldOneAtOnce()
+  {
+    Assert.True(_program.Start());
+    _windows.WaitForField();
+    Assert.True(Hotkey.TryParse("F9", out var word, out _));
+    Assert.True(HotkeySettings.TryCreate(word, HotkeySettings.Default.ConvertSelection, out var hotkeys, out _));
+
+    _program.ChangeSettings(settings => settings with { IsAutoCorrectionOn = false, Hotkeys = hotkeys });
+    _windows.Type("ghbdtn");
+    _windows.Press((byte)HotkeyKey.F9, 0x43);
+    _windows.WaitUntilIdle();
+    Assert.Equal("привет", _windows.Program.Screen);
+
+    Assert.Equal("F9", new SettingsStore(_directory.ProgramFolder).Load().Settings.Hotkeys.ConvertWord.ToText());
+    _windows.Press(HookEvents.Pause, HookEvents.PauseScan);
+    _windows.WaitUntilIdle();
+    Assert.Equal("привет", _windows.Program.Screen);
+  }
+
+  [Fact]
   [Trait("Requirement", "FR-58")]
   public void ChangeSettings_RulesInConflict_AreReported()
   {

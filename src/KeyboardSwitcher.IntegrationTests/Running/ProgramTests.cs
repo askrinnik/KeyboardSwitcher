@@ -110,6 +110,43 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
     Assert.Contains("Correction Selection: Completed", log, StringComparison.Ordinal);
   }
 
+  [Fact(Explicit = true)]
+  [Trait("Requirement", "FR-30")]
+  [Trait("Requirement", "FR-36")]
+  public void Hotkeys_ChangedInTheSettings_WorkInsteadOfPause()
+  {
+    using var folder = new ProgramFolder(CreateSettings(
+      """ "isAutoCorrectionOn": false, "hotkeys": { "convertWord": "Ctrl+F9", "convertSelection": "F9" } """));
+    var process = folder.StartAndWaitForHook();
+    TypeUntilCorrected(folder, PressCtrlF9);
+
+    // In both layouts.
+    PressCtrlF9();
+    Desktop.AssertTextAndCursor("ghbdtn|", folder.ReadLog);
+    AssertLayout(English, folder);
+
+    // Pause is a usual key now. The digit comes after it, so the text is final.
+    TestInput.Press(TestInput.Pause);
+    TestInput.Type("1");
+    Desktop.AssertTextAndCursor("ghbdtn1|", folder.ReadLog);
+
+    Begin(English);
+    TestInput.Type("ghbdtn");
+    Desktop.AssertText("ghbdtn", folder.ReadLog);
+    Desktop.Tell("select");
+    TestInput.Press(TestInput.F9);
+    Desktop.AssertText("привет", folder.ReadLog);
+    AssertLayout(Russian, folder);
+    folder.Stop(process);
+
+    static void PressCtrlF9()
+    {
+      TestInput.Send(TestInput.Ctrl, isDown: true);
+      TestInput.Press(TestInput.F9);
+      TestInput.Send(TestInput.Ctrl, isDown: false);
+    }
+  }
+
   /// <summary>Items 11 and 12, with the rule for "VS" of a new installation.</summary>
   [Fact(Explicit = true)]
   [Trait("Requirement", "FR-22")]
@@ -162,7 +199,7 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
   {
     using var folder = new ProgramFolder(CreateSettings(""" "isAutoCorrectionOn": false """));
     var process = folder.StartAndWaitForHook();
-    TypeUntilCorrected(folder, isByHotkey: true);
+    TypeUntilCorrected(folder, () => TestInput.Press(TestInput.Pause));
 
     Begin(English);
     TestInput.Type("ghbdtn ");
@@ -555,9 +592,11 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
   /// Types the word again until it is corrected: nothing outside of the program tells when it knows the field, and before
   /// that it rightly leaves the text alone.
   /// </summary>
-  private void TypeUntilCorrected(ProgramFolder folder, bool isByHotkey = false)
+  /// <param name="folder">The program.</param>
+  /// <param name="pressHotkey">Presses the hotkey for the last word, or null if the program corrects by itself.</param>
+  private void TypeUntilCorrected(ProgramFolder folder, Action? pressHotkey = null)
   {
-    var expected = isByHotkey ? "привет" : "привет ";
+    var expected = pressHotkey is null ? "привет " : "привет";
     var start = Stopwatch.GetTimestamp();
     while (Stopwatch.GetElapsedTime(start) < TimeSpan.FromSeconds(20))
     {
@@ -566,12 +605,8 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
 
       // The program forgets the keys of the attempt before (FR-61).
       TestInput.Press(TestInput.End);
-      TestInput.Type(isByHotkey ? "ghbdtn" : "ghbdtn ");
-      if (isByHotkey)
-      {
-        TestInput.Press(TestInput.Pause);
-      }
-
+      TestInput.Type(pressHotkey is null ? "ghbdtn " : "ghbdtn");
+      pressHotkey?.Invoke();
       if (SpinWait.SpinUntil(() => Desktop.Text == expected, TimeSpan.FromSeconds(2)))
       {
         return;

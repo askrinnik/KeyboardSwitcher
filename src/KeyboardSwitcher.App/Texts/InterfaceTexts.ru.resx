@@ -117,4 +117,94 @@
   <data name="AutostartRemovableDisk" xml:space="preserve">
     <value>Приложение находится на съёмном или сетевом диске. Оно запустится, только если диск доступен при входе в систему.</value>
   </data>
+  <data name="LayoutsName" xml:space="preserve">
+    <value>Раскладки</value>
+  </data>
+  <data name="LayoutsRussian" xml:space="preserve">
+    <value>Раскладка для русского языка</value>
+  </data>
+  <data name="LayoutsEnglish" xml:space="preserve">
+    <value>Раскладка для английского языка</value>
+  </data>
+  <data name="LayoutsMissingName" xml:space="preserve">
+    <value>{0} (не установлена)</value>
+  </data>
+  <data name="LayoutsNotInstalled" xml:space="preserve">
+    <value>Этой раскладки больше нет в списке Windows. Снова добавьте её там или выберите здесь другую. До этого приложение не исправляет текст.</value>
+  </data>
+  <data name="LayoutsNone" xml:space="preserve">
+    <value>В Windows нет раскладки с буквами этого языка. Добавьте её там, и приложение начнёт её использовать. До этого оно не исправляет текст.</value>
+  </data>
+  <data name="LayoutsChoose" xml:space="preserve">
+    <value>Приложение не может определить, какой раскладкой вы пользуетесь для этого языка. Выберите её в списке. До этого приложение не исправляет текст.</value>
+  </data>
+  <data name="LayoutsHint" xml:space="preserve">
+    <value>Приложение переключается только между этими двумя раскладками. В списках — раскладки, которые вы добавили в Windows. Списки сразу учитывают изменения в Windows.</value>
+  </data>
+  <data name="LayoutsOpenPage" xml:space="preserve">
+    <value>Открыть языки Windows</value>
+  </data>
+  <data name="HotkeysName" xml:space="preserve">
+    <value>Горячие клавиши</value>
+  </data>
+  <data name="HotkeysWord" xml:space="preserve">
+    <value>Последнее слово</value>
+  </data>
+  <data name="HotkeysWordHint" xml:space="preserve">
+    <value>Отменяет последнее исправление или переводит последнее слово в другую раскладку. Повторное нажатие возвращает прежний вариант.</value>
+  </data>
+  <data name="HotkeysSelection" xml:space="preserve">
+    <value>Выделенный текст</value>
+  </data>
+  <data name="HotkeysSelectionHint" xml:space="preserve">
+    <value>Переводит выделенный текст в другую раскладку. В терминалах эта клавиша не действует.</value>
+  </data>
+  <data name="HotkeysPress" xml:space="preserve">
+    <value>Нажмите клавиши…</value>
+  </data>
+  <data name="HotkeysPrompt" xml:space="preserve">
+    <value>Нажмите новое сочетание. Esc отменяет. Если ничего не происходит, сочетание занято Windows или другим приложением.</value>
+  </data>
+  <data name="HotkeysNeedsModifier" xml:space="preserve">
+    <value>Клавиша нужна для набора текста: {0}. Нажмите её вместе с Ctrl или Alt либо выберите другую.</value>
+  </data>
+  <data name="HotkeysReserved" xml:space="preserve">
+    <value>Сочетание {0} нужно Windows или большинству приложений. Нажмите другое.</value>
+  </data>
+  <data name="HotkeysTypesCharacter" xml:space="preserve">
+    <value>Сочетание {0} вводит символ, по крайней мере в некоторых раскладках. Нажмите другое.</value>
+  </data>
+  <data name="HotkeysUsedTwice" xml:space="preserve">
+    <value>{0} — уже другая горячая клавиша. Нажмите другое сочетание или сначала измените ту клавишу.</value>
+  </data>
+  <data name="HotkeysUnknownKey" xml:space="preserve">
+    <value>Эта клавиша не подходит. Используйте Pause, Scroll Lock, F1–F24 либо букву или цифру с Ctrl или Alt.</value>
+  </data>
+  <data name="HotkeysUsedByPrograms" xml:space="preserve">
+    <value>Многие приложения сами используют {0}. В текстовых полях они его больше не получат.</value>
+  </data>
+  <data name="HotkeysHint" xml:space="preserve">
+    <value>Нет клавиши Pause? На некоторых ноутбуках это Fn с другой клавишей. Если её нет, выберите другое сочетание, например Ctrl+F12.</value>
+  </data>
+  <data name="HotkeysReset" xml:space="preserve">
+    <value>Вернуть Pause и Ctrl+Pause</value>
+  </data>
+  <data name="KeySpace" xml:space="preserve">
+    <value>Пробел</value>
+  </data>
+  <data name="KeyLeft" xml:space="preserve">
+    <value>Стрелка влево</value>
+  </data>
+  <data name="KeyUp" xml:space="preserve">
+    <value>Стрелка вверх</value>
+  </data>
+  <data name="KeyRight" xml:space="preserve">
+    <value>Стрелка вправо</value>
+  </data>
+  <data name="KeyDown" xml:space="preserve">
+    <value>Стрелка вниз</value>
+  </data>
+  <data name="KeyNumpad" xml:space="preserve">
+    <value>Num {0}</value>
+  </data>
 </root>

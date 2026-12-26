@@ -86,7 +86,7 @@ internal sealed class KeyTranslator(IInputSystem system)
   /// Num Lock       Num Lock, E0 45   Pause, E0 45
   /// </code>
   /// </remarks>
-  private static byte GetVirtualKey(byte virtualKey, byte scanCode, bool isExtended) => virtualKey switch
+  internal static byte GetVirtualKey(byte virtualKey, byte scanCode, bool isExtended) => virtualKey switch
   {
     Cancel => scanCode == ScrollLockScanCode && !isExtended ? ScrollLock : Pause,
     Pause when scanCode == NumLockScanCode && isExtended => NumLock,

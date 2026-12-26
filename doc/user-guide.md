@@ -29,7 +29,7 @@ Tab. In terminals, Enter never triggers a correction, so that a command does not
 | `Ctrl+Pause` | Convert the selected text. Not intercepted in terminals, where it stops the running command |
 
 `Pause` works until you move the cursor, click, or change the window. After that, select the text and press
-`Ctrl+Pause`. You can change both keys in the settings.
+`Ctrl+Pause`. You can change both keys in the settings, see [Choose other hotkeys](#choose-other-hotkeys).
 
 ## Tray icon
 
@@ -89,6 +89,49 @@ on. If it cannot use the file, it plays its own sound and writes the reason to t
 Each change works at once and is saved; there is no OK button. If the application cannot save, the window tells why and
 what helps. The change then works until you exit the application. The size of the window follows the text size that you
 chose in the accessibility settings of Windows.
+
+### Layouts
+
+The application switches only between one Russian and one English layout. If Windows has exactly one for a language, the
+application chooses it itself. The section "Layouts" lists the installed layouts that have all letters of the language, by
+their names in Windows. The lists follow Windows while the section is open.
+
+| Message | What to do |
+|---|---|
+| The application cannot tell which layout you use | Several layouts fit, or only one of another language. Choose one in the list |
+| Windows has no layout with the letters of this language | Add one in Windows. The application then chooses it |
+| This layout is no longer in the list of Windows | Add it again in Windows, or choose another one |
+
+Until then the application does not correct text, also not with the hotkeys. It never replaces a missing layout by another
+one itself. The button in the section opens the languages of Windows: there, open the options of a language to add a
+keyboard.
+
+### Choose other hotkeys
+
+Many notebooks have no `Pause` key. On some, it is `Fn` with another key; the manual of the notebook tells which. If there is
+none, choose another combination in the section "Hotkeys", for example `Ctrl+F12`:
+
+1. Click the button with the hotkey, or go to it with `Tab` and press `Enter`.
+2. Press the new combination. It works at once.
+
+`Esc`, `Tab` or a click elsewhere cancels. The button at the end of the section brings `Pause` and `Ctrl+Pause` back.
+
+| Combination | Possible |
+|---|---|
+| `Pause`, `Scroll Lock`, `F1` to `F24`, alone or with other keys | Yes |
+| Letters, digits, arrows and other keys for typing | Only with `Ctrl` or `Alt` |
+| `Ctrl+Alt` with a letter, a digit or the space bar; `Alt` with a digit of the keypad | No, they type characters |
+| Everything with `Win`; `Alt+Tab`, `Alt+F4`, `Ctrl+Esc` and similar | No, Windows needs them |
+| `Ctrl` with `A`, `C`, `S`, `V`, `X`, `Y`, `Z` or `Insert`; `Shift+Insert` | No, almost every program needs them |
+| The combination of the other hotkey | No |
+| Others that programs often use, for example `Ctrl+B` or `F5` | Yes, with a warning: programs no longer get them in text fields |
+
+The hotkeys work in both layouts. If a letter is on different keys in your two layouts, for example with Dvorak, the hotkey
+follows the letter, like the shortcuts of Windows.
+
+The application cannot list the hotkeys of other programs. If nothing happens when you press a combination, Windows or
+another program has taken it; press another one. Some programs watch the keyboard in a way that nobody can see. If both
+programs react to a hotkey, change it in one of them.
 
 ### Autostart
 
