@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
 using KeyboardSwitcher.App.SettingsPages;
@@ -17,7 +18,7 @@ public sealed class ProgramsViewTests
   private const string LongName = "TheVeryLongNameOfAProgramThatNobodyWouldEverWantToReadInAListButThatWindowsAllowsAnyway";
 
   /// <summary>High enough for the whole section, so that a picture shows all of it.</summary>
-  private static readonly Size WholeSection = new(780, 1000);
+  private static readonly Size WholeSection = new(780, 1310);
   private static readonly Size SmallMonitor = new(944, 470);
 
   private static readonly RunningProgram[] Programs =
@@ -44,6 +45,7 @@ public sealed class ProgramsViewTests
     {
       section.NewName = LongName;
       section.Add.Execute(null);
+      section.IsTerminal = true;
       section.TextInput = section.TextInputs[1];
       section.LayoutSwitch = section.LayoutSwitches[1];
       section.Delay = section.DelayChoices[4];
@@ -96,10 +98,13 @@ public sealed class ProgramsViewTests
 
     var controls = FindControls(view);
     Assert.Equal(names, controls.Take(names.Length).Select(GetName));
-    Assert.Equal(names.Length + 4, controls.Length);
+    Assert.Equal(names.Length + 5, controls.Length);
     Assert.All(controls, control => Assert.NotEmpty(GetName(control)));
     Assert.All(controls, control => Assert.Equal((true, int.MaxValue), (control.Focusable, control.TabIndex)));
     Assert.All(controls.OfType<ComboBox>(), box => Assert.NotEmpty(AutomationProperties.GetHelpText(box)));
+    var terminal = Assert.IsType<SettingCheckBox>(controls[names.Length]);
+    Assert.Equal(
+      (section.Texts.ProgramsTerminal, section.TerminalHint), (GetName(terminal), AutomationProperties.GetHelpText(terminal)));
     var row = new ListBoxAutomationPeer((ListBox)controls[4]).GetChildren().OfType<ListBoxItemAutomationPeer>().First();
     Assert.Equal(section.Entries[0].ToString(), row.GetName());
   });
@@ -139,6 +144,7 @@ public sealed class ProgramsViewTests
   });
 
   [Fact]
+  [Trait("Requirement", "FR-15")]
   [Trait("Requirement", "FR-40")]
   [Trait("Requirement", "FR-43")]
   [Trait("Requirement", "FR-84")]
@@ -146,23 +152,28 @@ public sealed class ProgramsViewTests
   {
     var (view, section, desk) = Create();
     var boxes = FindControls(view).OfType<ComboBox>().ToArray();
-    FindList(view).SelectedIndex = 4;
+    var terminal = FindControls(view).OfType<SettingCheckBox>().Single();
+    Assert.Equal((true, true), (section.Entries[0].Behavior.IsTerminal, terminal.IsChecked));
+    FindList(view).SelectedIndex = 1;
     ViewPicture.Update(view);
+    Assert.False(terminal.IsChecked);
     Assert.Empty(desk.Saved.Applications.Changed);
 
     boxes[0].SelectedIndex = 3;
     boxes[1].SelectedIndex = 1;
     boxes[2].SelectedIndex = 2;
     boxes[3].SelectedIndex = 1;
+    ((IToggleProvider)new CheckBoxAutomationPeer(terminal)).Toggle();
     ViewPicture.WaitFor(desk.Changes.LastChange);
     FindList(view).SelectedIndex = 0;
     ViewPicture.Update(view);
 
     var profile = Assert.Single(desk.Saved.Applications.Changed);
-    Assert.Equal(section.Entries[4].Process, profile.Process);
+    Assert.Equal(section.Entries[1].Process, profile.Process);
     Assert.Equal(
       (ApplicationMode.Off, TextInputMethod.KeyCodes, 20, LayoutSwitchMethod.Shortcut),
       (profile.Behavior.Mode, profile.Behavior.TextInput, profile.Behavior.TextDelayMilliseconds, profile.Behavior.LayoutSwitch));
+    Assert.Equal((true, false), (profile.Behavior.IsTerminal, profile.Behavior.IsSelectionHotkeyOn));
     Assert.Equal([1, 0, 0, 0], boxes.Select(box => box.SelectedIndex));
   });
 
@@ -296,7 +307,7 @@ public sealed class ProgramsViewTests
   private static Control[] FindControls(DependencyObject view) =>
   [
     .. ViewPicture.FindVisible<Control>(ViewPicture.FindVisible<ProgramsView>(view).Single())
-      .Where(control => control is TextBox or ComboBox or ListBox || control.GetType() == typeof(Button)),
+      .Where(control => control is TextBox or ComboBox or ListBox or CheckBox || control.GetType() == typeof(Button)),
   ];
 
   private static ListBox FindList(DependencyObject view) =>

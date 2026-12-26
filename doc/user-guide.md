@@ -25,7 +25,8 @@ To remove it, turn off autostart in the settings, exit the application and delet
 
 Type as usual. If a word makes sense only in the other layout, the application replaces it, switches the layout and
 plays a sound. Very clear cases are corrected inside the word, the others after a space, a punctuation mark, Enter or
-Tab. In terminals, Enter never triggers a correction, so that a command does not change at the moment you run it.
+Tab. In terminals, Enter never triggers a correction, so that a command does not change at the moment you run it. The
+application knows many terminals; you can [mark others](#terminals) yourself.
 
 ## Hotkeys
 
@@ -102,7 +103,7 @@ keyboard, so you can go on typing.
 | General | Automatic correction, Caps Lock correction, interface language, autostart |
 | Layouts | Which installed layouts stand for Russian and English |
 | Hotkeys | Keys for the last word and for the selected text |
-| Programs | Mode, replacement method, pause and way to switch the layout for each program |
+| Programs | Mode, mark for terminals, replacement method, pause and way to switch the layout for each program |
 | Rules | Words with special treatment |
 | Sounds | Each sound and its WAV file |
 | Diagnostics | Log and telemetry |
@@ -180,6 +181,8 @@ are there from the beginning, marked "Built-in", with the mode "Careful". Select
 | Manual only | No | Yes |
 | Off | No | No |
 
+In programs with the mark "This is a terminal", the hotkey for the selected text does not work, see [Terminals](#terminals).
+
 **Add a program** in one of two ways:
 
 - Enter the name of its file, for example `notepad`, or paste the path of the file. `.exe` and the letter case do not
@@ -193,6 +196,19 @@ same file name share them.
 **Remove or reset:** press `Delete` in the list, or use the button below, to remove a program that you added. A built-in
 program cannot be removed, but the button "Reset to the built-in settings" undoes your changes. Only programs that you
 changed keep your settings; the others follow later versions of the application.
+
+#### Terminals
+
+Turn on "This is a terminal" for a program in which `Enter` runs a command. It is already on for the built-in terminals.
+
+- `Enter` does not correct the word. A space, `Tab` and punctuation marks still correct it as the mode says.
+- The hotkey for the selected text, `Ctrl+Pause`, goes to the program, where it can stop the running command. `Pause`
+  still converts the last word.
+
+The mark does not change the mode. The mode "Normal" can correct a very clear mistake while you type the word, so before you
+press `Enter`. If you do not want that, choose "Careful", like the built-in terminals.
+
+#### If the correction does not work well
 
 If the correction does not work well in one program, change these settings for it:
 
