@@ -21,7 +21,7 @@ namespace KeyboardSwitcher.IntegrationTests.Running;
 public sealed class InterfaceMemoryTests(InputDesktop desktop) : LiveTest(desktop)
 {
   /// <summary>Enough to see that the test works. A measurement needs 100 rounds or more.</summary>
-  private const int DefaultRounds = 10;
+  private const int DefaultRounds = 100;
 
   private const int Step = 10;
 
