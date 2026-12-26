@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms.Integration;
@@ -15,9 +16,9 @@ namespace KeyboardSwitcher.TestWindow;
 /// text                   the text of the large field
 /// cursor                 this text with "|" at the cursor
 /// passwords              the texts of the password fields, one after the other
-/// clear                  empties all fields and moves the focus into the large one
+/// clear                  empties all fields, moves the focus into the large one and ends every special behavior
 /// fill one |two          sets the text of the large field and puts the cursor at "|"
-/// counts                 how many key events came since then
+/// counts                 how many key events came since then, and what became of the last Ctrl+C and Ctrl+V
 /// focus password         moves the focus into a password control, which has a window of its own
 /// focus drawn            moves the focus into a text field of WPF
 /// focus drawn-password   moves the focus into a password field of WPF, in the same window as the one before
@@ -36,6 +37,7 @@ internal static partial class Program
   private static int _presses;
   private static int _releases;
   private static int _characters;
+  private static bool _isClipboardLocked;
 
   [STAThread]
   private static void Main()
@@ -78,6 +80,13 @@ internal static partial class Program
       drawn.Clear();
       drawnPassword.Clear();
       _presses = _releases = _characters = 0;
+
+      // A test that failed did not use them up, and the next test must not get them.
+      field.Reset();
+      if (_isClipboardLocked)
+      {
+        _isClipboardLocked = !CloseClipboard();
+      }
     }
 
     void MoveFocus(string name)
@@ -141,6 +150,8 @@ internal static partial class Program
           throw new InvalidOperationException("The clipboard does not follow.");
         }
 
+        _isClipboardLocked = command == "lock clipboard" || (_isClipboardLocked && command != "unlock clipboard");
+
         if (command.StartsWith("focus ", StringComparison.Ordinal))
         {
           moveFocus(command["focus ".Length..]);
@@ -148,7 +159,8 @@ internal static partial class Program
 
         var answer = command switch
         {
-          "counts" => $"{_presses} presses, {_releases} releases, {_characters} characters, focus {field.Focused}",
+          "counts" => $"{_presses} presses, {_releases} releases, {_characters} characters, focus {field.Focused}, "
+            + field.Describe(),
           "cursor" => field.Text.Insert(field.SelectionStart + field.SelectionLength, "|"),
           "passwords" => readPasswords(),
           _ => field.Text,
@@ -176,6 +188,40 @@ internal static partial class Program
   [return: MarshalAs(UnmanagedType.Bool)]
   private static partial bool CloseClipboard();
 
+  [LibraryImport("user32.dll")]
+  [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+  private static partial uint GetClipboardSequenceNumber();
+
+  [LibraryImport("user32.dll")]
+  [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+  private static partial nint GetOpenClipboardWindow();
+
+  [LibraryImport("user32.dll")]
+  [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+  private static partial uint GetWindowThreadProcessId(nint window, out uint process);
+
+  /// <summary>Tells who has the clipboard open now. It has to be asked at once, because it is only for a moment.</summary>
+  private static string DescribeClipboardUser(nint window)
+  {
+    var user = GetOpenClipboardWindow();
+    if (user != 0)
+    {
+      _ = GetWindowThreadProcessId(user, out var id);
+      try
+      {
+        using var process = Process.GetProcessById((int)id);
+        return $"open in {process.ProcessName}";
+      }
+      catch (ArgumentException)
+      {
+        return "open in a program that has ended";
+      }
+    }
+
+    // A program can open it without a window.
+    return OpenClipboard(window) && CloseClipboard() ? "free again" : "open in an unknown program";
+  }
+
   /// <summary>
   /// A field that can behave like a program that is slow or ignores the request to change the layout.
   /// </summary>
@@ -183,8 +229,15 @@ internal static partial class Program
   {
     private const int LayoutRequest = 0x0050;
     private const int Character = 0x0102;
+    private const int ControlC = 0x03;
     private const int ControlV = 0x16;
     private static readonly TimeSpan BusyTime = TimeSpan.FromMilliseconds(700);
+
+    private string _lastCopy = "";
+    private long _copiedAt;
+    private int _copies;
+    private int _pastes;
+    private long _pastedAt;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool IsNextPasteLate { get; set; }
@@ -192,8 +245,31 @@ internal static partial class Program
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool IsNextRequestIgnored { get; set; }
 
+    public void Reset()
+    {
+      IsNextPasteLate = IsNextRequestIgnored = false;
+      _copies = _pastes = 0;
+    }
+
+    /// <summary>Tells what the field did with the clipboard, but nothing of its content.</summary>
+    public string Describe()
+    {
+      var copy = _copies == 0 ? "" : $" (last {GetAge(_copiedAt)} ms ago: {_lastCopy})";
+      var paste = _pastes == 0 ? "" : $" (last {GetAge(_pastedAt)} ms ago)";
+      return $"{SelectionLength} of {TextLength} characters selected, {_copies} times Ctrl+C{copy}, "
+        + $"{_pastes} times Ctrl+V{paste}, next paste late {IsNextPasteLate}";
+
+      static double GetAge(long timestamp) => Math.Round(Stopwatch.GetElapsedTime(timestamp).TotalMilliseconds);
+    }
+
     protected override void WndProc(ref Message m)
     {
+      if (m.Msg == Character && m.WParam == ControlC)
+      {
+        Copy(ref m);
+        return;
+      }
+
       if (m.Msg == LayoutRequest && IsNextRequestIgnored)
       {
         IsNextRequestIgnored = false;
@@ -207,6 +283,27 @@ internal static partial class Program
       }
 
       base.WndProc(ref m);
+      if (m.Msg == Character && m.WParam == ControlV)
+      {
+        _pastes++;
+        _pastedAt = Stopwatch.GetTimestamp();
+      }
+    }
+
+    /// <summary>
+    /// Copies and keeps the facts: if another program has the clipboard open, the control of Windows copies nothing,
+    /// tells nobody and does not try again.
+    /// </summary>
+    private void Copy(ref Message m)
+    {
+      var selected = SelectionLength;
+      var sequence = GetClipboardSequenceNumber();
+      base.WndProc(ref m);
+      _copies++;
+      _copiedAt = Stopwatch.GetTimestamp();
+      _lastCopy = GetClipboardSequenceNumber() != sequence
+        ? $"{selected} characters copied"
+        : $"clipboard unchanged with {selected} characters selected, clipboard {DescribeClipboardUser(Handle)}";
     }
   }
 }

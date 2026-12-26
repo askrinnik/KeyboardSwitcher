@@ -230,14 +230,15 @@ internal sealed class SelectionConverter
         continue;
       }
 
-      if (_system.WaitForMessageLoop(work.Window, LookTime))
+      var hasReadKeys = HasReadKeys(work);
+      if (IsCopied(work))
       {
-        // The program had the time for the key, so there was nothing to copy (FR-35).
-        return IsCopied(work) ? null : InputOutcome.NothingSelected;
+        return null;
       }
 
-      work.IsCopyLate = true;
-      return InputOutcome.Failed;
+      // If the program had the time for the keys, there was nothing to copy (FR-35).
+      work.IsCopyLate = !hasReadKeys;
+      return hasReadKeys ? InputOutcome.NothingSelected : InputOutcome.Failed;
     }
 
     // Some programs write their content in several steps. The next look for messages comes after the last one.
@@ -376,8 +377,8 @@ internal sealed class SelectionConverter
   }
 
   /// <summary>
-  /// The program took no message until the end, so it may still copy. Then the old content has to come back, but not if
-  /// the user has copied something in another program meanwhile.
+  /// The program did not read its keys until the end, so it may still copy. Then the old content has to come back, but
+  /// not if the user has copied something in another program meanwhile.
   /// </summary>
   private void WaitForCopy(Work work)
   {
@@ -387,19 +388,14 @@ internal sealed class SelectionConverter
     }
 
     var end = After(Now, LateTime);
-    var isAnswering = false;
-    while (!isAnswering && !_isStopping && Now < end)
+    bool hasReadKeys;
+    do
     {
-      isAnswering = _system.WaitForMessageLoop(work.Window, LookTime);
+      hasReadKeys = HasReadKeys(work);
       Wait(PollInterval);
+      work.IsClipboardChanged = IsCopied(work) && _clipboard.IsOwnedBy(work.Window);
     }
-
-    if (isAnswering)
-    {
-      LetReadKeys(work);
-    }
-
-    work.IsClipboardChanged = IsCopied(work) && _clipboard.IsOwnedBy(work.Window);
+    while (!hasReadKeys && !work.IsClipboardChanged && !_isStopping && Now < end);
   }
 
   /// <summary>The engine has given up, but Ctrl+V is on its way, and the program still has to find the new text.</summary>
@@ -424,8 +420,16 @@ internal sealed class SelectionConverter
     }
   }
 
+  /// <summary>
+  /// Tells whether the program had the time for the shortcut. One answer is no proof: a program that was busy until now
+  /// answers before it reads the waiting keys. It would copy after the end of the work, and the content of the user
+  /// would be lost.
+  /// </summary>
+  private bool HasReadKeys(Work work) => _system.WaitForMessageLoop(work.Window, LookTime) && LetReadKeys(work);
+
   /// <summary>Lets the program finish the shortcut, see <see cref="LayoutSwitcher.LooksPerEvent"/>.</summary>
-  private void LetReadKeys(Work work)
+  /// <returns>False if the program did not look for messages often enough in time.</returns>
+  private bool LetReadKeys(Work work)
   {
     var end = After(Now, LooksTime);
     for (var looks = work.SentEvents * LayoutSwitcher.LooksPerEvent; looks > 0; looks--)
@@ -433,9 +437,11 @@ internal sealed class SelectionConverter
       var rest = end - Now;
       if (rest <= 0 || !_system.WaitForMessageLoop(work.Window, FromTicks(rest)))
       {
-        break;
+        return false;
       }
     }
+
+    return true;
   }
 
   /// <summary>Brings the old content back if the clipboard still has the content of this work.</summary>
@@ -559,7 +565,7 @@ internal sealed class SelectionConverter
 
     public bool IsPasted { get; set; }
 
-    /// <summary>Ctrl+C was sent, and the program has not read it.</summary>
+    /// <summary>Ctrl+C was sent, and nothing proves that the program has read it.</summary>
     public bool IsCopyLate { get; set; }
 
     /// <summary>Ctrl+V was sent, and the program has not read the new text.</summary>
