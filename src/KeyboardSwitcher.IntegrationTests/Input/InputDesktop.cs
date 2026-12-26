@@ -1,6 +1,5 @@
-using System.Diagnostics;
 using System.Globalization;
-using System.Text;
+using KeyboardSwitcher.IntegrationTests.Replacement;
 using KeyboardSwitcher.Windows.Focus;
 using KeyboardSwitcher.Windows.Input;
 using KeyboardSwitcher.Windows.Layouts;
@@ -16,10 +15,21 @@ public sealed class InputDesktop : IDisposable
 {
   private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
-  private Process? _process;
+  /// <summary>
+  /// The first window needs a cold start of .NET with Windows Forms and WPF on a new computer of CI. In one run it took
+  /// more than 10 s and then went on normally. It is a preparation and no measurement. Later windows start warm, so a
+  /// window that never opens does not use up the time of the whole job.
+  /// </summary>
+  private static readonly TimeSpan FirstOpeningPatience = TimeSpan.FromSeconds(30);
+
+  private TestWindowProcess? _process;
+  private bool _hasTriedToOpen;
   private InputSystem _system = new();
 
   internal nint Window { get; private set; }
+
+  /// <summary>Whether there is a window. A failure to answer ends it, and the next test opens a new one.</summary>
+  internal bool IsOpen => _process is { IsUsable: true };
 
   // The same rule as in the project file.
   private static bool IsAllowed { get; } = Environment.GetEnvironmentVariable("KEYBOARDSWITCHER_INPUT_TESTS") switch
@@ -81,7 +91,7 @@ public sealed class InputDesktop : IDisposable
   internal void Prepare()
   {
     AssertAllowed();
-    if (_process is null)
+    if (!IsOpen)
     {
       Assert.True(
         _system.IsDesktopActive(), "There is no interactive desktop: the session is locked or gets no input.");
@@ -136,37 +146,29 @@ public sealed class InputDesktop : IDisposable
   internal void AssertTextAndCursor(string expected, Func<string>? getFacts = null) =>
     AssertAnswer("cursor", expected, getFacts);
 
-  public void Dispose()
-  {
-    if (_process is not null)
-    {
-      _process.StandardInput.Close();
-      if (!_process.WaitForExit(Patience))
-      {
-        _process.Kill();
-      }
-
-      _process.Dispose();
-    }
-  }
+  public void Dispose() => _process?.Dispose();
 
   private void Open()
   {
-    var path = Path.Combine(AppContext.BaseDirectory, "KeyboardSwitcher.TestWindow.exe");
-    _process = Process.Start(new ProcessStartInfo(path)
-    {
-      UseShellExecute = false,
-      RedirectStandardInput = true,
-      RedirectStandardOutput = true,
-    })!;
-    Window = nint.Parse(ReadLine(), CultureInfo.InvariantCulture);
+    // After a failure the old window has gone, and its handle must not be used in the meantime.
+    Window = 0;
+    var patience = _hasTriedToOpen ? Patience : FirstOpeningPatience;
+    _hasTriedToOpen = true;
+    _process = null;
+    var process = new TestWindowProcess(
+      Path.Combine(AppContext.BaseDirectory, "KeyboardSwitcher.TestWindow.exe"), patience, Patience);
+    Window = nint.Parse(process.FirstLine, CultureInfo.InvariantCulture);
+    _process = process;
+    TypingReport.Print(
+      "opening of the test window",
+      $"{process.OpeningTime.TotalMilliseconds:F0} ms, processor time {process.ProcessorTime.TotalMilliseconds:F0} ms");
   }
 
   private void AssertAnswer(string command, string expected, Func<string>? getFacts)
   {
     if (!WaitFor(() => Ask(command) == expected))
     {
-      Assert.Fail($"Expected \"{expected}\", got \"{Ask(command)}\". Layout {Layout:X}. {Describe()} {getFacts?.Invoke()}");
+      Assert.Fail($"Expected \"{expected}\", got \"{AskForFacts(command)}\". Layout {Layout:X}. {Describe()} {getFacts?.Invoke()}");
     }
   }
 
@@ -186,7 +188,7 @@ public sealed class InputDesktop : IDisposable
       + $"Caps Lock: {_system.IsCapsLockOn()}. "
       + $"Hook of the last test still installed: {_system.HasHook}. "
       + $"Clipboard: owner {Describe(User32.GetClipboardOwner())}, open in {Describe(User32.GetOpenClipboardWindow())}. "
-      + $"The window received: {Ask("counts")}.";
+      + $"The window received: {AskForFacts("counts")}.";
 
     bool IsDown(byte key) => _system.IsKeyDown(key);
 
@@ -212,7 +214,7 @@ public sealed class InputDesktop : IDisposable
   private bool IsForeground()
   {
     _ = User32.GetWindowThreadProcessId(User32.GetForegroundWindow(), out var processId);
-    return processId == _process!.Id;
+    return IsOpen && processId == _process!.Id;
   }
 
   private bool ClickForForeground()
@@ -221,15 +223,22 @@ public sealed class InputDesktop : IDisposable
     return WaitFor(IsForeground);
   }
 
-  private string Ask(string command)
-  {
-    _process!.StandardInput.WriteLine(command);
-    return Encoding.UTF8.GetString(Convert.FromBase64String(ReadLine()));
-  }
+  private string Ask(string command) => IsOpen
+    ? _process!.Ask(command)
+    : throw new InvalidOperationException("The test window was ended after a failure.");
 
-  private string ReadLine() =>
-    _process!.StandardOutput.ReadLineAsync().WaitAsync(Patience).GetAwaiter().GetResult()
-    ?? throw new InvalidOperationException("The test window has ended.");
+  /// <summary>Asks for a message of a failure, which must not hide the failure if the window does not answer.</summary>
+  private string AskForFacts(string command)
+  {
+    try
+    {
+      return Ask(command);
+    }
+    catch (InvalidOperationException exception)
+    {
+      return exception.Message;
+    }
+  }
 }
 
 /// <summary>One test at a time: there is only one keyboard.</summary>

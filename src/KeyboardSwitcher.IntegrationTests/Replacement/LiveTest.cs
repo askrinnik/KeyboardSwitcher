@@ -45,8 +45,12 @@ public abstract class LiveTest : IDisposable
   {
     _program?.Dispose();
 
-    // The other tests type in the English layout.
-    Desktop.Layout = English;
+    // The other tests type in the English layout. A window that was ended after a failure has none any more.
+    if (Desktop.IsOpen)
+    {
+      Desktop.Layout = English;
+    }
+
     Desktop.AssertClean(_program?.System.Real ?? new InputSystem());
     GC.SuppressFinalize(this);
   }
