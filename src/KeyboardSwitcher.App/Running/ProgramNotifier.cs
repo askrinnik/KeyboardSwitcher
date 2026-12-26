@@ -17,7 +17,7 @@ internal sealed class ProgramNotifier : IDisposable
 
   private readonly Lock _lock = new();
   private volatile ProgramState? _state;
-  private ProgramProblem[] _layoutProblems = [];
+  private readonly HashSet<ProgramProblem> _problems = [];
   private volatile bool _isClosed;
 
   public ProgramNotifier(IProgramEvents events, Action<Exception> onFailure)
@@ -63,27 +63,32 @@ internal sealed class ProgramNotifier : IDisposable
     }
   }
 
-  /// <summary>Reports the layouts, and each problem with them once until it is solved.</summary>
+  /// <summary>Reports the layouts and the problems with them.</summary>
   public void SetLayouts(LayoutSnapshot layouts)
   {
     Change(state => state with { Layouts = layouts });
-    var problems = new[] { layouts.Russian.Status, layouts.English.Status }
-      .Select(FindProblem)
-      .OfType<ProgramProblem>()
-      .Distinct()
-      .ToArray();
-    lock (_lock)
-    {
-      foreach (var problem in problems.Except(_layoutProblems))
-      {
-        Report(problem);
-      }
-
-      _layoutProblems = problems;
-    }
+    WorkingLayoutStatus[] statuses = [layouts.Russian.Status, layouts.English.Status];
+    SetProblem(ProgramProblem.LayoutRemoved, statuses.Contains(WorkingLayoutStatus.NotInstalled));
+    SetProblem(
+      ProgramProblem.LayoutNotChosen,
+      statuses.Any(status => status is WorkingLayoutStatus.NoCandidate or WorkingLayoutStatus.SeveralCandidates));
   }
 
-  public void Report(ProgramProblem problem) => Add(() => _events.OnProblem(problem));
+  /// <summary>Tells whether a problem exists. Only a change is reported.</summary>
+  public void SetProblem(ProgramProblem problem, bool exists)
+  {
+    lock (_lock)
+    {
+      if (exists && _problems.Add(problem))
+      {
+        Add(() => _events.OnProblem(problem));
+      }
+      else if (!exists && _problems.Remove(problem))
+      {
+        Add(() => _events.OnProblemSolved(problem));
+      }
+    }
+  }
 
   public void Report(CorrectionReport report) => Add(() => _events.OnCorrection(report));
 
@@ -98,13 +103,6 @@ internal sealed class ProgramNotifier : IDisposable
     _isClosed = true;
     _queue.Writer.TryComplete();
   }
-
-  private static ProgramProblem? FindProblem(WorkingLayoutStatus status) => status switch
-  {
-    WorkingLayoutStatus.NotInstalled => ProgramProblem.LayoutRemoved,
-    WorkingLayoutStatus.NoCandidate or WorkingLayoutStatus.SeveralCandidates => ProgramProblem.LayoutNotChosen,
-    _ => null,
-  };
 
   private void Add(Action report) => _queue.Writer.TryWrite(report);
 

@@ -55,7 +55,7 @@
     <value>окно администратора</value>
   </data>
   <data name="TrayApplicationMode" xml:space="preserve">
-    <value>режим приложения</value>
+    <value>режим программы</value>
   </data>
   <data name="TrayPasswordField" xml:space="preserve">
     <value>поле пароля</value>
@@ -85,7 +85,7 @@
     <value>Исправлять случайный Caps Lock</value>
   </data>
   <data name="GeneralLetterCaseHint" xml:space="preserve">
-    <value>«пРИВЕТ» становится «Привет», а Caps Lock выключается. Это часть автоисправления, она действует только в приложениях с обычным режимом.</value>
+    <value>«пРИВЕТ» становится «Привет», а Caps Lock выключается. Это часть автоисправления, она действует только в программах с обычным режимом.</value>
   </data>
   <data name="GeneralLanguage" xml:space="preserve">
     <value>Язык интерфейса</value>
@@ -163,25 +163,25 @@
     <value>Нажмите клавиши…</value>
   </data>
   <data name="HotkeysPrompt" xml:space="preserve">
-    <value>Нажмите новое сочетание. Esc отменяет. Если ничего не происходит, сочетание занято Windows или другим приложением.</value>
+    <value>Нажмите новое сочетание. Esc отменяет. Если ничего не происходит, сочетание занято Windows или другой программой.</value>
   </data>
   <data name="HotkeysNeedsModifier" xml:space="preserve">
     <value>Клавиша нужна для набора текста: {0}. Нажмите её вместе с Ctrl или Alt либо выберите другую.</value>
   </data>
   <data name="HotkeysReserved" xml:space="preserve">
-    <value>Сочетание {0} нужно Windows или большинству приложений. Нажмите другое.</value>
+    <value>Сочетание {0} нужно Windows или большинству программ. Нажмите другое.</value>
   </data>
   <data name="HotkeysTypesCharacter" xml:space="preserve">
     <value>Сочетание {0} вводит символ, по крайней мере в некоторых раскладках. Нажмите другое.</value>
   </data>
   <data name="HotkeysUsedTwice" xml:space="preserve">
-    <value>{0} — уже другая горячая клавиша. Нажмите другое сочетание или сначала измените ту клавишу.</value>
+    <value>Сочетание {0} уже занято другой горячей клавишей. Нажмите другое или сначала измените ту клавишу.</value>
   </data>
   <data name="HotkeysUnknownKey" xml:space="preserve">
     <value>Эта клавиша не подходит. Используйте Pause, Scroll Lock, F1–F24 либо букву или цифру с Ctrl или Alt.</value>
   </data>
   <data name="HotkeysUsedByPrograms" xml:space="preserve">
-    <value>Многие приложения сами используют {0}. В текстовых полях они его больше не получат.</value>
+    <value>Многие программы сами используют {0}. В текстовых полях они его больше не получат.</value>
   </data>
   <data name="HotkeysHint" xml:space="preserve">
     <value>Нет клавиши Pause? На некоторых ноутбуках это Fn с другой клавишей. Если её нет, выберите другое сочетание, например Ctrl+F12.</value>
@@ -343,7 +343,7 @@
     <value>Найти слово</value>
   </data>
   <data name="RulesEmpty" xml:space="preserve">
-    <value>Правил нет. Приложение само решает обо всех словах.</value>
+    <value>Правил нет. О каждом слове приложение решает само.</value>
   </data>
   <data name="RulesNothingFound" xml:space="preserve">
     <value>Правил с таким текстом нет.</value>
@@ -391,7 +391,7 @@
     <value>Любая часть слова</value>
   </data>
   <data name="RulesAnyPartHint" xml:space="preserve">
-    <value>Все слова, в которых это есть.</value>
+    <value>Все слова, в которых есть этот текст.</value>
   </data>
   <data name="RulesOnlyWholeWord" xml:space="preserve">
     <value>«Всегда этот вариант» возможен только для слова целиком.</value>
@@ -502,7 +502,7 @@
     <value>Файл «{0}» не выбран. {1} Прежний выбор остаётся.</value>
   </data>
   <data name="SoundsFallback" xml:space="preserve">
-    <value>{0} Пока это не исправлено, приложение играет встроенный звук.</value>
+    <value>{0} Пока это не исправлено, приложение воспроизводит встроенный звук.</value>
   </data>
   <data name="SoundsNotFound" xml:space="preserve">
     <value>Файла нет: он перемещён, переименован или удалён, или его диск не подключён.</value>
@@ -636,15 +636,6 @@
   <data name="OfferDecline" xml:space="preserve">
     <value>Нет</value>
   </data>
-  <data name="OfferClose" xml:space="preserve">
-    <value>Закрыть</value>
-  </data>
-  <data name="OfferNotSaved" xml:space="preserve">
-    <value>Правило действует, но только до выхода из приложения</value>
-  </data>
-  <data name="OfferMenuHint" xml:space="preserve">
-    <value>Ответить можно в меню значка приложения.</value>
-  </data>
   <data name="MenuKeepWord" xml:space="preserve">
     <value>Больше не исправлять «{0}»</value>
   </data>
@@ -665,5 +656,80 @@
   </data>
   <data name="KeyNumpad" xml:space="preserve">
     <value>Num {0}</value>
+  </data>
+  <data name="MessageClose" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
+  <data name="MessageMenuHint" xml:space="preserve">
+    <value>Ответить можно в меню значка приложения.</value>
+  </data>
+  <data name="MenuRemoveMessage" xml:space="preserve">
+    <value>Убрать это сообщение</value>
+  </data>
+  <data name="ProblemSettingsNotLoaded" xml:space="preserve">
+    <value>Настройки не загружены</value>
+  </data>
+  <data name="ProblemSettingsNotLoadedText" xml:space="preserve">
+    <value>Файл настроек повреждён или не открывается, поэтому действуют настройки по умолчанию. Старый файл сохранён в папке приложения. Проверьте настройки и измените нужные.</value>
+  </data>
+  <data name="ProblemSettingsIncomplete" xml:space="preserve">
+    <value>Некоторые настройки не загружены</value>
+  </data>
+  <data name="ProblemSettingsIncompleteText" xml:space="preserve">
+    <value>В файле настроек есть недопустимые значения. Вместо них действуют значения по умолчанию. Проверьте настройки.</value>
+  </data>
+  <data name="ProblemSettingsNotSaved" xml:space="preserve">
+    <value>Настройки не сохранены</value>
+  </data>
+  <data name="ProblemSettingsNotSavedText" xml:space="preserve">
+    <value>Изменения действуют только до выхода из приложения. Проверьте, что на диске есть место. Если приложению запрещено писать в свою папку, выйдите из него, перенесите папку туда, где можно создавать файлы, например в «Документы», и запустите его оттуда.</value>
+  </data>
+  <data name="ProblemDataNotLoaded" xml:space="preserve">
+    <value>Нет языковых данных</value>
+  </data>
+  <data name="ProblemDataNotLoadedText" xml:space="preserve">
+    <value>Файлы приложения отсутствуют или повреждены, поэтому автоисправление не действует. Горячие клавиши работают. Выйдите из приложения, распакуйте его заново в ту же папку и запустите. Ваши настройки сохранятся.</value>
+  </data>
+  <data name="ProblemLayoutNotChosen" xml:space="preserve">
+    <value>Выберите раскладки</value>
+  </data>
+  <data name="ProblemLayoutNotChosenText" xml:space="preserve">
+    <value>Приложение не может определить, какой раскладкой вы пользуетесь для русского или английского языка. Пока вы её не выберете, приложение не исправляет текст, в том числе по горячим клавишам.</value>
+  </data>
+  <data name="ProblemLayoutRemoved" xml:space="preserve">
+    <value>Нет рабочей раскладки</value>
+  </data>
+  <data name="ProblemLayoutRemovedText" xml:space="preserve">
+    <value>Раскладки, которую вы выбрали, больше нет в списке Windows. Пока вы снова не добавите её там или не выберете другую, приложение не исправляет текст, в том числе по горячим клавишам.</value>
+  </data>
+  <data name="ProblemRulesInConflict" xml:space="preserve">
+    <value>Некоторые правила не действуют</value>
+  </data>
+  <data name="ProblemRulesInConflictText" xml:space="preserve">
+    <value>Некоторые ваши правила противоречат друг другу, и действует только первое из них. Измените или удалите правила, которые отмечены в списке словами «Не действует».</value>
+  </data>
+  <data name="ProblemHookNotInstalled" xml:space="preserve">
+    <value>Нет доступа к клавиатуре</value>
+  </data>
+  <data name="ProblemHookNotInstalledText" xml:space="preserve">
+    <value>Windows не передаёт приложению нажатия клавиш, поэтому не работают ни автоисправление, ни горячие клавиши. Выйдите из приложения и запустите его снова. Если это не поможет, перезагрузите компьютер. Причиной может быть и защитная программа.</value>
+  </data>
+  <data name="ProblemPuntoSwitcher" xml:space="preserve">
+    <value>Запущен Punto Switcher</value>
+  </data>
+  <data name="ProblemPuntoSwitcherText" xml:space="preserve">
+    <value>Обе программы исправляют один и тот же текст и мешают друг другу. Выйдите из Punto Switcher и отключите его запуск вместе с Windows.</value>
+  </data>
+  <data name="ProblemOpenSettings" xml:space="preserve">
+    <value>Открыть настройки</value>
+  </data>
+  <data name="ProblemOpenLayouts" xml:space="preserve">
+    <value>Открыть раскладки</value>
+  </data>
+  <data name="ProblemOpenRules" xml:space="preserve">
+    <value>Открыть правила</value>
+  </data>
+  <data name="ProblemOthers" xml:space="preserve">
+    <value>Другие сообщения в меню значка: {0}</value>
   </data>
 </root>

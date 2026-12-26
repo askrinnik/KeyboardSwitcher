@@ -11,13 +11,13 @@
     <system:Double x:Key="RowHeight">36</system:Double>
     <BooleanToVisibilityConverter x:Key="ToVisibility" />
   </ContextMenu.Resources>
-  <!-- The way to the offer for the keyboard and for a screen reader. -->
+  <!-- The class adds the problems here. This is the way to the offer for the keyboard and for a screen reader. -->
   <MenuItem MinHeight="{StaticResource RowHeight}"
             AutomationProperties.Name="{Binding Offer.MenuName}"
             Click="OnOfferClick"
             Visibility="{Binding HasOffer, Converter={StaticResource ToVisibility}}">
     <MenuItem.Header>
-      <TextBlock MaxWidth="280" Text="{Binding Offer.MenuName}" TextWrapping="Wrap" />
+      <TextBlock MaxWidth="280" HorizontalAlignment="Left" Text="{Binding Offer.MenuName}" TextWrapping="Wrap" />
     </MenuItem.Header>
   </MenuItem>
   <Separator Visibility="{Binding HasOffer, Converter={StaticResource ToVisibility}}" />

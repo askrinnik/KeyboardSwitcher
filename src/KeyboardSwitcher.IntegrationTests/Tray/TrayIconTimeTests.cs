@@ -161,6 +161,10 @@ public sealed class TrayIconTimeTests(InputDesktop desktop) : LiveTest(desktop)
     {
     }
 
+    public void OnProblemSolved(ProgramProblem problem)
+    {
+    }
+
     public void Dispose()
     {
       _dispatcher!.InvokeShutdown();

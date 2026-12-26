@@ -1,8 +1,8 @@
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using KeyboardSwitcher.App.Messages;
 using KeyboardSwitcher.App.Offers;
-using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.App.Tests.SettingsPages;
 using KeyboardSwitcher.App.Tests.Tray;
 using KeyboardSwitcher.App.Tests.Views;
@@ -27,7 +27,6 @@ public sealed class RuleOfferViewTests
     Add(english, "Light", "Git");
     Add(russian, "Dark", "МЫ");
     Add(russian, "Light", new('ж', WordRule.MaxTextLength));
-    Add(russian, "Light", "Git", isSaved: false);
     Add(english, "HC", "МЫ");
     Add(russian, "Dark", "Git", scale: 2);
     Add(english, "Light", "МЫ", textScale: 2.25);
@@ -36,18 +35,11 @@ public sealed class RuleOfferViewTests
     ViewPicture.Save("rule-offer", pictures, columns: 3);
 
     void Add(
-      InterfaceLanguage language, string theme, string word, bool isSaved = true, double scale = 1, double textScale = 1)
+      InterfaceLanguage language, string theme, string word, double scale = 1, double textScale = 1)
     {
-      var (model, desk) = Create(language);
+      var (model, _) = Create(language);
       model.Offer(word);
-      if (!isSaved)
-      {
-        desk.Error = SettingsSaveError.NoWriteAccess;
-        model.Accept.Execute(null);
-        ViewPicture.WaitFor(model.LastAccept);
-      }
-
-      var view = new RuleOfferView(model);
+      var view = new MessageView(model);
       view.SetTextScale(textScale);
       ViewPicture.Arrange(view, theme);
       Check(view, theme, scale);
@@ -87,7 +79,7 @@ public sealed class RuleOfferViewTests
   {
     var (model, _) = Create(InterfaceLanguage.English);
     model.Offer("Git");
-    var view = new RuleOfferView(model);
+    var view = new MessageView(model);
     ViewPicture.Arrange(view, "Light");
 
     var buttons = ViewPicture.FindVisible<Button>(view).ToArray();
@@ -127,6 +119,6 @@ public sealed class RuleOfferViewTests
   private static (RuleOfferModel Model, SettingsDesk Desk) Create(InterfaceLanguage language)
   {
     var desk = new SettingsDesk(language: language);
-    return (new(desk.Changes, _ => { }, () => true, action => action(), new TimerClock()), desk);
+    return (new(desk.Changes, _ => { }, new(() => true), action => action(), new TimerClock()), desk);
   }
 }

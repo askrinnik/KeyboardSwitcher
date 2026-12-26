@@ -531,7 +531,7 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
       $"median at most {histogram.LimitOf(0.5, count):G4} ms, p99 at most {histogram.LimitOf(0.99, count):G4} ms, "
       + $"maximum at most {histogram.Maximum:F3} ms, {count} events"));
 
-  private static void PrintResources(Process process, string moment)
+  internal static void PrintResources(Process process, string moment)
   {
     process.Refresh();
     TypingReport.Print(
@@ -569,7 +569,7 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
 
   /// <summary>Returns the settings file. The layouts are chosen, because other tests of the same run can load more.</summary>
   /// <param name="more">Other sections of the file.</param>
-  private static string CreateSettings(string more = "") =>
+  internal static string CreateSettings(string more = "") =>
     $$"""
     {
       "schemaVersion": 1,

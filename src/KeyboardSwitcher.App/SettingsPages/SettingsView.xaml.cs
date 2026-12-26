@@ -30,6 +30,10 @@ internal sealed partial class SettingsView : UserControl
     SectionList.MoveFocus(new(FocusNavigationDirection.First));
   }
 
+  /// <summary>Gives the keyboard to the row of the selected section.</summary>
+  public void FocusSection() =>
+    (SectionList.ItemContainerGenerator.ContainerFromItem(SectionList.SelectedItem) as ListBoxItem)?.Focus();
+
   /// <summary>Not only the arrow keys change the section, and with large texts the list is higher than the window.</summary>
   private void OnSectionChanged(object sender, SelectionChangedEventArgs e)
   {

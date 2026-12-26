@@ -15,6 +15,9 @@ internal sealed class ViewPicture
 {
   private const int BytesPerPixel = 4;
 
+  // All views are on one thread, so they can share a loaded theme.
+  private static readonly Dictionary<string, ResourceDictionary> Themes = [];
+
   private readonly FrameworkElement _view;
   private readonly RenderTargetBitmap _picture;
 
@@ -28,12 +31,22 @@ internal sealed class ViewPicture
   /// <param name="view">A new view.</param>
   /// <param name="theme">Light, Dark or HC, which is the high contrast.</param>
   /// <param name="size">The size in units of 1/96 inch, or null for the size that the view wants.</param>
-  public static void Arrange(FrameworkElement view, string theme, Size? size = null)
+  /// <param name="scale">
+  /// The scaling of the monitor, 1 at 100%. WPF rounds the texts and the borders to whole pixels, so it changes their size.
+  /// </param>
+  public static void Arrange(FrameworkElement view, string theme, Size? size = null, double scale = 1)
   {
-    view.Resources.MergedDictionaries.Add(new()
+    VisualTreeHelper.SetRootDpi(view, new(scale, scale));
+    if (!Themes.TryGetValue(theme, out var resources))
     {
-      Source = new($"pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.{theme}.xaml"),
-    });
+      resources = new()
+      {
+        Source = new($"pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.{theme}.xaml"),
+      };
+      Themes.Add(theme, resources);
+    }
+
+    view.Resources.MergedDictionaries.Add(resources);
     view.Measure(size ?? new(1000, 1000));
     view.Arrange(new(size ?? view.DesiredSize));
     Update(view);
@@ -73,14 +86,14 @@ internal sealed class ViewPicture
   /// <summary>Checks the background, and that a colour of the picture is readable on it.</summary>
   public void AssertColors(bool isLight)
   {
-    var pixels = new byte[_picture.PixelWidth * _picture.PixelHeight * BytesPerPixel];
+    var pixels = new uint[_picture.PixelWidth * _picture.PixelHeight];
     _picture.CopyPixels(pixels, _picture.PixelWidth * BytesPerPixel, 0);
 
     // Not the transparent corners. The rounding of WPF can make a text in front of a colour 254.
-    var colors = pixels.Chunk(BytesPerPixel)
-      .Where(pixel => pixel[3] >= 254)
-      .CountBy(pixel => Color.FromRgb(pixel[2], pixel[1], pixel[0]))
-      .ToDictionary();
+    var colors = pixels.CountBy(pixel => pixel)
+      .Where(pixel => pixel.Key >> 24 >= 254)
+      .GroupBy(pixel => Color.FromRgb((byte)(pixel.Key >> 16), (byte)(pixel.Key >> 8), (byte)pixel.Key), pixel => pixel.Value)
+      .ToDictionary(color => color.Key, color => color.Sum());
 
     // The background has most of the pixels.
     var background = colors.MaxBy(color => color.Value).Key;

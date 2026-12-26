@@ -381,11 +381,53 @@ internal sealed class InterfaceTexts
 
   public string OfferDecline => Get();
 
-  public string OfferClose => Get();
+  public string MessageClose => Get();
 
-  public string OfferNotSaved => Get();
+  public string MessageMenuHint => Get();
 
-  public string OfferMenuHint => Get();
+  public string MenuRemoveMessage => Get();
+
+  public string ProblemSettingsNotLoaded => Get();
+
+  public string ProblemSettingsNotLoadedText => Get();
+
+  public string ProblemSettingsIncomplete => Get();
+
+  public string ProblemSettingsIncompleteText => Get();
+
+  public string ProblemSettingsNotSaved => Get();
+
+  public string ProblemSettingsNotSavedText => Get();
+
+  public string ProblemDataNotLoaded => Get();
+
+  public string ProblemDataNotLoadedText => Get();
+
+  public string ProblemLayoutNotChosen => Get();
+
+  public string ProblemLayoutNotChosenText => Get();
+
+  public string ProblemLayoutRemoved => Get();
+
+  public string ProblemLayoutRemovedText => Get();
+
+  public string ProblemRulesInConflict => Get();
+
+  public string ProblemRulesInConflictText => Get();
+
+  public string ProblemHookNotInstalled => Get();
+
+  public string ProblemHookNotInstalledText => Get();
+
+  public string ProblemPuntoSwitcher => Get();
+
+  public string ProblemPuntoSwitcherText => Get();
+
+  public string ProblemOpenSettings => Get();
+
+  public string ProblemOpenLayouts => Get();
+
+  public string ProblemOpenRules => Get();
 
   public string KeySpace => Get();
 
@@ -467,6 +509,8 @@ internal sealed class InterfaceTexts
   public string OfferConflictTitle(string word, string other) => string.Format(Culture, Get(), word, other);
 
   public string MenuKeepWord(string word) => string.Format(Culture, Get(), word);
+
+  public string ProblemOthers(int count) => string.Format(Culture, Get(), count);
 
   public string KeyNumpad(string key) => string.Format(Culture, Get(), key);
 

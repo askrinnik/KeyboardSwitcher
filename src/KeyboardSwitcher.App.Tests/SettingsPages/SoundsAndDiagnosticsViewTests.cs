@@ -9,12 +9,10 @@ using KeyboardSwitcher.App.SettingsPages;
 using KeyboardSwitcher.App.Tests.Sounds;
 using KeyboardSwitcher.App.Tests.Views;
 using KeyboardSwitcher.Core.Settings;
-using KeyboardSwitcher.Windows.Startup;
-using KeyboardSwitcher.Windows.Tests.Startup;
 
 namespace KeyboardSwitcher.App.Tests.SettingsPages;
 
-/// <summary>The last two sections and the window with all of them, which never opens here.</summary>
+/// <summary>The last two sections in the settings window, which never opens here.</summary>
 public sealed class SoundsAndDiagnosticsViewTests
 {
   private const string LongName = "A very long name of a sound file without any end_and_a_part_without_spaces_0123456789012345678901234567890123456789.wav";
@@ -248,93 +246,6 @@ public sealed class SoundsAndDiagnosticsViewTests
     Assert.Equal(
       new() { Level = LogSeverity.Warning, DaysToKeep = 1, FileSizeLimitMegabytes = 33 }, desk.Saved.Log);
   });
-
-  /// <summary>The window with all sections of the PRD, in its order.</summary>
-  [Fact]
-  [Trait("Requirement", "FR-80")]
-  [Trait("Requirement", "FR-81")]
-  public void Draw_AllSections_FitIntoTheListAndOpen() => InterfaceThread.Run(() =>
-  {
-    var pictures = new List<ViewPicture>();
-    foreach (var language in new[] { InterfaceLanguage.English, InterfaceLanguage.Russian })
-    {
-      foreach (var (theme, size, scale, textScale) in new[]
-      {
-        ("Light", SettingsWindow.NormalSize, 1.0, 1.0),
-        ("Light", SettingsWindow.SmallestSize, 1, 1),
-        ("Dark", SmallMonitor, 2, 1),
-        ("Dark", SmallMonitor, 2, 2.25),
-      })
-      {
-        using var desk = new SoundDesk(language);
-        var view = Create(desk.Settings, theme, size, textScale, CreateAll(desk));
-        var list = ViewPicture.FindVisible<ListBox>(view).First();
-        Assert.Equal(
-          language == InterfaceLanguage.English
-            ? ["General", "Layouts", "Hotkeys", "Programs", "Rules", "Sounds", "Diagnostics"]
-            : ["Общие", "Раскладки", "Горячие клавиши", "Программы", "Правила", "Звуки", "Диагностика"],
-          list.Items.Cast<object>().Select(item => item.ToString()));
-
-        // The arrow keys stay in the list, and Tab goes from the selected section to its first control.
-        Assert.Equal(KeyboardNavigationMode.Once, KeyboardNavigation.GetTabNavigation(list));
-        Assert.Equal(KeyboardNavigationMode.Contained, KeyboardNavigation.GetDirectionalNavigation(list));
-        var titles = new HashSet<Type>();
-        foreach (var section in list.Items)
-        {
-          list.SelectedItem = section;
-          ViewPicture.Update(view);
-          var content = ViewPicture.FindVisible<UserControl>(view).First();
-          Assert.Same(section, content.DataContext);
-          titles.Add(content.GetType());
-          ViewPicture.Draw(view, scale).AssertNoCutTexts();
-          AssertIsInSight(list);
-        }
-
-        Assert.Equal(7, titles.Count);
-        Assert.All(ViewPicture.FindVisible<TextBlock>(list), AssertNoSplitWord);
-        pictures.Add(ViewPicture.Draw(view, scale));
-      }
-    }
-
-    ViewPicture.Save("settings-all", [pictures[0], pictures[4], pictures[1], pictures[5]], columns: 2);
-    ViewPicture.Save("settings-all-200", [pictures[2], pictures[6], pictures[3], pictures[7]], columns: 2);
-  });
-
-  /// <summary>The selected section can be the last one, and with large texts the list is higher than the window.</summary>
-  private static void AssertIsInSight(ListBox list)
-  {
-    var row = Assert.IsType<ListBoxItem>(list.ItemContainerGenerator.ContainerFromItem(list.SelectedItem));
-    var place = row.TransformToAncestor(list).TransformBounds(new(row.RenderSize));
-    Assert.InRange(place.Top, -1, list.ActualHeight);
-    Assert.InRange(place.Bottom, 0, list.ActualHeight + 1);
-  }
-
-  /// <summary>A text that wraps breaks even a single word if the line is too short.</summary>
-  private static void AssertNoSplitWord(TextBlock text)
-  {
-    foreach (var word in text.Text.Split(' '))
-    {
-      var needed = new TextBlock { Text = word, FontFamily = text.FontFamily, FontSize = text.FontSize };
-      needed.Measure(new(double.PositiveInfinity, double.PositiveInfinity));
-      Assert.InRange(needed.DesiredSize.Width, 0, text.ActualWidth + 1);
-    }
-  }
-
-  private static SettingsSection[] CreateAll(SoundDesk desk)
-  {
-    var changes = desk.Settings.Changes;
-    var autostart = new Autostart(new FakeRunKey(), "KeyboardSwitcher.exe", _ => true, ProgramPlace.Fixed);
-    return
-    [
-      new GeneralSection(changes, autostart, () => { }, error => throw error),
-      new WorkingLayoutsSection(changes, () => { }, error => throw error),
-      new HotkeyFieldsSection(changes),
-      new ProgramsSection(changes, "KeyboardSwitcher.exe", () => [], error => throw error),
-      new RulesSection(changes),
-      desk.Section,
-      CreateDiagnostics(desk.Settings),
-    ];
-  }
 
   private static DiagnosticsSection CreateDiagnostics(SettingsDesk desk) =>
     new(desk.Changes, @"C:\Tools\KeyboardSwitcher-does-not-exist\logs", _ => { }, error => throw error);

@@ -67,6 +67,15 @@ internal sealed class SettingsWindow : Window, ISettingsWindow
     }
   }
 
+  public void ShowSection(Type section)
+  {
+    _model.ShowSection(section);
+
+    // The row and the section have to exist before the row can get the keyboard.
+    UpdateLayout();
+    _view.FocusSection();
+  }
+
   /// <summary>Returns the size and the smallest size for a monitor.</summary>
   /// <param name="wanted">The size without larger texts.</param>
   /// <param name="textScale">The size of the texts.</param>

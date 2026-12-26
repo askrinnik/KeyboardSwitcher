@@ -15,6 +15,8 @@ internal sealed class InterfaceRecorder : IProgramEvents
 
   public ConcurrentQueue<ProgramProblem> Problems { get; } = [];
 
+  public ConcurrentQueue<ProgramProblem> Solved { get; } = [];
+
   /// <summary>Called at every correction, for example to simulate an error.</summary>
   public Action OnReport { get; set; } = () => { };
 
@@ -29,4 +31,6 @@ internal sealed class InterfaceRecorder : IProgramEvents
   public void OnRuleOffered(RuleOffer offer) => Offers.Enqueue(offer);
 
   public void OnProblem(ProgramProblem problem) => Problems.Enqueue(problem);
+
+  public void OnProblemSolved(ProgramProblem problem) => Solved.Enqueue(problem);
 }

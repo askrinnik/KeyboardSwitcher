@@ -143,6 +143,7 @@ internal sealed class ProgramThreads
   {
     _log.OnHookReinstalled();
     _notifier.Change(state => state with { IsHookInstalled = true });
+    _notifier.SetProblem(ProgramProblem.HookNotInstalled, exists: false);
   }
 
   public void OnFocusMayMove() => _focus.ExpectChange();
@@ -155,7 +156,7 @@ internal sealed class ProgramThreads
     if (problem == InputProblem.HookNotInstalled && _notifier.State is { IsHookInstalled: true })
     {
       _notifier.Change(state => state with { IsHookInstalled = false });
-      _notifier.Report(ProgramProblem.HookNotInstalled);
+      _notifier.SetProblem(ProgramProblem.HookNotInstalled, exists: true);
     }
   }
 
@@ -205,8 +206,9 @@ internal sealed class ProgramThreads
     if (count > before)
     {
       _log.OnRulesInConflict(count);
-      _notifier.Report(ProgramProblem.RulesInConflict);
     }
+
+    _notifier.SetProblem(ProgramProblem.RulesInConflict, exists: count > 0);
   }
 
   private void WarmUp()

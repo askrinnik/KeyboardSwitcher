@@ -1,6 +1,9 @@
 using System.Windows.Controls;
 using System.Windows.Threading;
+using KeyboardSwitcher.App.Messages;
 using KeyboardSwitcher.App.Offers;
+using KeyboardSwitcher.App.Problems;
+using KeyboardSwitcher.App.Running;
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.App.Tests.Tray;
 using KeyboardSwitcher.App.Tests.Views;
@@ -11,26 +14,70 @@ using KeyboardSwitcher.Windows.Native;
 
 namespace KeyboardSwitcher.IntegrationTests.Tray;
 
-/// <summary>The real window with the offer of a rule next to a text field of another program.</summary>
+/// <summary>The real window with an offer or a problem next to a text field of another program.</summary>
 /// <remarks>All tests are explicit, see the project file.</remarks>
 [Collection(InputDesktopGroup.Name)]
 [Trait("Category", "Input")]
-public sealed class RuleOfferFocusTests(InputDesktop desktop) : LiveTest(desktop)
+public sealed class MessageFocusTests(InputDesktop desktop) : LiveTest(desktop)
 {
   [Fact(Explicit = true)]
   [Trait("Requirement", "FR-54")]
   public void Offer_ShownAndClicked_LeavesTheFocusInTheField()
   {
+    // The rule is saved on another thread, so it can come after the end of the window.
+    using var isSaved = new ManualResetEventSlim();
+    ShowClickAndType((changes, corner, post) =>
+    {
+      changes.Changed += (_, _) =>
+      {
+        if (changes.Settings.WordRules.Any(rule => rule.Text == "Git"))
+        {
+          isSaved.Set();
+        }
+      };
+      var model = new RuleOfferModel(changes, _ => { }, corner, post, new TimerClock());
+      return (model, () => model.Offer("Git"));
+    });
+
+    Assert.True(
+      isSaved.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken), "The click did not add the rule.");
+  }
+
+  [Fact(Explicit = true)]
+  [Trait("Requirement", "FR-6")]
+  [Trait("Requirement", "FR-101")]
+  public void Problem_ShownAndClicked_LeavesTheFocusInTheField()
+  {
+    var opened = ProblemPlace.None;
+    ShowClickAndType((changes, corner, post) =>
+    {
+      var clock = new TimerClock();
+      var model = new ProblemModel(changes, place => opened = place, () => false, corner, post, clock);
+      return (model, Show);
+
+      void Show()
+      {
+        model.Report(ProgramProblem.PuntoSwitcherRunning);
+        Assert.True(clock.RunNext());
+      }
+    });
+
+    Assert.Equal(ProblemPlace.StartupPage, opened);
+  }
+
+  /// <summary>Types before, between and after the steps, so that a lost focus is a missing character.</summary>
+  private void ShowClickAndType(CreateModel create)
+  {
     TestInput.Type("1");
     Desktop.AssertText("1");
-    using var offer = new OfferThread();
+    using var message = new MessageThread(create);
 
-    offer.Show();
-    AssertFocus("after the offer has opened");
+    message.Show();
+    AssertFocus("after the message has opened");
     TestInput.Type("2");
     Desktop.AssertText("12");
 
-    offer.ClickAccept();
+    message.ClickAccept();
     AssertFocus("after the click on the button");
     TestInput.Type("3");
     Desktop.AssertText("123");
@@ -39,30 +86,36 @@ public sealed class RuleOfferFocusTests(InputDesktop desktop) : LiveTest(desktop
   private void AssertFocus(string step) => Assert.True(
     Desktop.HasForeground, $"The field has no focus {step}. {InputDesktop.DescribeForeground()}");
 
-  private sealed class OfferThread : IDisposable
+  /// <summary>Creates a model, and an action that shows its window.</summary>
+  private delegate (MessageModel Model, Action Show) CreateModel(
+    SettingsChanges changes, MessageCorner corner, Action<Action> post);
+
+  private sealed class MessageThread : IDisposable
   {
+    private readonly CreateModel _create;
     private readonly Thread _thread;
     private readonly TaskCompletionSource<Dispatcher> _dispatcher = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private volatile AppSettings _settings = AppSettings.Default;
-    private RuleOfferModel? _model;
-    private RuleOfferWindow? _window;
+    private MessageModel? _model;
+    private Action? _show;
+    private MessageWindow? _window;
 
-    public OfferThread()
+    public MessageThread(CreateModel create)
     {
+      _create = create;
       _thread = new Thread(Run) { IsBackground = true };
       _thread.SetApartmentState(ApartmentState.STA);
       _thread.Start();
     }
 
-    /// <summary>Shows the offer and waits until its button is really on the screen.</summary>
+    /// <summary>Shows the message and waits until its first button is really on the screen.</summary>
     public void Show()
     {
       var dispatcher = GetDispatcher();
-      dispatcher.Invoke(() => _model!.Offer("Git"));
+      dispatcher.Invoke(() => _show!());
       Assert.True(
         InputDesktop.WaitFor(() => dispatcher.Invoke(() => FindButton() is var (window, place)
           && User32.GetAncestor(User32.WindowFromPoint(place), User32.RootAncestor) == window)),
-        $"The offer does not appear. {InputDesktop.DescribeForeground()}");
+        $"The message does not appear. {InputDesktop.DescribeForeground()}");
     }
 
     public void ClickAccept()
@@ -71,9 +124,8 @@ public sealed class RuleOfferFocusTests(InputDesktop desktop) : LiveTest(desktop
       var (window, place) = dispatcher.Invoke(FindButton)!.Value;
       TestInput.Click(window, place.X, place.Y);
       Assert.True(
-        InputDesktop.WaitFor(() => _settings.WordRules.Any(rule => rule.Text == "Git")
-          && dispatcher.Invoke(() => _window!.Handle == 0)),
-        $"The click did not add the rule and close the offer. {InputDesktop.DescribeForeground()}");
+        InputDesktop.WaitFor(() => dispatcher.Invoke(() => _window!.Handle == 0)),
+        $"The click did not close the message. {InputDesktop.DescribeForeground()}");
     }
 
     public void Dispose()
@@ -108,18 +160,19 @@ public sealed class RuleOfferFocusTests(InputDesktop desktop) : LiveTest(desktop
     {
       var dispatcher = Dispatcher.CurrentDispatcher;
       SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
+      var settings = AppSettings.Default;
       var changes = new SettingsChanges(
         change =>
         {
-          _settings = change(_settings);
+          settings = change(settings);
           return null;
         },
         error => throw error);
-      changes.Show(_settings);
+      changes.Show(settings);
 
-      // The offer must not end by its own time before a slow computer has clicked.
+      // The models have a clock that stands still, so a message does not end before a slow computer has clicked.
       // The runner of the tests can have a state in which Windows holds messages back, so that is not asked here.
-      _model = new(changes, _ => { }, () => true, action => dispatcher.InvokeAsync(action), new TimerClock());
+      (_model, _show) = _create(changes, new(() => true), action => dispatcher.InvokeAsync(action));
       _window = new(_model, () => { });
       _dispatcher.SetResult(dispatcher);
       Dispatcher.Run();

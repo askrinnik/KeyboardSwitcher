@@ -3,14 +3,14 @@ using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace KeyboardSwitcher.App.Offers;
+namespace KeyboardSwitcher.App.Messages;
 
-/// <summary>The content of <see cref="RuleOfferWindow"/>, apart from it, so that tests can draw it without showing it.</summary>
-internal sealed partial class RuleOfferView : UserControl
+/// <summary>The content of <see cref="MessageWindow"/>, apart from it, so that tests can draw it without showing it.</summary>
+internal sealed partial class MessageView : UserControl
 {
-  private readonly RuleOfferModel _model;
+  private readonly MessageModel _model;
 
-  public RuleOfferView(RuleOfferModel model)
+  public MessageView(MessageModel model)
   {
     _model = model;
     DataContext = model;
@@ -23,7 +23,7 @@ internal sealed partial class RuleOfferView : UserControl
   public void SetTextScale(double scale) =>
     Page.LayoutTransform = scale == 1 ? Transform.Identity : new ScaleTransform(scale, scale);
 
-  /// <summary>Lets a screen reader read the offer aloud. It cannot find it by the focus.</summary>
+  /// <summary>Lets a screen reader read the message aloud. It cannot find it by the focus.</summary>
   public void Announce()
   {
     if (AutomationPeer.ListenerExists(AutomationEvents.Notification))
@@ -31,8 +31,8 @@ internal sealed partial class RuleOfferView : UserControl
       UIElementAutomationPeer.CreatePeerForElement(this)?.RaiseNotificationEvent(
         AutomationNotificationKind.Other,
         AutomationNotificationProcessing.MostRecent,
-        _model.IsOpen ? $"{_model.Title} {_model.Texts.OfferMenuHint}" : $"{_model.Title} {_model.Text}",
-        "RuleOffer");
+        _model.Announcement,
+        "Message");
     }
   }
 }

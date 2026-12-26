@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using KeyboardSwitcher.App.Offers;
+using KeyboardSwitcher.App.Problems;
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.App.Texts;
 
@@ -17,8 +18,15 @@ internal sealed class TrayMenuModel : ObservableObject
   /// <param name="openSettings">Opens the settings window.</param>
   /// <param name="exit">Ends the program.</param>
   /// <param name="offer">The offer of a word rule, or null if there is never one.</param>
-  public TrayMenuModel(SettingsChanges changes, Action openSettings, Action exit, RuleOfferModel? offer = null)
+  /// <param name="problems">The problems, or null if there is never one.</param>
+  public TrayMenuModel(
+    SettingsChanges changes,
+    Action openSettings,
+    Action exit,
+    RuleOfferModel? offer = null,
+    ProblemModel? problems = null)
   {
+    Problems = problems;
     Offer = offer;
     offer?.PropertyChanged += (_, _) => OnPropertyChanged(nameof(HasOffer));
     _changes = changes;
@@ -32,6 +40,8 @@ internal sealed class TrayMenuModel : ObservableObject
   public InterfaceTexts Texts => InterfaceTexts.For(_changes.Settings.InterfaceLanguage);
 
   public RuleOfferModel? Offer { get; }
+
+  public ProblemModel? Problems { get; }
 
   public bool HasOffer => Offer is { IsOpen: true };
 

@@ -47,6 +47,23 @@ public sealed class SettingsWindowOpenerTests
     Assert.Equal((2, 2), (window.Requests, window.Rules.Count));
   }
 
+  [Fact]
+  [Trait("Requirement", "FR-6")]
+  public void OpenSection_ClosedOrOpenWindow_ShowsTheSection()
+  {
+    var opener = Create();
+    Assert.False(opener.IsOpen);
+
+    opener.OpenSection<WorkingLayoutsSection>();
+    opener.OpenSection<RulesSection>();
+
+    var window = Assert.Single(_windows);
+    Assert.Equal([typeof(WorkingLayoutsSection), typeof(RulesSection)], window.Sections);
+    Assert.True(opener.IsOpen);
+    opener.Close();
+    Assert.False(opener.IsOpen);
+  }
+
   private SettingsWindowOpener Create() => new(() =>
   {
     var window = new FakeWindow();
@@ -65,6 +82,10 @@ public sealed class SettingsWindowOpenerTests
     public List<WordRule> Rules { get; } = [];
 
     public void ShowRule(WordRule rule) => Rules.Add(rule);
+
+    public List<Type> Sections { get; } = [];
+
+    public void ShowSection(Type section) => Sections.Add(section);
 
     public void Close() => Closed?.Invoke(this, EventArgs.Empty);
   }

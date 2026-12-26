@@ -70,7 +70,8 @@ internal sealed partial class ProgramFolder : IDisposable
   /// </summary>
   public static void RequestStop(Process process)
   {
-    var windows = FindWindows(process);
+    // The ones of WPF. One of them is the hidden window of the application.
+    var windows = FindWindows(process, "HwndWrapper[");
     Assert.NotEmpty(windows);
     foreach (var window in windows)
     {
@@ -128,8 +129,8 @@ internal sealed partial class ProgramFolder : IDisposable
   [GeneratedRegex(@"Keyboard hook installed (\d+) ms")]
   private static partial Regex HookEntry();
 
-  /// <summary>Returns the top windows of WPF. One of them is the hidden window of the application.</summary>
-  private static nint[] FindWindows(Process process)
+  /// <summary>Returns the top windows of a program with a class whose name begins like this, also the hidden ones.</summary>
+  public static nint[] FindWindows(Process process, string className)
   {
     var windows = new List<nint>();
     Span<char> buffer = stackalloc char[257];
@@ -138,7 +139,7 @@ internal sealed partial class ProgramFolder : IDisposable
       if (User32.GetWindowThreadProcessId(window, out var processId) != 0 && processId == (uint)process.Id)
       {
         var length = User32.GetClassName(window, buffer, buffer.Length);
-        if (buffer[..length].StartsWith("HwndWrapper["))
+        if (buffer[..length].StartsWith(className))
         {
           windows.Add(window);
         }

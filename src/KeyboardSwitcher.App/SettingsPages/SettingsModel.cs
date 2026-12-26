@@ -60,6 +60,9 @@ internal sealed class SettingsModel : ObservableObject, IDisposable
     return section;
   }
 
+  /// <summary>Selects a section. Without such a section nothing changes.</summary>
+  public void ShowSection(Type section) => Selected = Sections.FirstOrDefault(section.IsInstanceOfType) ?? Selected;
+
   /// <summary>Called when the user comes to the window.</summary>
   public void OnActivated()
   {
