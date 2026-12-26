@@ -157,7 +157,7 @@
     <value>Выделенный текст</value>
   </data>
   <data name="HotkeysSelectionHint" xml:space="preserve">
-    <value>Переводит выделенный текст в другую раскладку. В терминалах эта клавиша не действует.</value>
+    <value>Переводит выделенный текст в другую раскладку. В программах с отметкой «Это терминал» эта клавиша не действует.</value>
   </data>
   <data name="HotkeysPress" xml:space="preserve">
     <value>Нажмите клавиши…</value>
@@ -278,6 +278,12 @@
   </data>
   <data name="ProgramsOffHint" xml:space="preserve">
     <value>Ничего не делает в этой программе, даже по горячим клавишам. Например, для игр.</value>
+  </data>
+  <data name="ProgramsTerminal" xml:space="preserve">
+    <value>Это терминал</value>
+  </data>
+  <data name="ProgramsTerminalHint" xml:space="preserve">
+    <value>Enter не исправляет слово перед запуском команды. {0} получает сама программа.</value>
   </data>
   <data name="ProgramsText" xml:space="preserve">
     <value>Как заменяется текст</value>

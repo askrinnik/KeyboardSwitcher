@@ -12,7 +12,7 @@ namespace KeyboardSwitcher.App.SettingsPages;
 /// <remarks>
 /// <code>
 /// name or path, or a running program --> Add --> a row in Entries, selected
-/// Entries (built-in and own ones) --> Selected --> Mode, TextInput, LayoutSwitch, Delay --> at once in the settings
+/// Entries (built-in and own ones) --> Selected --> Mode, IsTerminal, TextInput, LayoutSwitch, Delay --> at once saved
 /// </code>
 /// </remarks>
 internal sealed class ProgramsSection : SettingsSection
@@ -88,6 +88,25 @@ internal sealed class ProgramsSection : SettingsSection
     get => Find(Modes, behavior => behavior.Mode);
     set => Change(value, behavior => behavior.Mode, (behavior, mode) => behavior with { Mode = mode });
   }
+
+  /// <summary>
+  /// Whether Enter runs a command in the selected program (FR-15). The hotkey for the selected text gets the default for
+  /// the new value (FR-33), because the window has no other control for it. A value that somebody wrote into the settings
+  /// file stays until the user changes the mark.
+  /// </summary>
+  public bool IsTerminal
+  {
+    get => Selected is { Behavior.IsTerminal: true };
+    set
+    {
+      if (value != IsTerminal)
+      {
+        Change(behavior => behavior with { IsTerminal = value, IsSelectionHotkeyOn = !value });
+      }
+    }
+  }
+
+  public string TerminalHint => Texts.ProgramsTerminalHint(Changes.Settings.Hotkeys.ConvertSelection.Describe(Texts));
 
   public IReadOnlyList<SettingChoice<TextInputMethod>> TextInputs { get; } =
   [
@@ -230,9 +249,17 @@ internal sealed class ProgramsSection : SettingsSection
     Func<ApplicationBehavior, T, ApplicationBehavior> change)
     where T : struct
   {
-    if (choice is null
-      || Selected is not { } entry
-      || EqualityComparer<T>.Default.Equals(choice.Value, getValue(entry.Behavior)))
+    if (choice is not null
+      && Selected is { } entry
+      && !EqualityComparer<T>.Default.Equals(choice.Value, getValue(entry.Behavior)))
+    {
+      Change(behavior => change(behavior, choice.Value));
+    }
+  }
+
+  private void Change(Func<ApplicationBehavior, ApplicationBehavior> change)
+  {
+    if (Selected is not { } entry)
     {
       return;
     }
@@ -244,7 +271,7 @@ internal sealed class ProgramsSection : SettingsSection
         ?? new(entry.Process, entry.Behavior);
       return settings with
       {
-        Applications = settings.Applications.With(profile with { Behavior = change(profile.Behavior, choice.Value) }),
+        Applications = settings.Applications.With(profile with { Behavior = change(profile.Behavior) }),
       };
     });
   }

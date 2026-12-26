@@ -160,7 +160,7 @@
     <value>Selected text</value>
   </data>
   <data name="HotkeysSelectionHint" xml:space="preserve">
-    <value>Converts the selected text to the other layout. In terminals this hotkey is off.</value>
+    <value>Converts the selected text to the other layout. In programs with the mark "This is a terminal" this hotkey is off.</value>
   </data>
   <data name="HotkeysPress" xml:space="preserve">
     <value>Press the keys…</value>
@@ -281,6 +281,12 @@
   </data>
   <data name="ProgramsOffHint" xml:space="preserve">
     <value>Does nothing in this program, also not with the hotkeys. For example for games.</value>
+  </data>
+  <data name="ProgramsTerminal" xml:space="preserve">
+    <value>This is a terminal</value>
+  </data>
+  <data name="ProgramsTerminalHint" xml:space="preserve">
+    <value>Enter does not correct the word before the command runs. {0} goes to the program.</value>
   </data>
   <data name="ProgramsText" xml:space="preserve">
     <value>How the text is replaced</value>

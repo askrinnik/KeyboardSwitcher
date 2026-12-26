@@ -22,6 +22,10 @@ namespace KeyboardSwitcher.App.Tests.Running;
 [Collection(TelemetryGroup.Name)]
 public sealed class SwitcherProgramTests : IDisposable
 {
+  private static readonly (byte VirtualKey, byte ScanCode) Enter = (0x0D, 0x1C);
+  private static readonly (byte VirtualKey, byte ScanCode) Space = (0x20, 0x39);
+  private static readonly (byte VirtualKey, byte ScanCode) F9 = (0x78, 0x43);
+
   private readonly string _instance = $"KeyboardSwitcherTests-{Guid.NewGuid()}";
   private readonly LogDirectory _directory = new();
   private readonly InterfaceRecorder _interface = new();
@@ -147,6 +151,67 @@ public sealed class SwitcherProgramTests : IDisposable
     Assert.False(new SettingsStore(_directory.ProgramFolder).Load().Settings.Log.IsOn);
     _directory.End(_program);
     Assert.DoesNotContain("Stopped", _directory.ReadAll(), StringComparison.Ordinal);
+  }
+
+  /// <summary>
+  /// Acceptance criterion 17 of the PRD: the section "Programs" with the running program, and the same file after a restart.
+  /// </summary>
+  [Theory]
+  [InlineData(ApplicationMode.Normal)]
+  [InlineData(ApplicationMode.Careful)]
+  [Trait("Requirement", "FR-15")]
+  [Trait("Requirement", "FR-33")]
+  [Trait("Requirement", "FR-84")]
+  public async Task Programs_MarkedAsTerminal_AppliesAtOnceAndAfterARestart(ApplicationMode mode)
+  {
+    Assert.True(Hotkey.TryParse("F9", out var selection, out _));
+    Assert.True(HotkeySettings.TryCreate(HotkeySettings.Default.ConvertWord, selection, out var hotkeys, out _));
+    Assert.True(_program.Start());
+    _windows.WaitForField();
+    _program.ChangeSettings(settings => settings with { Hotkeys = hotkeys });
+    var changes = new SettingsChanges(_program.ChangeSettings, error => throw error);
+    changes.Show(_program.State!.Settings);
+    var section = new ProgramsSection(changes, null, () => [], error => throw error) { NewName = "editor" };
+    section.Add.Execute(null);
+    section.Mode = section.Modes.Single(choice => choice.Value == mode);
+    await changes.LastChange;
+
+    _windows.Clipboard.Selected = "руддщ";
+    TypeAndPress(_windows, "", F9);
+    Assert.Equal(["hello"], _windows.Clipboard.Pasted);
+
+    section.IsTerminal = true;
+    await changes.LastChange;
+    AssertIsTerminal(_windows, conversions: 1);
+
+    _program.Dispose();
+    var windows = new FakeWindows();
+    windows.Clipboard.Selected = "руддщ";
+    _program = Create(windows);
+    Assert.True(_program.Start());
+    windows.WaitForField();
+    Assert.Equal(mode, _program.State!.Settings.Applications.GetBehavior("editor").Mode);
+    AssertIsTerminal(windows, conversions: 0);
+
+    static void AssertIsTerminal(FakeWindows windows, int conversions)
+    {
+      TypeAndPress(windows, "", F9);
+      Assert.Equal(conversions, windows.Clipboard.Pasted.Count);
+
+      // Short words, because the normal mode corrects longer ones before their end. Enter is the last key, because the
+      // program reads the field again after it.
+      TypeAndPress(windows, "xnj", Space);
+      Assert.Equal("что ", windows.Program.Screen);
+      TypeAndPress(windows, "the", Enter);
+      Assert.Equal("что еру\n", windows.Program.Screen);
+    }
+
+    static void TypeAndPress(FakeWindows windows, string text, (byte VirtualKey, byte ScanCode) key)
+    {
+      windows.Type(text);
+      windows.Press(key.VirtualKey, key.ScanCode);
+      windows.WaitUntilIdle();
+    }
   }
 
   /// <summary>The section "Diagnostics" with the running program: the log and the telemetry follow without a restart.</summary>

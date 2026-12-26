@@ -179,6 +179,8 @@ internal sealed class InterfaceTexts
 
   public string ProgramsOffHint => Get();
 
+  public string ProgramsTerminal => Get();
+
   public string ProgramsText => Get();
 
   public string ProgramsUnicode => Get();
@@ -471,6 +473,8 @@ internal sealed class InterfaceTexts
   public string ProgramsNameTwice(string name) => string.Format(Culture, Get(), name);
 
   public string ProgramsAdded(string name) => string.Format(Culture, Get(), name);
+
+  public string ProgramsTerminalHint(string hotkey) => string.Format(Culture, Get(), hotkey);
 
   public string ProgramsDelayTime(int milliseconds) => string.Format(Culture, Get(), milliseconds);
 

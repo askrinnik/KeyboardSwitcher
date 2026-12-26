@@ -71,7 +71,7 @@ public sealed class ProgramsSectionTests : IDisposable
     _section.Delay = _section.DelayChoices.Single(choice => choice.Value == 50);
     await _desk.Changes.LastChange;
 
-    // What the window does not show stays: Enter in a terminal must not correct (FR-15).
+    // The mark of a terminal stays: Enter must not correct there (FR-15).
     Assert.Equal(
       [
         new(terminal.Process, new()
@@ -86,6 +86,74 @@ public sealed class ProgramsSectionTests : IDisposable
       ],
       _desk.Saved.Applications.Changed);
     Assert.Same(terminal, _section.Selected);
+  });
+
+  /// <summary>Only somebody who edits the file can have another value for the hotkey. The first change of the mark ends it.</summary>
+  [Theory]
+  [InlineData(false, true)]
+  [InlineData(false, false)]
+  [InlineData(true, false)]
+  [InlineData(true, true)]
+  [Trait("Requirement", "FR-15")]
+  [Trait("Requirement", "FR-33")]
+  public void IsTerminal_Changed_GivesTheHotkeyItsDefaultAndKeepsTheRest(bool isTerminal, bool isHotkeyOn) => Run(async () =>
+  {
+    var before = new ApplicationBehavior
+    {
+      Mode = ApplicationMode.ManualOnly,
+      IsTerminal = isTerminal,
+      IsSelectionHotkeyOn = isHotkeyOn,
+      TextDelayMilliseconds = 37,
+    };
+    ShowPrograms(profiles => profiles.With(CreateProfile("game", before)));
+    Select("game");
+
+    // Neither the look at the program nor another setting changes the value of the file.
+    Assert.Equal(isTerminal, _section.IsTerminal);
+    _section.IsTerminal = isTerminal;
+    _section.TextInput = _section.TextInputs[1];
+    await _desk.Changes.LastChange;
+    before = before with { TextInput = TextInputMethod.KeyCodes };
+    Assert.Equal(before, _desk.Saved.Applications.GetBehavior("game"));
+
+    _section.IsTerminal = !isTerminal;
+    await _desk.Changes.LastChange;
+
+    Assert.Equal(
+      before with { IsTerminal = !isTerminal, IsSelectionHotkeyOn = isTerminal },
+      _desk.Saved.Applications.GetBehavior("game"));
+    Assert.Equal(!isTerminal, _section.IsTerminal);
+  });
+
+  [Fact]
+  [Trait("Requirement", "FR-15")]
+  [Trait("Requirement", "FR-41")]
+  public void IsTerminal_BuiltInPrograms_IsOnForTerminalsAndComesBackWithReset() => Run(async () =>
+  {
+    Select("devenv");
+    Assert.False(_section.IsTerminal);
+    Select("WindowsTerminal");
+    Assert.True(_section.IsTerminal);
+
+    _section.IsTerminal = false;
+    Assert.Equal((false, true), (_section.IsTerminal, _section.Reset.CanExecute(null)));
+    _section.Reset.Execute(null);
+    await _desk.Changes.LastChange;
+
+    Assert.Equal((true, false), (_section.IsTerminal, _section.Reset.CanExecute(null)));
+    Assert.Empty(_desk.Saved.Applications.Changed);
+  });
+
+  [Fact]
+  [Trait("Requirement", "FR-33")]
+  [Trait("Requirement", "FR-36")]
+  public void TerminalHint_OtherHotkey_NamesIt() => Run(() =>
+  {
+    Assert.EndsWith("Ctrl+Pause goes to the program.", _section.TerminalHint, StringComparison.Ordinal);
+
+    _desk.Changes.Show(new SettingsDesk(hotkeys: ("Pause", "Ctrl+F12")).Saved);
+
+    Assert.EndsWith("Ctrl+F12 goes to the program.", _section.TerminalHint, StringComparison.Ordinal);
   });
 
   [Fact]
@@ -256,6 +324,7 @@ public sealed class ProgramsSectionTests : IDisposable
     Assert.Empty(_section.Entries);
     Assert.False(_section.HasSelected);
     Assert.Null(_section.Mode);
+    Assert.False(_section.IsTerminal);
   });
 
   [Fact]
