@@ -9,6 +9,7 @@ using KeyboardSwitcher.Windows.Focus;
 using KeyboardSwitcher.Windows.Input;
 using KeyboardSwitcher.Windows.Layouts;
 using KeyboardSwitcher.Windows.Replacement;
+using KeyboardSwitcher.Windows.Selection;
 using KeyboardSwitcher.Windows.Tests.Replacement;
 
 namespace KeyboardSwitcher.IntegrationTests.Replacement;
@@ -16,7 +17,7 @@ namespace KeyboardSwitcher.IntegrationTests.Replacement;
 /// <summary>All threads of the program with the shipped data, connected as the application does it.</summary>
 /// <remarks>
 /// <code>
-/// focus thread --> input thread with the engine --> replacement thread --> SendInput
+/// focus thread --> input thread with the engine --> replacement thread, selection thread --> SendInput
 /// </code>
 /// </remarks>
 internal sealed class LiveProgram
@@ -33,6 +34,7 @@ internal sealed class LiveProgram
   private readonly AppSettings _settings;
   private readonly InputThread _input;
   private readonly ReplacementThread _replacement;
+  private readonly SelectionThread _selection;
   private readonly FocusThread _focus;
   private ActiveLayout? _knownLayout;
 
@@ -60,10 +62,13 @@ internal sealed class LiveProgram
     _input = new(engine, this, this, time, System);
     _focus = new(layouts, chosen, this, time);
     _replacement = new(layouts, () => _focus.Current, this, time, new ObservedReplacementSystem(Tell));
+    _selection = new(
+      layouts, () => _focus.Current, this, time, new ObservedReplacementSystem(Tell), new ClipboardSystem());
 
     try
     {
       _replacement.Start(_input);
+      _selection.Start(_input);
       _input.Start();
       _focus.Start();
       Assert.True(
@@ -120,6 +125,7 @@ internal sealed class LiveProgram
     // The input thread sends its held keys at the end, so it is the first one.
     _input.Dispose();
     _replacement.Dispose();
+    _selection.Dispose();
     _focus.Dispose();
   }
 
@@ -141,7 +147,11 @@ internal sealed class LiveProgram
     _replacement.Release(keys);
   }
 
-  public void ConvertSelection(SelectionRequest request) => Problems.Enqueue("Unexpected request for the selection");
+  public void ConvertSelection(SelectionRequest request)
+  {
+    Tell("engine: convert the selection");
+    _selection.ConvertSelection(request);
+  }
 
   public void OfferRule(RuleOffer offer)
   {

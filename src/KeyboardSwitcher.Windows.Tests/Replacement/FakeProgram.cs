@@ -1,6 +1,7 @@
 using System.Text;
 using KeyboardSwitcher.Core.Input;
 using KeyboardSwitcher.Core.Layouts;
+using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.Core.Tests.Correction;
 using KeyboardSwitcher.Core.Tests.Layouts;
 using KeyboardSwitcher.Windows.Input;
@@ -95,6 +96,9 @@ internal sealed class FakeProgram(FakeTime time) : IReplacementSystem
   /// <summary>How many events the next calls accept. Afterwards every call accepts all.</summary>
   public Queue<int> Accepted { get; } = [];
 
+  /// <summary>Gets the virtual key of every press with Ctrl and no other modifier.</summary>
+  public Action<byte> OnControlKey { get; set; } = _ => { };
+
   public Action OnSend { get; set; } = () => { };
 
   public Action<TimeSpan> OnWait { get; set; } = _ => { };
@@ -173,6 +177,12 @@ internal sealed class FakeProgram(FakeTime time) : IReplacementSystem
     {
       Layout = Layouts[(Layouts.IndexOf(Layout) + 1) % Layouts.Count];
       Shortcuts++;
+    }
+
+    var modifiers = ModifierKeys.Read(this).Kinds;
+    if (modifiers == HotkeyModifiers.Ctrl && !isRepeat)
+    {
+      OnControlKey((byte)key.VirtualKey);
     }
 
     if (!_down.Any(IsCommandModifier))

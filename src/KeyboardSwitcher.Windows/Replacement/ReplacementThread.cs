@@ -18,8 +18,7 @@ namespace KeyboardSwitcher.Windows.Replacement;
 ///
 /// engine --Release--> SendInput on the thread of the engine
 /// </code>
-/// The selected text is not here: the clipboard needs a thread of another kind, see the architecture. That thread can use
-/// the same <see cref="KeySender"/> and <see cref="LayoutSwitcher"/>.
+/// The selected text is not here, see <see cref="Selection.SelectionThread"/>.
 /// </remarks>
 public sealed class ReplacementThread : IDisposable
 {

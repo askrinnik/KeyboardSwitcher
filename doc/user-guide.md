@@ -77,5 +77,17 @@ If you undo the same correction twice, the application offers to add a rule.
 
 - The application does not work in windows of programs that run as administrator.
 - Some games and programs with their own input handling may not be compatible. Set the mode "Off" for them.
-- `Ctrl+Pause` uses the clipboard and restores it. Complex formats may not be restored completely.
+- `Ctrl+Pause` uses the clipboard and restores it:
+  - Restored: text, HTML, RTF, tables as CSV or XML, bitmaps, PNG, JPEG, GIF, SVG, links and lists of files.
+  - Not restored: formats that only the program that copied them understands, for example embedded objects, metafiles,
+    files inside an archive or an e-mail, and everything beyond 64 MB. After `Ctrl+Pause` a copied chart or cell range
+    can be pasted as a picture, a table or text, but not with its formulas.
+  - What another program copies during the conversion stays on the clipboard.
+  - The converted text and the restored content do not get into the clipboard history. The program that has the selected
+    text copies it itself, so that text can appear there.
+- `Ctrl+Pause` converts the whole selection in one direction, chosen by most of its letters. The converted text is not
+  selected afterwards. It leaves the text as it is if the selection has more than half a million characters or if the
+  program needs longer than 300 ms to copy it.
+- Some editors copy the whole line if nothing is selected. In JetBrains IDEs, Sublime Text and Zed this looks like one
+  selected line with its end, so `Ctrl+Pause` does not convert that. Select the line without its end.
 - Some programs do not mark their password fields, so the application cannot recognise them.

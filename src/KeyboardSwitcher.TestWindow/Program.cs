@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms.Integration;
 using Wpf = System.Windows.Controls;
@@ -17,11 +18,15 @@ namespace KeyboardSwitcher.TestWindow;
 /// focus password         moves the focus into a password control, which has a window of its own
 /// focus drawn            moves the focus into a text field of WPF
 /// focus drawn-password   moves the focus into a password field of WPF, in the same window as the one before
+/// select                 selects the whole text of the large field
+/// lock clipboard         opens the clipboard, so that no other program can use it
+/// unlock clipboard       closes it again
+/// paste late             the large field is busy for 700 ms before the next Ctrl+V
 /// ignore request         the large field ignores the next request to change the layout
 /// hang                   answers and then handles no message for three seconds
 /// </code>
 /// </remarks>
-internal static class Program
+internal static partial class Program
 {
   private static readonly TimeSpan HangTime = TimeSpan.FromSeconds(3);
 
@@ -101,6 +106,22 @@ internal static class Program
           field.IsNextRequestIgnored = true;
         }
 
+        if (command == "paste late")
+        {
+          field.IsNextPasteLate = true;
+        }
+
+        if (command == "select")
+        {
+          field.SelectAll();
+        }
+
+        if ((command == "lock clipboard" && !OpenClipboard(window.Handle))
+          || (command == "unlock clipboard" && !CloseClipboard()))
+        {
+          throw new InvalidOperationException("The clipboard does not follow.");
+        }
+
         if (command.StartsWith("focus ", StringComparison.Ordinal))
         {
           moveFocus(command["focus ".Length..]);
@@ -122,10 +143,28 @@ internal static class Program
     window.Invoke(window.Close);
   }
 
-  /// <summary>A field that can behave like a program that ignores the request to change the layout.</summary>
+  [LibraryImport("user32.dll")]
+  [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+  [return: MarshalAs(UnmanagedType.Bool)]
+  private static partial bool OpenClipboard(nint window);
+
+  [LibraryImport("user32.dll")]
+  [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+  [return: MarshalAs(UnmanagedType.Bool)]
+  private static partial bool CloseClipboard();
+
+  /// <summary>
+  /// A field that can behave like a program that is slow or ignores the request to change the layout.
+  /// </summary>
   private sealed class StubbornTextBox : TextBox
   {
     private const int LayoutRequest = 0x0050;
+    private const int Character = 0x0102;
+    private const int ControlV = 0x16;
+    private static readonly TimeSpan BusyTime = TimeSpan.FromMilliseconds(700);
+
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public bool IsNextPasteLate { get; set; }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool IsNextRequestIgnored { get; set; }
@@ -136,6 +175,12 @@ internal static class Program
       {
         IsNextRequestIgnored = false;
         return;
+      }
+
+      if (m.Msg == Character && m.WParam == ControlV && IsNextPasteLate)
+      {
+        IsNextPasteLate = false;
+        Thread.Sleep(BusyTime);
       }
 
       base.WndProc(ref m);

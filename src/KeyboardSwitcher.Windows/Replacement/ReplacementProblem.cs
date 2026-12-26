@@ -11,4 +11,13 @@ public enum ReplacementProblem
 
   /// <summary>The key was sent, but Caps Lock is still on, for example because Windows turns it off with Shift.</summary>
   CapsLockStaysOn,
+
+  /// <summary>
+  /// The old content of the clipboard is lost, because another program blocked the clipboard for too long or Windows did
+  /// not take the content.
+  /// </summary>
+  ClipboardNotRestored,
+
+  /// <summary>Windows gave no window for the clipboard, so selected text cannot be converted.</summary>
+  ClipboardUnavailable,
 }

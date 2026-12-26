@@ -2,6 +2,7 @@
   <!-- The target of the input tests. It is a program of its own, because the hook gets no keys for windows of its process. -->
   <PropertyGroup>
     <TargetFramework>$(WindowsTargetFramework)</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <OutputType>WinExe</OutputType>
     <UseWindowsForms>true</UseWindowsForms>
     <!-- For fields that have no window of their own, as in browsers. -->
