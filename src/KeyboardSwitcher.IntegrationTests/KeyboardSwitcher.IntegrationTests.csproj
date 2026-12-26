@@ -17,8 +17,8 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Only built before the tests: they start its program file and use none of its types. -->
-    <ProjectReference Include="..\KeyboardSwitcher.App\KeyboardSwitcher.App.csproj" ReferenceOutputAssembly="false" />
+    <!-- Most tests start its program file. Only the ones of the tray icon use its types. -->
+    <ProjectReference Include="..\KeyboardSwitcher.App\KeyboardSwitcher.App.csproj" />
     <ProjectReference Include="..\KeyboardSwitcher.Core\KeyboardSwitcher.Core.csproj" />
     <ProjectReference Include="..\KeyboardSwitcher.TestWindow\KeyboardSwitcher.TestWindow.csproj" />
     <ProjectReference Include="..\KeyboardSwitcher.Windows\KeyboardSwitcher.Windows.csproj" />
@@ -27,6 +27,7 @@
     <Compile Include="..\KeyboardSwitcher.App.Tests\Telemetry\TestReceiver.cs" Link="Telemetry\TestReceiver.cs" />
     <Compile Include="..\KeyboardSwitcher.App.Tests\Telemetry\ThreadNames.cs" Link="Telemetry\ThreadNames.cs" />
     <Compile Include="..\KeyboardSwitcher.App.Tests\Telemetry\TypedTextSearch.cs" Link="Telemetry\TypedTextSearch.cs" />
+    <Compile Include="..\KeyboardSwitcher.App.Tests\Tray\IconRecorder.cs" Link="Tray\IconRecorder.cs" />
     <Compile Include="..\KeyboardSwitcher.Core.Tests\Layouts\StandardLayouts.cs" Link="StandardLayouts.cs" />
     <Compile Include="..\KeyboardSwitcher.Windows.Tests\Input\Recorder.cs" Link="Recorder.cs" />
     <Compile Include="..\KeyboardSwitcher.Windows.Tests\Focus\FocusRecorder.cs" Link="FocusRecorder.cs" />
