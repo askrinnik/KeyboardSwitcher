@@ -3,11 +3,18 @@
     <TargetFramework>$(WindowsTargetFramework)</TargetFramework>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>KeyboardSwitcher</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Windows Forms is only for the tray icon. Its types have the same names as the ones of WPF. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="KeyboardSwitcher.App.Tests" />
+    <InternalsVisibleTo Include="KeyboardSwitcher.IntegrationTests" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
