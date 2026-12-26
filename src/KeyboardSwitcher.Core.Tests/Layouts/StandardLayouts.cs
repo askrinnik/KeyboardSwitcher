@@ -25,12 +25,17 @@ public static class StandardLayouts
   private static readonly byte[] KeypadScanCodes =
     [0x37, 0x47, 0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x4F, 0x50, 0x51, 0x52, 0x53];
 
+  // The digits of the keypad have no character with Shift.
+  private static readonly byte[] ShiftedKeypadScanCodes = [0x37, 0x4A, 0x4E, 0x53];
+
   public static IReadOnlyList<KeyMapping> EnglishMappings { get; } =
   [
     .. MapRow(MainScanCodes, KeyModifiers.None, @"`1234567890-=" + @"qwertyuiop[]" + @"\" + @"asdfghjkl;'" + @"zxcvbnm,./" + @"\" + " "),
     .. MapRow(MainScanCodes, KeyModifiers.Shift, @"~!@#$%^&*()_+" + @"QWERTYUIOP{}" + @"|" + @"ASDFGHJKL:""" + @"ZXCVBNM<>?" + @"|" + " "),
     .. MapRow(KeypadScanCodes, KeyModifiers.None, "*789-456+1230."),
+    .. MapRow(ShiftedKeypadScanCodes, KeyModifiers.Shift, "*-+."),
     new(new PhysicalKey(0x35, IsExtended: true), KeyModifiers.None, '/'),
+    new(new PhysicalKey(0x35, IsExtended: true), KeyModifiers.Shift, '/'),
   ];
 
   public static IReadOnlyList<KeyMapping> RussianMappings { get; } =
@@ -38,7 +43,9 @@ public static class StandardLayouts
     .. MapRow(MainScanCodes, KeyModifiers.None, @"ё1234567890-=" + @"йцукенгшщзхъ" + @"\" + @"фывапролджэ" + @"ячсмитьбю." + @"\" + " "),
     .. MapRow(MainScanCodes, KeyModifiers.Shift, @"Ё!""№;%:?*()_+" + @"ЙЦУКЕНГШЩЗХЪ" + @"/" + @"ФЫВАПРОЛДЖЭ" + @"ЯЧСМИТЬБЮ," + @"/" + " "),
     .. MapRow(KeypadScanCodes, KeyModifiers.None, "*789-456+1230,"),
+    .. MapRow(ShiftedKeypadScanCodes, KeyModifiers.Shift, "*-+,"),
     new(new PhysicalKey(0x35, IsExtended: true), KeyModifiers.None, '/'),
+    new(new PhysicalKey(0x35, IsExtended: true), KeyModifiers.Shift, '/'),
     new(new PhysicalKey(0x09), KeyModifiers.AltGr, '₽'),
   ];
 
