@@ -79,9 +79,10 @@ internal sealed class LoopbackConnections : IDisposable
       return;
     }
 
-    // The handler alone would leave a connection open until its requests or its TLS handshake end.
-    _handler.Dispose();
+    // First, because the handler opens a new connection for a request if it is disposed during the setup of the old one.
+    // The handler alone would also leave a connection open until its requests or its TLS handshake end.
     _closing.Cancel();
+    _handler.Dispose();
     _closing.Dispose();
   }
 
@@ -101,6 +102,7 @@ internal sealed class LoopbackConnections : IDisposable
     var addresses = FindAddresses(context.DnsEndPoint.Host);
     for (var i = 0; ; i++)
     {
+      _closed.ThrowIfCancellationRequested();
       var socket = new Socket(addresses[i].AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
       try
       {

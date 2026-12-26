@@ -59,11 +59,7 @@ dotnet test --project src/KeyboardSwitcher.IntegrationTests --no-build
 Remove-Item Env:KEYBOARDSWITCHER_INPUT_TESTS
 ```
 
-There is no tray icon yet. This PowerShell command ends a running program:
-
-```powershell
-[Threading.EventWaitHandle]::OpenExisting('Local\KeyboardSwitcher.Stop').Set()
-```
+To end a running program, right-click its tray icon and choose "Exit".
 
 ## License
 

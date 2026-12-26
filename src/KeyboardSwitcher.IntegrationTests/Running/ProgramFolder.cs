@@ -1,13 +1,18 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using KeyboardSwitcher.IntegrationTests.Input;
+using KeyboardSwitcher.Windows.Native;
 
 namespace KeyboardSwitcher.IntegrationTests.Running;
 
 /// <summary>A copy of the built program with its own settings and its own log, and the processes started from it.</summary>
 internal sealed partial class ProgramFolder : IDisposable
 {
-  private const string StopEventName = @"Local\KeyboardSwitcher.Stop";
+  // WM_QUERYENDSESSION and WM_ENDSESSION.
+  private const uint QueryEndSession = 0x11;
+  private const uint EndSession = 0x16;
+
   private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
   private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("KeyboardSwitcherTests-");
@@ -59,17 +64,26 @@ internal sealed partial class ProgramFolder : IDisposable
   /// <summary>Returns the milliseconds from the start of the process to the working hook.</summary>
   public string ReadStartTime() => HookEntry().Match(ReadLog()).Groups[1].Value;
 
-  /// <summary>Asks the program to end and returns at once.</summary>
-  public static void RequestStop()
+  /// <summary>
+  /// Asks the program to end like Windows at the end of the session, and returns at once. This needs no mouse and no
+  /// foreground, and no way into the program that only tests use.
+  /// </summary>
+  public static void RequestStop(Process process)
   {
-    using var stop = EventWaitHandle.OpenExisting(StopEventName);
-    stop.Set();
+    var windows = FindWindows(process);
+    Assert.NotEmpty(windows);
+    foreach (var window in windows)
+    {
+      // Unlike SendMessage it does not wait for the answer, which comes only after the end of the parts.
+      Assert.True(SendNotifyMessage(window, QueryEndSession, 0, 0));
+      SendNotifyMessage(window, EndSession, 1, 0);
+    }
   }
 
   /// <summary>Ends the program in its normal way and returns the complete log.</summary>
   public string Stop(Process process)
   {
-    RequestStop();
+    RequestStop(process);
     return WaitForEnd(process);
   }
 
@@ -113,6 +127,31 @@ internal sealed partial class ProgramFolder : IDisposable
 
   [GeneratedRegex(@"Keyboard hook installed (\d+) ms")]
   private static partial Regex HookEntry();
+
+  /// <summary>Returns the top windows of WPF. One of them is the hidden window of the application.</summary>
+  private static nint[] FindWindows(Process process)
+  {
+    var windows = new List<nint>();
+    Span<char> buffer = stackalloc char[257];
+    for (nint window = 0; (window = User32.FindWindowEx(0, window, null, 0)) != 0;)
+    {
+      if (User32.GetWindowThreadProcessId(window, out var processId) != 0 && processId == (uint)process.Id)
+      {
+        var length = User32.GetClassName(window, buffer, buffer.Length);
+        if (buffer[..length].StartsWith("HwndWrapper["))
+        {
+          windows.Add(window);
+        }
+      }
+    }
+
+    return [.. windows];
+  }
+
+  [LibraryImport("user32.dll", EntryPoint = "SendNotifyMessageW")]
+  [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+  [return: MarshalAs(UnmanagedType.Bool)]
+  private static partial bool SendNotifyMessage(nint window, uint message, nint wParam, nint lParam);
 
   private static string Read(string path)
   {

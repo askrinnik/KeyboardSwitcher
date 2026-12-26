@@ -23,7 +23,8 @@ public sealed class LogFiles : ILoggerProvider
   /// <summary>Enough for a burst of problems. Normal work makes a few entries in a minute.</summary>
   internal const int DefaultCapacity = 1000;
 
-  private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(2);
+  /// <summary>The limit of <see cref="Dispose"/>.</summary>
+  internal static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(2);
 
   private readonly Channel<Item> _queue;
   private readonly ILogTarget _target;

@@ -1,5 +1,8 @@
+using System.Diagnostics;
 using System.Security.AccessControl;
 using System.Security.Principal;
+using KeyboardSwitcher.App.Logging;
+using KeyboardSwitcher.Windows.Tests;
 
 namespace KeyboardSwitcher.App.Tests.Logging;
 
@@ -33,6 +36,25 @@ internal sealed class LogDirectory : IDisposable
 
   public string ReadAll() => string.Concat(FileNames().Select(Read));
 
+  /// <summary>
+  /// Ends something that writes a log and checks that the log is complete then. The end of the log has a limit, so on a
+  /// very slow computer the last entries can come later.
+  /// </summary>
+  public void End(IDisposable program) => End(program.Dispose);
+
+  /// <inheritdoc cref="End(IDisposable)"/>
+  public void End(Action end)
+  {
+    var start = Stopwatch.GetTimestamp();
+    end();
+    if (Stopwatch.GetElapsedTime(start) < LogFiles.CloseTimeout)
+    {
+      Assert.True(IsClosed(), "The end did not wait for the log.");
+    }
+
+    Guard.WaitFor(IsClosed);
+  }
+
   /// <summary>Takes the right to create files here and in subfolders, or gives it back.</summary>
   public void DenyWriting(bool isDenied)
   {
@@ -56,5 +78,27 @@ internal sealed class LogDirectory : IDisposable
     _program.SetAccessControl(security);
   }
 
-  public void Dispose() => _program.Delete(recursive: true);
+  /// <summary>Waits for a log that is still open, because Windows does not delete an open file.</summary>
+  public void Dispose()
+  {
+    SpinWait.SpinUntil(IsClosed, Guard.Time);
+    _program.Delete(recursive: true);
+  }
+
+  private bool IsClosed()
+  {
+    try
+    {
+      foreach (var name in FileNames())
+      {
+        new FileStream(Path.Combine(LogFolder, name), FileMode.Open, FileAccess.Read, FileShare.None).Dispose();
+      }
+
+      return true;
+    }
+    catch (IOException)
+    {
+      return false;
+    }
+  }
 }

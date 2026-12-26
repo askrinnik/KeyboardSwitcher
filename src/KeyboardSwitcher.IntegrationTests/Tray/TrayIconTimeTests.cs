@@ -2,8 +2,10 @@ using System.Diagnostics;
 using System.Windows.Threading;
 using KeyboardSwitcher.App.Running;
 using KeyboardSwitcher.App.Tests.Tray;
+using KeyboardSwitcher.App.Texts;
 using KeyboardSwitcher.App.Tray;
 using KeyboardSwitcher.Core.Correction;
+using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.IntegrationTests.Input;
 using KeyboardSwitcher.IntegrationTests.Replacement;
 using KeyboardSwitcher.Windows.Shell;
@@ -24,6 +26,9 @@ public sealed class TrayIconTimeTests(InputDesktop desktop) : LiveTest(desktop)
   /// <summary>The limit of FR-73.</summary>
   private const double Limit = 300;
 
+  /// <summary>The program of the test has the default settings.</summary>
+  private static readonly InterfaceTexts Texts = InterfaceTexts.For(InterfaceLanguage.Automatic);
+
   [Fact(Explicit = true)]
   [Trait("Requirement", "FR-73")]
   public void Show_LayoutFieldOrSettingChanges_FollowsInTime()
@@ -35,7 +40,7 @@ public sealed class TrayIconTimeTests(InputDesktop desktop) : LiveTest(desktop)
       using var program = new SwitcherProgram(
         folder.FullName, thread, new WindowsParts(), TimeProvider.System, $"KeyboardSwitcherTests-{Guid.NewGuid()}");
       Assert.True(program.Start());
-      thread.WaitFor("(before the measurement)", tooltip => tooltip.Contains(TrayTexts.WorksNot, StringComparison.Ordinal));
+      thread.WaitFor("(before the measurement)", tooltip => tooltip.Contains(Texts.TrayWorksNot(""), StringComparison.Ordinal));
       Desktop.Layout = English;
       Thread.Sleep(TimeSpan.FromSeconds(1));
 
@@ -45,11 +50,11 @@ public sealed class TrayIconTimeTests(InputDesktop desktop) : LiveTest(desktop)
       var fields = Measure(
         thread,
         isOn => Desktop.Tell(isOn ? "focus password" : "clear"),
-        isOn => tooltip => tooltip.Contains(TrayTexts.PasswordField, StringComparison.Ordinal) == isOn);
+        isOn => tooltip => tooltip.Contains(Texts.TrayPasswordField, StringComparison.Ordinal) == isOn);
       var settings = Measure(
         thread,
         isOn => program.ChangeSettings(old => old with { IsAutoCorrectionOn = !isOn }),
-        isOn => tooltip => tooltip.Contains(TrayTexts.TurnedOff, StringComparison.Ordinal) == isOn);
+        isOn => tooltip => tooltip.Contains(Texts.TrayTurnedOff, StringComparison.Ordinal) == isOn);
 
       TypingReport.Print("change of the layout without a key to the new tray icon", layouts);
       TypingReport.Print("change of the field to the new tray icon", fields);
@@ -65,7 +70,7 @@ public sealed class TrayIconTimeTests(InputDesktop desktop) : LiveTest(desktop)
   private static Func<string, bool> GetLayoutTest(SwitcherProgram program, nint handle)
   {
     var name = program.State!.Layouts.Installed.First(layout => layout.Handle == handle).Name;
-    return tooltip => tooltip.StartsWith($"{TrayTexts.Layout}{name}\n", StringComparison.Ordinal);
+    return tooltip => tooltip.StartsWith($"{Texts.TrayLayout(name)}\n", StringComparison.Ordinal);
   }
 
   private static double[] Measure(WindowThread thread, Action<bool> change, Func<bool, Func<string, bool>> getTest)

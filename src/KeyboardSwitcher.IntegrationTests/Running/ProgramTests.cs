@@ -286,7 +286,7 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
     TestInput.Type("ghbdtn ");
     var start = Stopwatch.GetTimestamp();
     TestInput.Type("123");
-    ProgramFolder.RequestStop();
+    ProgramFolder.RequestStop(process);
     var delay = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     var log = folder.WaitForEnd(process);
     TypingReport.Print("end of the program after the boundary key", string.Create(CultureInfo.InvariantCulture, $"{delay:F1} ms"));

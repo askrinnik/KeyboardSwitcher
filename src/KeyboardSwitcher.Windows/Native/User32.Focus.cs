@@ -36,9 +36,9 @@ internal static partial class User32
   [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
   internal static partial nint GetWindowLongPtr(nint window, int index);
 
-  /// <summary>Finds a child window by its class. The title is always zero, because titles are not read (SEC-3).</summary>
+  /// <summary>Finds the next child window, by its class or, without one, any. The title is always zero, because titles are not read (SEC-3).</summary>
   [LibraryImport("user32.dll", EntryPoint = "FindWindowExW", StringMarshalling = StringMarshalling.Utf16)]
-  internal static partial nint FindWindowEx(nint parent, nint previous, string className, nint title);
+  internal static partial nint FindWindowEx(nint parent, nint previous, string? className, nint title);
 
   /// <summary>Returns zero if the program does not answer in time, or with another error.</summary>
   [LibraryImport("user32.dll", EntryPoint = "SendMessageTimeoutW", SetLastError = true)]

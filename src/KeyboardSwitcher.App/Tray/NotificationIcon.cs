@@ -11,6 +11,18 @@ internal sealed class NotificationIcon : INotificationIcon
 {
   private readonly NotifyIcon _icon = new();
 
+  /// <summary>Creates the icon.</summary>
+  /// <param name="openMenu">
+  /// Called after a click with the right button. The menu key does the same if the icon has the focus.
+  /// </param>
+  public NotificationIcon(Action openMenu) => _icon.MouseUp += (_, e) =>
+  {
+    if (e.Button == MouseButtons.Right)
+    {
+      openMenu();
+    }
+  };
+
   public void Show(Icon icon, string tooltip)
   {
     _icon.Icon = icon;

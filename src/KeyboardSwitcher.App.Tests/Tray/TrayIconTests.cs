@@ -7,6 +7,7 @@ using KeyboardSwitcher.App.Tests.Running;
 using KeyboardSwitcher.App.Tests.Telemetry;
 using KeyboardSwitcher.App.Tray;
 using KeyboardSwitcher.Core.Correction;
+using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.Core.Tests.Correction;
 using KeyboardSwitcher.Windows.Tests;
 using KeyboardSwitcher.Windows.Tests.Layouts;
@@ -102,7 +103,8 @@ public sealed class TrayIconTests : IDisposable
     ChangeOften(20);
     var before = CountObjects();
 
-    ChangeOften(1000);
+    // Without the release it would be 600 of each kind.
+    ChangeOften(300);
 
     // Other tests run at the same time and have some objects too.
     var after = CountObjects();
@@ -151,6 +153,7 @@ public sealed class TrayIconTests : IDisposable
   [Trait("Requirement", "FR-71")]
   [Trait("Requirement", "FR-73")]
   [Trait("Requirement", "FR-76")]
+  [Trait("Requirement", "FR-81")]
   public void Show_RunningProgram_FollowsLayoutAndSettings()
   {
     using var directory = new LogDirectory();
@@ -159,6 +162,7 @@ public sealed class TrayIconTests : IDisposable
     using var program = new SwitcherProgram(
       directory.ProgramFolder, events, windows, TimeProvider.System, $"KeyboardSwitcherTests-{Guid.NewGuid()}");
     Assert.True(program.Start());
+    program.ChangeSettings(settings => settings with { InterfaceLanguage = InterfaceLanguage.English });
 
     // There are no data files in this folder.
     WaitForTooltip("Layout: Layout 00000409\nNo automatic correction: language data missing");
@@ -166,6 +170,8 @@ public sealed class TrayIconTests : IDisposable
     WaitForTooltip("Layout: Layout 00000419\nNo automatic correction: language data missing");
     program.ChangeSettings(settings => settings with { IsAutoCorrectionOn = false });
     WaitForTooltip("Layout: Layout 00000419\nNo automatic correction: language data missing, turned off");
+    program.ChangeSettings(settings => settings with { InterfaceLanguage = InterfaceLanguage.Russian });
+    WaitForTooltip("Раскладка: Layout 00000419\nНет автоисправления: нет языковых данных, отключено");
   }
 
   private void WaitForTooltip(string expected) => Guard.WaitFor(() =>

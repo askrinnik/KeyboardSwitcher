@@ -2,6 +2,7 @@ using System.Windows;
 using KeyboardSwitcher.App.Running;
 using KeyboardSwitcher.App.Tray;
 using KeyboardSwitcher.Core.Correction;
+using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.Windows.Shell;
 using Forms = System.Windows.Forms;
 
@@ -11,23 +12,16 @@ namespace KeyboardSwitcher.App;
 /// The process with its message loop. It starts and ends <see cref="SwitcherProgram"/> and connects it with the tray icon.
 /// Only the log tells about problems yet.
 /// </summary>
-/// <remarks>
-/// The tray icon has no menu yet, so the program ends with the session of the user. For the development this ends it in the
-/// same way:
-/// <code>
-/// [Threading.EventWaitHandle]::OpenExisting('Local\KeyboardSwitcher.Stop').Set()
-/// </code>
-/// </remarks>
+/// <remarks>It ends with the menu or with the session of the user, both in the same way.</remarks>
 public partial class App : Application
 {
   /// <summary>The exit code of a second instance (FR-100).</summary>
   private const int NotStarted = 1;
 
-  /// <summary>Until there is a menu, whoever sets this event ends the program in the normal way.</summary>
-  private const string StopEventName = @"Local\KeyboardSwitcher.Stop";
-
   /// <summary>The limit for the removal of the icon after an error. The Explorer can hang, and the keyboard is waiting.</summary>
   private static readonly TimeSpan HideTime = TimeSpan.FromMilliseconds(250);
+
+  private Task? _end;
 
   /// <inheritdoc />
   protected override async void OnStartup(StartupEventArgs e)
@@ -37,15 +31,22 @@ public partial class App : Application
     // Otherwise Windows Forms shows its own window with the message of an error in the code of the icon.
     Forms.Application.SetUnhandledExceptionMode(Forms.UnhandledExceptionMode.ThrowException);
 
-    // InvokeAsync keeps an error in its task, which the log gets. A picture that fails must not end the program.
+    // InvokeAsync keeps an error in its task, which the log gets. A picture or a menu that fails must not end the program.
+    TrayMenuWindow? menu = null;
     var icon = new TrayIcon(
-      new NotificationIcon(),
+      new NotificationIcon(() => Dispatcher.InvokeAsync(OpenMenu)),
       action => Dispatcher.InvokeAsync(action),
       NotificationArea.GetIconSize,
       TimeProvider.System);
     AppDomain.CurrentDomain.UnhandledException += (_, _) => HideAfterError(icon);
 
-    var program = new SwitcherProgram(AppContext.BaseDirectory, new UserInterface(icon));
+    var userInterface = new UserInterface(icon, action => Dispatcher.InvokeAsync(action));
+    var program = new SwitcherProgram(AppContext.BaseDirectory, userInterface);
+
+    // The settings window does not exist yet, so the menu does not offer it.
+    var model = userInterface.Menu = new(program.ChangeSettings, program.OnInterfaceError, ExitByMenu);
+    var foreground = new ForegroundWindow();
+    menu = new(model, foreground, NotificationArea.FindMenuPosition);
     Exit += (_, _) => End();
 
     // Not only at the exit: Windows can end the process as soon as this event is answered.
@@ -53,18 +54,36 @@ public partial class App : Application
 
     // Not handled: the process ends, but the log knows the reason.
     DispatcherUnhandledException += (_, error) => program.OnInterfaceError(error.Exception);
-    if (await Task.Run(program.Start))
-    {
-      ListenForStop();
-    }
-    else
+    if (!await Task.Run(program.Start) && _end is null)
     {
       Shutdown(NotStarted);
     }
 
+    void OpenMenu()
+    {
+      // Not after "Exit": the settings cannot change any more.
+      if (_end is null)
+      {
+        InterfaceTheme.Load(this);
+        menu?.Open();
+      }
+    }
+
+    // On another thread, so that the menu can close at once. The end takes some seconds if a part hangs.
+    Task EndProgramAsync() => _end ??= Task.Run(program.Dispose);
+
+    async void ExitByMenu()
+    {
+      icon.Hide();
+      await EndProgramAsync();
+      Shutdown();
+    }
+
     void End()
     {
-      program.Dispose();
+      EndProgramAsync().GetAwaiter().GetResult();
+      menu.Dispose();
+      foreground.Dispose();
       icon.Dispose();
     }
   }
@@ -80,26 +99,23 @@ public partial class App : Application
     thread.Join(HideTime);
   }
 
-  /// <summary>
-  /// Lets a script of the developer end the program. The request to close a window, as taskkill sends it, does not work:
-  /// it goes to only one window of the process, and that is a hidden one of WPF.
-  /// </summary>
-  private void ListenForStop()
-  {
-    var stop = new EventWaitHandle(initialState: false, EventResetMode.AutoReset, StopEventName);
-    var wait = ThreadPool.RegisterWaitForSingleObject(
-      stop, (_, _) => Dispatcher.InvokeAsync(Shutdown), null, Timeout.Infinite, executeOnlyOnce: true);
-    Exit += (_, _) =>
-    {
-      wait.Unregister(null);
-      stop.Dispose();
-    };
-  }
-
   /// <summary>The place of the tray icon, the sounds and the messages.</summary>
-  private sealed class UserInterface(TrayIcon icon) : IProgramEvents
+  private sealed class UserInterface(TrayIcon icon, Action<Action> post) : IProgramEvents
   {
-    public void OnStateChanged(ProgramState state) => icon.Show(state);
+    // The state changes with every window, but the settings only seldom.
+    private AppSettings? _shown;
+
+    public TrayMenuModel? Menu { get; set; }
+
+    public void OnStateChanged(ProgramState state)
+    {
+      icon.Show(state);
+      if (Menu is { } menu && state.Settings != _shown)
+      {
+        _shown = state.Settings;
+        post(() => menu.Show(state.Settings));
+      }
+    }
 
     public void OnCorrection(CorrectionReport report)
     {

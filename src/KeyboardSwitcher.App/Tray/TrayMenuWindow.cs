@@ -1,0 +1,103 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Interop;
+using KeyboardSwitcher.Windows.Shell;
+
+namespace KeyboardSwitcher.App.Tray;
+
+/// <summary>Opens the menu of the tray icon at the taskbar and gives the focus back afterwards.</summary>
+/// <remarks>
+/// A menu of WPF gets keys, and hears about a click elsewhere, only if it belongs to a window in the foreground. The
+/// tray icon has none, so each menu gets an invisible one:
+/// <code>
+/// right click --> window of one pixel at the mouse, with the scaling of that monitor --> foreground --> menu
+/// item, Esc ----> the menu closes --> the last window of the user is in the foreground again
+/// click ---------> Windows takes the foreground away --> the menu closes
+/// </code>
+/// </remarks>
+/// <param name="model">The content.</param>
+/// <param name="foreground">Remembers the window of the user.</param>
+/// <param name="getPosition">Returns the point of the screen in pixels, see <see cref="NotificationArea"/>.</param>
+internal sealed class TrayMenuWindow(
+  TrayMenuModel model, ForegroundWindow foreground, Func<(int X, int Y)> getPosition) : IDisposable
+{
+  // WS_POPUP, WS_VISIBLE and WS_EX_TOOLWINDOW, WS_EX_TOPMOST: it has no button on the taskbar.
+  private const int WindowStyle = unchecked((int)0x90000000);
+  private const int ExtendedStyle = 0x00000080 | 0x00000008;
+
+  private HwndSource? _window;
+
+  /// <summary>The menu that was opened last.</summary>
+  internal TrayMenu? Menu { get; private set; }
+
+  /// <summary>Opens the menu, on the thread of the windows.</summary>
+  public void Open()
+  {
+    Close();
+
+    var (x, y) = getPosition();
+    var target = new Border();
+    var window = _window = new HwndSource(new(model.Texts.MenuName)
+    {
+      WindowStyle = WindowStyle,
+      ExtendedWindowStyle = ExtendedStyle,
+      PositionX = x,
+      PositionY = y,
+      Width = 1,
+      Height = 1,
+      UsesPerPixelOpacity = true,
+    })
+    { RootVisual = target };
+
+    // Always a new one: a closed menu hears nothing about a change of the theme.
+    Menu = new(model)
+    {
+      PlacementTarget = target,
+      Placement = PlacementMode.Custom,
+      CustomPopupPlacementCallback = (size, _, _) => GetPlaces(size),
+    };
+    Menu.Closed += (_, _) =>
+    {
+      // An older menu must not take the focus from a new one.
+      if (_window == window)
+      {
+        foreground.GiveBack(window.Handle);
+      }
+    };
+
+    // Before the menu opens, because it looks for the window with the focus at that moment.
+    ForegroundWindow.Take(window.Handle);
+    Menu.IsOpen = true;
+  }
+
+  /// <summary>Closes the menu, if it is open.</summary>
+  public void Close()
+  {
+    var window = _window;
+    _window = null;
+    if (Menu is { } menu)
+    {
+      menu.IsOpen = false;
+      Menu = null;
+    }
+
+    // Not when the menu closes itself: its window belongs to this one and can still fade out.
+    window?.Dispose();
+  }
+
+  public void Dispose() => Close();
+
+  /// <summary>
+  /// Returns the places like a menu of Windows: above the mouse, then below; to the right, then to the left. WPF takes the
+  /// first one that is completely on the monitor.
+  /// </summary>
+  /// <param name="size">The size of the menu in pixels.</param>
+  internal static CustomPopupPlacement[] GetPlaces(Size size) =>
+  [
+    new(new(0, -size.Height), PopupPrimaryAxis.None),
+    new(new(-size.Width, -size.Height), PopupPrimaryAxis.None),
+    new(new(0, 0), PopupPrimaryAxis.None),
+    new(new(-size.Width, 0), PopupPrimaryAxis.None),
+  ];
+}

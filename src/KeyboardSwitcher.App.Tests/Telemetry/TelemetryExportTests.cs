@@ -187,10 +187,11 @@ public sealed class TelemetryExportTests : IAsyncDisposable
         events.OnCorrection(Reports.Automatic(_clock));
       }
 
+      // On a slow computer the threads of the SDK start late, and after the limit they would send nothing.
+      Guard.WaitFor(() => exporters.Started > 0);
       export.Dispose();
 
       // Everything above returned although no export ever ended.
-      Assert.True(exporters.Started > 0);
       Assert.Equal(0, exporters.Finished);
     }
     finally

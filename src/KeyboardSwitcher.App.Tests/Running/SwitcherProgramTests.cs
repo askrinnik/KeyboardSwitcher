@@ -5,6 +5,7 @@ using KeyboardSwitcher.App.Tests.Telemetry;
 using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Rules;
 using KeyboardSwitcher.Core.Settings;
+using KeyboardSwitcher.Core.Tests.Correction;
 using KeyboardSwitcher.Windows.Tests;
 using KeyboardSwitcher.Windows.Tests.Input;
 using KeyboardSwitcher.Windows.Tests.Layouts;
@@ -57,7 +58,7 @@ public sealed class SwitcherProgramTests : IDisposable
     Assert.NotEqual(inputThread, reportThread);
     Assert.Empty(_interface.Problems);
 
-    _program.Dispose();
+    _directory.End(_program);
     var log = _directory.ReadAll();
     Assert.Contains("Correction Automatic: Completed", log, StringComparison.Ordinal);
     Assert.DoesNotContain("привет", log, StringComparison.OrdinalIgnoreCase);
@@ -75,7 +76,7 @@ public sealed class SwitcherProgramTests : IDisposable
     Assert.Equal(AutoCorrectionObstacles.ForeignLayout, _windows.FirstObstacles);
     Assert.True(_program.State is { IsHookInstalled: true, Layouts.Working: not null });
 
-    _program.Dispose();
+    _directory.End(_program);
     var log = _directory.ReadAll();
     var steps = new[] { "Settings: ", "Keyboard hook installed ", "Started: ", "Stopped" };
     var places = steps.Select(step => log.IndexOf(step, StringComparison.Ordinal)).ToArray();
@@ -114,7 +115,7 @@ public sealed class SwitcherProgramTests : IDisposable
 
     Assert.True(_program.State!.Obstacles.HasFlag(AutoCorrectionObstacles.MissingData));
     Guard.WaitFor(() => _interface.Problems.Contains(ProgramProblem.DataNotLoaded));
-    _program.Dispose();
+    _directory.End(_program);
     Assert.Contains("[ERR] Language data not loaded: ", _directory.ReadAll(), StringComparison.Ordinal);
   }
 
@@ -139,7 +140,7 @@ public sealed class SwitcherProgramTests : IDisposable
     Assert.Null(_program.ChangeSettings(settings => settings with { Log = new LogSettings { IsOn = false } }));
     Guard.WaitFor(() => _interface.States.LastOrDefault() is { Settings: { IsAutoCorrectionOn: true, Log.IsOn: false } });
     Assert.False(new SettingsStore(_directory.ProgramFolder).Load().Settings.Log.IsOn);
-    _program.Dispose();
+    _directory.End(_program);
     Assert.DoesNotContain("Stopped", _directory.ReadAll(), StringComparison.Ordinal);
   }
 
@@ -267,7 +268,7 @@ public sealed class SwitcherProgramTests : IDisposable
     Assert.True(_program.Start());
 
     Guard.WaitFor(() => _interface.Problems.SequenceEqual([ProgramProblem.PuntoSwitcherRunning]));
-    _program.Dispose();
+    _directory.End(_program);
     Assert.Contains("[WRN] Punto Switcher is running", _directory.ReadAll(), StringComparison.Ordinal);
   }
 
@@ -328,7 +329,7 @@ public sealed class SwitcherProgramTests : IDisposable
     _program.ChangeSettings(settings => settings with { IsAutoCorrectionOn = false });
 
     Guard.WaitFor(() => _interface.States.LastOrDefault() is { Settings.IsAutoCorrectionOn: false });
-    _program.Dispose();
+    _directory.End(_program);
     var log = _directory.ReadAll();
     Assert.Contains(
       "Unhandled error, UserInterface: System.InvalidTimeZoneException", log, StringComparison.Ordinal);
@@ -356,7 +357,7 @@ public sealed class SwitcherProgramTests : IDisposable
     _windows.Type("f");
 
     var end = Task.Run(
-      () =>
+      () => _directory.End(() =>
       {
         if (isCrash)
         {
@@ -366,7 +367,7 @@ public sealed class SwitcherProgramTests : IDisposable
         {
           _program.Dispose();
         }
-      },
+      }),
       TestContext.Current.CancellationToken);
     Guard.WaitFor(() => _windows.Input.Hook is null);
     mayReplace.Set();
@@ -393,10 +394,12 @@ public sealed class SwitcherProgramTests : IDisposable
     Assert.True(_program.Start());
     _windows.Block(release);
 
-    // Nothing here waits for the thread, so without the limit the test hangs.
-    _program.Dispose();
-    Assert.Contains("[WRN] Not every thread ended in time", _directory.ReadAll(), StringComparison.Ordinal);
-    Assert.EndsWith("Stopped", _directory.ReadAll().TrimEnd(), StringComparison.Ordinal);
+    // Without the limit it would wait for the thread.
+    _directory.End(_program);
+    Assert.True(_windows.IsBlocked);
+    var log = _directory.ReadAll();
+    Assert.Contains("[WRN] Not every thread ended in time", log, StringComparison.Ordinal);
+    Assert.EndsWith("Stopped", log.TrimEnd(), StringComparison.Ordinal);
 
     release.Set();
     Guard.WaitFor(() => _windows.Focus.Stops == 1);
@@ -421,7 +424,7 @@ public sealed class SwitcherProgramTests : IDisposable
     var state = _program.State!;
 
     var warmUp = EngineWarmUp.Run(
-      new(state.Settings, state.Layouts.Working, LoadCorrector()), TimeProvider.System);
+      new(state.Settings, state.Layouts.Working, LoadCorrector()), new FakeTime());
 
     // The first and the third word, and the one of the hotkey.
     Assert.Equal(3, warmUp?.Corrections);
@@ -445,7 +448,7 @@ public sealed class SwitcherProgramTests : IDisposable
     _directory.ProgramFolder, new(Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, TimeProvider.System));
 
   private SwitcherProgram Create(FakeWindows windows) =>
-    new(_directory.ProgramFolder, _interface, windows, TimeProvider.System, _instance);
+    new(_directory.ProgramFolder, _interface, windows, windows.Clock, _instance);
 
   private void CopyData()
   {
