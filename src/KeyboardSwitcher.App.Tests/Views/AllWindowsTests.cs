@@ -254,7 +254,7 @@ public sealed class AllWindowsTests
     }
   }
 
-  private static SettingsSection[] CreateSections(SoundDesk desk)
+  internal static SettingsSection[] CreateSections(SoundDesk desk)
   {
     var changes = desk.Settings.Changes;
     var autostart = new Autostart(new FakeRunKey(), "KeyboardSwitcher.exe", _ => true, ProgramPlace.Fixed);

@@ -77,29 +77,19 @@ public sealed class InterfaceCostTests(InputDesktop desktop) : LiveTest(desktop)
     var windows = new double[Rounds];
     for (var round = 0; round < Rounds; round++)
     {
-      var menu = Open(
-        process, "menu", () => Assert.True(User32.PostMessage(icon, TrayMessage, 0, RightButtonUp)), out menus[round]);
+      var menu = OpenMenu(process, icon, out menus[round]);
       if (round == 0)
       {
         PrintMemory(process, "after the first menu");
       }
 
-      // The search is not a part of the time.
-      var item = FindSettings(menu);
-      var settings = Open(process, "settings window", item.Invoke, out windows[round]);
-      Assert.True(InputDesktop.WaitFor(() => !User32.IsWindowVisible(menu)), "The menu does not close.");
+      var settings = OpenSettings(process, menu, out windows[round]);
       if (round == 0)
       {
         PrintMemory(process, "after the first settings window");
       }
 
-      Assert.True(User32.PostMessage(settings, CloseMessage, 0, 0));
-      Assert.True(InputDesktop.WaitFor(() => !User32.IsWindowVisible(settings)), "The settings window does not close.");
-
-      // The next menu closes when another window comes to the front, so that must have happened before.
-      Assert.True(
-        InputDesktop.WaitFor(() => User32.GetForegroundWindow() is var front && front != 0 && front != settings),
-        "No window is in front after the settings window.");
+      CloseSettings(settings);
       if (round == 0)
       {
         PrintMemory(process, "after closing the first settings window");
@@ -121,7 +111,7 @@ public sealed class InterfaceCostTests(InputDesktop desktop) : LiveTest(desktop)
   }
 
   /// <summary>Waits for the hidden window of the icon, which exists since the icon is shown.</summary>
-  private static nint WaitForIcon(Process process)
+  internal static nint WaitForIcon(Process process)
   {
     nint icon = 0;
     Assert.True(
@@ -130,8 +120,32 @@ public sealed class InterfaceCostTests(InputDesktop desktop) : LiveTest(desktop)
     return icon;
   }
 
+  internal static nint OpenMenu(Process process, nint icon, out double milliseconds) => Open(
+    process, "menu", () => Assert.True(User32.PostMessage(icon, TrayMessage, 0, RightButtonUp)), out milliseconds);
+
+  /// <summary>Chooses the settings in the open menu, which closes it.</summary>
+  internal static nint OpenSettings(Process process, nint menu, out double milliseconds)
+  {
+    // The search is not a part of the time.
+    var item = FindSettings(menu);
+    var settings = Open(process, "settings window", item.Invoke, out milliseconds);
+    Assert.True(InputDesktop.WaitFor(() => !User32.IsWindowVisible(menu)), "The menu does not close.");
+    return settings;
+  }
+
+  internal static void CloseSettings(nint settings)
+  {
+    Assert.True(User32.PostMessage(settings, CloseMessage, 0, 0));
+    Assert.True(InputDesktop.WaitFor(() => !User32.IsWindowVisible(settings)), "The settings window does not close.");
+
+    // The next menu closes when another window comes to the front, so that must have happened before.
+    Assert.True(
+      InputDesktop.WaitFor(() => User32.GetForegroundWindow() is var front && front != 0 && front != settings),
+      "No window is in front after the settings window.");
+  }
+
   /// <summary>Does something that opens a window, and measures the time until that window is usable.</summary>
-  private static nint Open(Process process, string name, Action open, out double milliseconds)
+  internal static nint Open(Process process, string name, Action open, out double milliseconds)
   {
     var before = FindOpen(process);
     nint window = 0;
