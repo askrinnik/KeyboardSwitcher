@@ -39,8 +39,19 @@ internal sealed class ReplacementDesk : ICorrectionCommands, ICorrectionEvents
   private readonly KeySender _sender;
 
   public ReplacementDesk(ApplicationBehavior? behavior = null, AppSettings? settings = null, params int[] moreLayouts)
+    : this(behavior, settings, looksPerEvent: 0, moreLayouts)
   {
-    Program = new(Time);
+  }
+
+  /// <summary>Creates a program that reads its keys late, see <see cref="FakeProgram.LooksPerEvent"/>.</summary>
+  public ReplacementDesk(ApplicationBehavior behavior, int looksPerEvent)
+    : this(behavior, settings: null, looksPerEvent, moreLayouts: [])
+  {
+  }
+
+  private ReplacementDesk(ApplicationBehavior? behavior, AppSettings? settings, int looksPerEvent, int[] moreLayouts)
+  {
+    Program = new(Time) { LooksPerEvent = looksPerEvent };
     Program.Layouts.AddRange(moreLayouts.Select(layout => (nint)layout));
     Layouts = new(
       LayoutSettings.Default,

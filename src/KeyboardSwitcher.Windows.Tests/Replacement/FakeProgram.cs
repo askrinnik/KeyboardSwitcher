@@ -26,8 +26,35 @@ internal sealed class FakeProgram(FakeTime time) : IReplacementSystem
   private nint _requested;
   private long _requestDueAt;
   private ushort _lonelyModifier;
+  private readonly Queue<Action> _unread = [];
+  private int _looks;
 
-  public string Screen => _screen.ToString();
+  /// <summary>The text after the program has read all its keys.</summary>
+  public string Screen
+  {
+    get
+    {
+      while (_unread.TryDequeue(out var read))
+      {
+        read();
+      }
+
+      return _screen.ToString();
+    }
+  }
+
+  /// <summary>
+  /// How often the program looks for messages until it has handled one key event. With 0 it handles every key at once,
+  /// otherwise its keys wait, and a request for the layout overtakes them.
+  /// </summary>
+  public int LooksPerEvent { get; init; }
+
+  /// <summary>How many milliseconds the program needs until it looks for the next message.</summary>
+  public int LookTime { get; set; }
+
+  public bool IsHanging { get; set; }
+
+  public int Looks { get; private set; }
 
   /// <summary>The layouts in the order of the shortcut.</summary>
   public List<nint> Layouts { get; } = [FakeLayoutSystem.English, FakeLayoutSystem.Russian];
@@ -120,7 +147,8 @@ internal sealed class FakeProgram(FakeTime time) : IReplacementSystem
       if (isDown && !IsUnicodeIgnored)
       {
         Assert.DoesNotContain(_down, IsCommandModifier);
-        _screen.Append((char)key.ScanCode);
+        var character = (char)key.ScanCode;
+        Handle(() => _screen.Append(character));
       }
 
       return;
@@ -203,6 +231,26 @@ internal sealed class FakeProgram(FakeTime time) : IReplacementSystem
     return true;
   }
 
+  public bool WaitForMessageLoop(nint window, TimeSpan timeout)
+  {
+    Assert.Equal(Window, window);
+    if (IsHanging || LookTime > timeout.TotalMilliseconds)
+    {
+      time.Advance((int)timeout.TotalMilliseconds);
+      return false;
+    }
+
+    time.Advance(LookTime);
+    Looks++;
+    if (++_looks >= LooksPerEvent && _unread.TryDequeue(out var read))
+    {
+      _looks = 0;
+      read();
+    }
+
+    return true;
+  }
+
   public byte GetVirtualKey(PhysicalKey key, nint layout) =>
     VirtualKeys.TryGetValue((layout, key.ScanCode), out var virtualKey) ? virtualKey : EnglishVirtualKey(key.ScanCode);
 
@@ -219,7 +267,27 @@ internal sealed class FakeProgram(FakeTime time) : IReplacementSystem
   private static KeyboardLayout KeyboardOf(nint layout) =>
     layout == FakeLayoutSystem.Russian ? StandardLayouts.Russian : StandardLayouts.English;
 
+  private void Handle(Action read)
+  {
+    if (LooksPerEvent == 0)
+    {
+      read();
+    }
+    else
+    {
+      _unread.Enqueue(read);
+    }
+  }
+
   private void Type(User32.KeyInput key)
+  {
+    // The keys keep the state of Shift and Caps Lock, but they get the layout only when they are read.
+    var modifiers = (_down.Contains(0xA0) || _down.Contains(0xA1) ? KeyModifiers.Shift : 0)
+      | (IsCapsLockOn ? KeyModifiers.CapsLock : 0);
+    Handle(() => Type(key, modifiers));
+  }
+
+  private void Type(User32.KeyInput key, KeyModifiers modifiers)
   {
     switch (KeyClassifier.Classify((byte)key.VirtualKey))
     {
@@ -233,8 +301,6 @@ internal sealed class FakeProgram(FakeTime time) : IReplacementSystem
         _screen.Append('\t');
         break;
       case KeyClass.Text:
-        var modifiers = (_down.Contains(0xA0) || _down.Contains(0xA1) ? KeyModifiers.Shift : 0)
-          | (IsCapsLockOn ? KeyModifiers.CapsLock : 0);
         _screen.Append(KeyboardOf(Layout).GetCharacter(new(new((byte)key.ScanCode), modifiers)));
         break;
     }

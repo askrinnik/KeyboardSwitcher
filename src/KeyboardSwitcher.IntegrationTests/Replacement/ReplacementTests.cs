@@ -68,7 +68,7 @@ public sealed class ReplacementTests : IDisposable
     var program = Start(AtTheEnd);
 
     TestInput.Type("ghbdtn ");
-    _desktop.AssertText("привет ");
+    _desktop.AssertText("привет ", program.Describe);
     program.WaitUntilIdle();
 
     Assert.Equal(_russian, _desktop.Layout);
@@ -122,7 +122,10 @@ public sealed class ReplacementTests : IDisposable
     var program = Start(isOnlyAtTheEnd ? AtTheEnd : ApplicationBehavior.Standard);
     var random = new Random(1);
     var report = new TypingReport();
-    for (var round = 0; round < 60; round++)
+    var facts = "";
+
+    // A few wrong rounds are enough to see the cause, and each of them takes seconds.
+    for (var round = 0; round < 60 && report.WrongRounds < 3; round++)
     {
       _desktop.Tell("clear");
       foreach (var key in Keys)
@@ -142,6 +145,8 @@ public sealed class ReplacementTests : IDisposable
       program.WaitUntilIdle();
       if (text != Text)
       {
+        facts = program.Describe();
+
         // One mistake must not make the next rounds wrong.
         _desktop.Layout = _english;
         program.WaitForLayout(Language.English);
@@ -149,7 +154,7 @@ public sealed class ReplacementTests : IDisposable
     }
 
     TypingReport.Print($"fast typing, pauses up to {maxPause} ms, only at the end {isOnlyAtTheEnd}", report.ToString());
-    Assert.True(report.IsRight, report.ToString());
+    Assert.True(report.IsRight, $"{report} {facts}");
     Assert.Empty(program.Problems);
   }
 
@@ -159,12 +164,12 @@ public sealed class ReplacementTests : IDisposable
   {
     var program = Start(AtTheEnd);
     TestInput.Type("ghbdtn ");
-    _desktop.AssertText("привет ");
+    _desktop.AssertText("привет ", program.Describe);
 
     TestInput.Press(TestInput.Pause);
     TestInput.Type("a ");
 
-    _desktop.AssertText("ghbdtn a ");
+    _desktop.AssertText("ghbdtn a ", program.Describe);
     program.WaitUntilIdle();
     Assert.Equal(_english, _desktop.Layout);
     Assert.Empty(program.Problems);
@@ -195,7 +200,7 @@ public sealed class ReplacementTests : IDisposable
 
     TestInput.Type(" ");
 
-    _desktop.AssertText(expected);
+    _desktop.AssertText(expected, program.Describe);
     program.WaitUntilIdle();
     Assert.False(program.System.IsKeyDown(0xA0));
     Assert.Empty(program.Problems);
@@ -211,7 +216,7 @@ public sealed class ReplacementTests : IDisposable
 
     TestInput.Type(keys);
 
-    _desktop.AssertText(expected);
+    _desktop.AssertText(expected, program.Describe);
     program.WaitUntilIdle();
     Assert.Equal(_russian, _desktop.Layout);
     Assert.Empty(program.Problems);
@@ -228,7 +233,7 @@ public sealed class ReplacementTests : IDisposable
 
     TestInput.Type(Keys);
 
-    _desktop.AssertText(Text);
+    _desktop.AssertText(Text, program.Describe);
     Assert.Empty(program.Problems);
   }
 
@@ -248,12 +253,11 @@ public sealed class ReplacementTests : IDisposable
     // An open menu would get the keys of the second word.
     TestInput.Type("ghbdtn rfr ");
 
-    _desktop.AssertText("привет как ");
+    _desktop.AssertText("привет как ", program.Describe);
     program.WaitUntilIdle();
-    Assert.Equal(_russian, _desktop.Layout);
-    Assert.True(_desktop.HasForeground);
+    Assert.True(_desktop.Layout == _russian && _desktop.HasForeground, program.Describe());
     var correction = Assert.Single(program.Corrections);
-    Assert.Equal(InputOutcome.Completed, correction.Outcome);
+    Assert.True(correction.Outcome == InputOutcome.Completed, program.Describe());
     TypingReport.Print($"layout by the shortcut, method {method}", [correction.Duration.TotalMilliseconds]);
     Assert.Empty(program.Problems);
   }
@@ -270,7 +274,7 @@ public sealed class ReplacementTests : IDisposable
     TestInput.Send(TestInput.Shift, isDown: false);
     TestInput.Type("ello world ");
 
-    _desktop.AssertText("Hello world ");
+    _desktop.AssertText("Hello world ", program.Describe);
     program.WaitUntilIdle();
     Assert.False(program.System.IsCapsLockOn());
     Assert.Empty(program.Problems);
@@ -294,7 +298,7 @@ public sealed class ReplacementTests : IDisposable
     TestInput.Send(altGr with { IsDown = false });
     TestInput.Type(" ");
 
-    _desktop.AssertText("привет ₽ ");
+    _desktop.AssertText("привет ₽ ", program.Describe);
     program.WaitUntilIdle();
     var added = program.System.AddedKeys.ToArray();
     TypingReport.Print("keys that Windows added to AltGr", string.Join(", ", added.Select(key =>
@@ -314,7 +318,7 @@ public sealed class ReplacementTests : IDisposable
 
     TestInput.Type("ghbdtn rfr \n");
 
-    Assert.Equal("привет как ", console.ReadLine());
+    Assert.Equal("привет как ", console.ReadLine(program.Describe));
     Assert.Equal(InputOutcome.Completed, Assert.Single(program.Corrections).Outcome);
     Assert.Empty(program.Problems);
   }

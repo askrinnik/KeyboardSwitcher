@@ -33,6 +33,17 @@ internal sealed class ReplacementSystem : IReplacementSystem
   public bool RequestLayout(nint window, nint layout) =>
     window != 0 && User32.PostMessage(window, User32.LayoutRequestMessage, 0, layout);
 
+  public bool WaitForMessageLoop(nint window, TimeSpan timeout) =>
+    window != 0
+    && User32.SendMessageTimeout(
+      window,
+      User32.EmptyMessage,
+      0,
+      0,
+      User32.AbortIfHanging,
+      (uint)Math.Max(1, Math.Ceiling(timeout.TotalMilliseconds)),
+      out _) != 0;
+
   public byte GetVirtualKey(PhysicalKey key, nint layout) => (byte)User32.MapVirtualKeyEx(
     key.IsExtended ? 0xE000u | key.ScanCode : key.ScanCode, User32.MapScanCodeToVirtualKeyEx, layout);
 

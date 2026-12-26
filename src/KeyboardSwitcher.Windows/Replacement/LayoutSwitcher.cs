@@ -8,6 +8,9 @@ namespace KeyboardSwitcher.Windows.Replacement;
 /// <summary>Changes the layout of a window and checks the result.</summary>
 /// <remarks>
 /// <code>
+/// keys that were sent before are read
+///         |
+///         v
 /// request to the window --> on within 100 ms? --yes--> done
 ///                                |no
 ///                                v
@@ -22,9 +25,26 @@ internal sealed class LayoutSwitcher(
   /// <summary>How long a program may take for the request before the shortcut follows.</summary>
   internal static readonly TimeSpan RequestPatience = TimeSpan.FromMilliseconds(100);
 
+  /// <summary>The longest time for a program to read the keys that were sent before.</summary>
+  internal static readonly TimeSpan ReadingPatience = TimeSpan.FromMilliseconds(100);
+
+  /// <summary>
+  /// How often the program has to look for messages for one key event: a press gives two messages, many programs look
+  /// several times for each, and a look can pass without taking one.
+  /// </summary>
+  internal const int LooksPerEvent = 6;
+
   private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(1);
   private static readonly PhysicalKey SpaceKey = new(0x39);
   private const byte Space = 0x20;
+
+  private int _unreadEvents;
+
+  /// <summary>
+  /// Has to be called after key codes were sent. A program takes a request before the keys that wait for it, and then
+  /// they would type the characters of the new layout.
+  /// </summary>
+  internal void ExpectReading(int events) => _unreadEvents += events;
 
   /// <summary>Changes the layout, if it is not on already.</summary>
   /// <param name="request">The work that needs the layout. When it is abandoned, the attempts end.</param>
@@ -45,6 +65,7 @@ internal sealed class LayoutSwitcher(
       return false;
     }
 
+    WaitForReading(request, window, deadline);
     if (method == LayoutSwitchMethod.Request && system.RequestLayout(window, handle))
     {
       var patience = time.GetTimestamp() + (long)(RequestPatience.TotalSeconds * time.TimestampFrequency);
@@ -55,6 +76,29 @@ internal sealed class LayoutSwitcher(
     }
 
     return PressShortcut(request, window, target, deadline);
+  }
+
+  /// <summary>
+  /// Windows does not tell which keys a program has read. But it handles an empty message only when the program looks for
+  /// the next message, and one look gives the program at most one key. So the wait is as long as this program needs, and
+  /// usually some milliseconds.
+  /// </summary>
+  private void WaitForReading(InputRequest request, nint window, long deadline)
+  {
+    var end = Math.Min(
+      deadline, time.GetTimestamp() + (long)(ReadingPatience.TotalSeconds * time.TimestampFrequency));
+    for (var looks = _unreadEvents * LooksPerEvent; looks > 0 && !request.IsAbandoned; looks--)
+    {
+      var rest = end - time.GetTimestamp();
+      if (rest <= 0
+        || !system.WaitForMessageLoop(window, TimeSpan.FromSeconds((double)rest / time.TimestampFrequency)))
+      {
+        break;
+      }
+    }
+
+    // After the limit too: a program that is so slow must not keep the wrong layout.
+    _unreadEvents = 0;
   }
 
   private bool PressShortcut(InputRequest request, nint window, Language target, long deadline)

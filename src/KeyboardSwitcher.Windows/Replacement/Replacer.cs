@@ -73,6 +73,11 @@ internal sealed class Replacer(
       }
 
       isTextSent = true;
+      if (isByKeys)
+      {
+        _switcher.ExpectReading(_sequence.Events.Length);
+      }
+
       var isLayoutOn = isByKeys || SwitchLayout(request, deadline);
       if (request.MustTurnCapsLockOff)
       {
@@ -108,6 +113,7 @@ internal sealed class Replacer(
         return InputOutcome.Failed;
       }
 
+      _switcher.ExpectReading(_sequence.Events.Length);
       if (_sender.Send(_sequence, WaitForRetry))
       {
         return InputOutcome.Completed;

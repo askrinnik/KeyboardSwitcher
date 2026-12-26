@@ -13,6 +13,8 @@ internal sealed class TypingReport
 
   public bool IsRight => _wrong.Count == 0;
 
+  public int WrongRounds => _wrong.Count;
+
   public void Add(string expected, string actual)
   {
     _rounds++;

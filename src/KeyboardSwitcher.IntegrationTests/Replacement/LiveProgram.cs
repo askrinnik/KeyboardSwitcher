@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Input;
+using KeyboardSwitcher.Core.Layouts;
 using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.IntegrationTests.Input;
 using KeyboardSwitcher.Windows.Focus;
@@ -22,10 +24,17 @@ internal sealed class LiveProgram
 {
   public const string TestWindow = "KeyboardSwitcher.TestWindow";
 
+  // A complete round of the longest test has fewer steps.
+  private const int ShownSteps = 80;
+
+  private readonly ConcurrentQueue<string> _steps = [];
+  private readonly long _start = Stopwatch.GetTimestamp();
+  private readonly LayoutReader _layouts;
   private readonly AppSettings _settings;
   private readonly InputThread _input;
   private readonly ReplacementThread _replacement;
   private readonly FocusThread _focus;
+  private ActiveLayout? _knownLayout;
 
   /// <summary>Starts everything and waits until the focused field is known.</summary>
   /// <param name="behavior">The profile of the test window.</param>
@@ -38,7 +47,7 @@ internal sealed class LiveProgram
     Assert.True(LayoutId.TryCreate("00000419", out var russian));
     Assert.True(LayoutId.TryCreate("00000409", out var english));
     Assert.True(LayoutSettings.TryCreate(russian, english, out var chosen));
-    var layouts = new LayoutReader(chosen, time);
+    var layouts = _layouts = new LayoutReader(chosen, time);
     Assert.True(layouts.Current.Working is not null, "The Russian or the English layout is missing.");
 
     Assert.True(ProcessName.TryCreate(TestWindow, out var name));
@@ -50,7 +59,7 @@ internal sealed class LiveProgram
     var engine = new CorrectionEngine(Configure(layouts.Current), this, this, time);
     _input = new(engine, this, this, time, System);
     _focus = new(layouts, chosen, this, time);
-    _replacement = new(layouts, () => _focus.Current, this, time);
+    _replacement = new(layouts, () => _focus.Current, this, time, new ObservedReplacementSystem(Tell));
 
     try
     {
@@ -76,8 +85,20 @@ internal sealed class LiveProgram
   /// <summary>Every problem of every thread, without any text.</summary>
   public ConcurrentQueue<string> Problems { get; } = [];
 
+  /// <summary>
+  /// Returns the last steps of all threads with their times in milliseconds. There is no text and no key in them.
+  /// </summary>
+  public string Describe()
+  {
+    var installed = string.Join(", ", _layouts.Current.Installed.Select(layout => $"{layout.Handle:X}"));
+    return string.Join(
+      Environment.NewLine,
+      _steps.TakeLast(ShownSteps)
+        .Prepend($"Installed layouts: {installed}. Problems: {string.Join(", ", Problems)}. Steps:"));
+  }
+
   /// <summary>Waits until the engine knows the layout of the window.</summary>
-  public void WaitForLayout(Core.Layouts.Language language)
+  public void WaitForLayout(Language language)
   {
     Assert.True(InputDesktop.WaitFor(() => _focus.Current.Layout.Language == language), "The layout is not seen.");
     Flush();
@@ -102,11 +123,23 @@ internal sealed class LiveProgram
     _focus.Dispose();
   }
 
-  public void Replace(ReplacementRequest request) => _replacement.Replace(request);
+  public void Replace(ReplacementRequest request)
+  {
+    Tell($"engine: replace, target {request.TargetLayout}");
+    _replacement.Replace(request);
+  }
 
-  public void Replay(ReplayRequest request) => _replacement.Replay(request);
+  public void Replay(ReplayRequest request)
+  {
+    Tell($"engine: replay {request.Keys.Length} events");
+    _replacement.Replay(request);
+  }
 
-  public void Release(ReadOnlyMemory<KeyEvent> keys) => _replacement.Release(keys);
+  public void Release(ReadOnlyMemory<KeyEvent> keys)
+  {
+    Tell($"engine: release {keys.Length} events");
+    _replacement.Release(keys);
+  }
 
   public void ConvertSelection(SelectionRequest request) => Problems.Enqueue("Unexpected request for the selection");
 
@@ -118,11 +151,13 @@ internal sealed class LiveProgram
   {
   }
 
-  public void OnCorrection(CorrectionReport report) => Corrections.Enqueue(report);
-
-  public void OnBufferReset(BufferResetReason reason)
+  public void OnCorrection(CorrectionReport report)
   {
+    Tell($"engine: {report.Outcome} after {report.Duration.TotalMilliseconds:F1} ms");
+    Corrections.Enqueue(report);
   }
+
+  public void OnBufferReset(BufferResetReason reason) => Tell($"engine: buffer reset, {reason}");
 
   public void OnObstaclesChanged(AutoCorrectionObstacles obstacles)
   {
@@ -134,11 +169,23 @@ internal sealed class LiveProgram
 
   public void OnProblem(InputProblem problem, Type? exceptionType) => AddProblem(problem, exceptionType);
 
-  public void OnFocusChanged(FocusSnapshot focus, LayoutReading layout) =>
+  public void OnFocusChanged(FocusSnapshot focus, LayoutReading layout)
+  {
+    Tell($"focus: window {focus.Field.Window:X}, {focus.State}, {focus.ProcessName}, layout {focus.Layout.Language}");
     _input.Post(engine => engine.ChangeFocus(focus, layout.ObservedAt));
+  }
 
-  public void OnLayoutRead(LayoutReading layout) =>
+  public void OnLayoutRead(LayoutReading layout)
+  {
+    // It comes many times in a second, and only the focus thread calls it.
+    if (_knownLayout != layout.Active)
+    {
+      _knownLayout = layout.Active;
+      Tell($"focus: layout {layout.Active.Language}");
+    }
+
     _input.Post(engine => engine.ChangeLayout(layout.Active, layout.ObservedAt));
+  }
 
   public void OnLayoutsChanged(LayoutSnapshot layouts)
   {
@@ -149,6 +196,9 @@ internal sealed class LiveProgram
   public void OnProblem(FocusProblem problem, Type? exceptionType) => AddProblem(problem, exceptionType);
 
   public void OnProblem(ReplacementProblem problem, Type? exceptionType) => AddProblem(problem, exceptionType);
+
+  private void Tell(string step) =>
+    _steps.Enqueue($"{Stopwatch.GetElapsedTime(_start).TotalMilliseconds,9:F1} {step}");
 
   private EngineConfiguration Configure(LayoutSnapshot layouts) =>
     new(_settings, layouts.Working, ShippedCorrector.Instance);

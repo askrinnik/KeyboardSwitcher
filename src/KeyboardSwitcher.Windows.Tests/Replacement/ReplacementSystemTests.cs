@@ -83,4 +83,42 @@ public sealed class ReplacementSystemTests(WindowsLayouts layouts) : IDisposable
         () => _system.GetActiveLayout(window.Handle) == layout, TimeSpan.FromSeconds(10)));
     }
   }
+
+  /// <summary>Real keys cannot be sent here, but for this question waiting messages are in the same place.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-13")]
+  public void WaitForMessageLoop_MessagesAreWaiting_ProgramTakesThemMeanwhile()
+  {
+    const uint character = 0x0102;
+    const uint getTextLength = 0x000E;
+
+    // Without this style the control takes only what fits into its width (ES_AUTOHSCROLL).
+    const uint scrolling = 0x80;
+    using var window = new TestThreadWindow("EDIT", scrolling);
+    for (var round = 0; round < 20; round++)
+    {
+      for (var i = 0; i < 40; i++)
+      {
+        Assert.True(User32.PostMessage(window.Handle, character, 'a', 0));
+      }
+
+      for (var i = 0; i < 40 * LayoutSwitcher.LooksPerEvent; i++)
+      {
+        Assert.True(_system.WaitForMessageLoop(window.Handle, TimeSpan.FromSeconds(10)));
+      }
+
+      Assert.NotEqual(0, User32.SendMessageTimeout(window.Handle, getTextLength, 0, 0, 0, 10_000, out var length));
+      Assert.Equal(40 * (round + 1), length);
+    }
+  }
+
+  [Fact]
+  [Trait("Requirement", "NFR-6")]
+  public void WaitForMessageLoop_NobodyAnswers_EndsAfterTheTime()
+  {
+    using var window = new TestThreadWindow("STATIC", isHanging: true);
+
+    Assert.False(_system.WaitForMessageLoop(window.Handle, TimeSpan.FromMilliseconds(20)));
+    Assert.False(_system.WaitForMessageLoop(0, TimeSpan.FromMilliseconds(20)));
+  }
 }

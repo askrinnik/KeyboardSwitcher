@@ -66,9 +66,14 @@ internal sealed class ConsoleWindow : IDisposable
   private string ResultFile => Path.Combine(_folder.FullName, "line");
 
   /// <summary>Returns the line after Enter.</summary>
-  public string ReadLine()
+  /// <param name="getFacts">Returns what else the message of a failure has to tell.</param>
+  public string ReadLine(Func<string> getFacts)
   {
-    Assert.True(InputDesktop.WaitFor(() => File.Exists(ResultFile)), "The program in the console got no Enter.");
+    if (!InputDesktop.WaitFor(() => File.Exists(ResultFile)))
+    {
+      Assert.Fail($"The program in the console got no Enter. {getFacts()}");
+    }
+
     return File.ReadAllText(ResultFile);
   }
 

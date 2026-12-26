@@ -169,6 +169,32 @@ public class LayoutSwitcherTests
     Assert.Equal("привет ", _desk.Program.Screen);
   }
 
+  [Fact]
+  [Trait("Requirement", "FR-11")]
+  public void Switch_NoKeysWereSentBefore_DoesNotWaitForTheProgram()
+  {
+    Replace(_desk);
+
+    Assert.Equal(0, _desk.Program.Looks);
+  }
+
+  [Theory]
+  [InlineData(true, 0)]
+  [InlineData(false, 9)]
+  [Trait("Requirement", "NFR-6")]
+  public void Switch_ProgramDoesNotReadItsKeys_ChangesTheLayoutInTime(bool isHanging, int lookTime)
+  {
+    Replace(_desk, "ghbdtn rfr ltkf ");
+    _desk.Program.IsHanging = isHanging;
+    _desk.Program.LookTime = lookTime;
+
+    var time = Replace(_desk, "hello ");
+
+    Assert.Equal(InputOutcome.Completed, _desk.Outcomes[^1]);
+    Assert.Equal(FakeLayoutSystem.English, _desk.Program.Layout);
+    Assert.InRange(time.TotalMilliseconds, 90, 110);
+  }
+
   /// <summary>Types a word in the wrong layout and returns how long the program works on it.</summary>
   private static TimeSpan Replace(ReplacementDesk desk, string keys = "ghbdtn ")
   {

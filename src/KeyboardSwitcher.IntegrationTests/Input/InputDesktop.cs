@@ -107,11 +107,15 @@ public sealed class InputDesktop : IDisposable
   /// <summary>Sends a command to the test window, see its program.</summary>
   internal void Tell(string command) => Ask(command);
 
-  /// <summary>Waits for a text in the field and shows what is there instead.</summary>
-  internal void AssertText(string expected)
+  /// <summary>Waits for a text in the field and shows what is there instead. The text is made by the test.</summary>
+  /// <param name="expected">The text.</param>
+  /// <param name="getFacts">Returns what else the message of a failure has to tell.</param>
+  internal void AssertText(string expected, Func<string>? getFacts = null)
   {
-    WaitFor(() => Ask("text") == expected);
-    Assert.Equal(expected, Ask("text"));
+    if (!WaitFor(() => Ask("text") == expected))
+    {
+      Assert.Fail($"Expected \"{expected}\", got \"{Ask("text")}\". Layout {Layout:X}. {Describe()} {getFacts?.Invoke()}");
+    }
   }
 
   public void Dispose()

@@ -49,6 +49,27 @@ public class ReplacerTests
   }
 
   [Theory]
+  [InlineData(TextInputMethod.Unicode, LayoutSwitchMethod.Request, 0)]
+  [InlineData(TextInputMethod.Unicode, LayoutSwitchMethod.Shortcut, 0)]
+  [InlineData(TextInputMethod.KeyCodes, LayoutSwitchMethod.Request, 0)]
+  [InlineData(TextInputMethod.KeyCodes, LayoutSwitchMethod.Request, 30)]
+  [Trait("Requirement", "FR-13")]
+  [Trait("Requirement", "FR-43")]
+  public void Replace_ProgramHasNotReadTheKeysBefore_TheyKeepTheirLayout(
+    TextInputMethod text, LayoutSwitchMethod layout, int pause)
+  {
+    // The replayed words are sent directly before the next change of the layout.
+    var behavior = AtTheEnd with { TextInput = text, LayoutSwitch = layout, TextDelayMilliseconds = pause };
+    var desk = new ReplacementDesk(behavior, looksPerEvent: 5);
+
+    desk.Type("ghbdtn rfr ltkf hello world and ");
+    desk.RunWorker();
+
+    Assert.Equal("привет как дела hello world and ", desk.Program.Screen);
+    Assert.False(desk.AreKeysStuck);
+  }
+
+  [Theory]
   [InlineData(Enter, 0x1C, "привет\n")]
   [InlineData(Tab, 0x0F, "привет\t")]
   [Trait("Requirement", "FR-14")]
