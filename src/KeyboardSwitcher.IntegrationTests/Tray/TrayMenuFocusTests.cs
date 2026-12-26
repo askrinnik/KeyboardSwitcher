@@ -84,6 +84,10 @@ public sealed class TrayMenuFocusTests(InputDesktop desktop) : LiveTest(desktop)
       icon.MinimizeSettings();
       TestInput.ClickTitle(Desktop.Window);
       Assert.True(InputDesktop.WaitFor(() => Desktop.HasForeground), InputDesktop.DescribeForeground());
+
+      // The window is in front as soon as the button is down. Until it has handled the end of the click it has the mouse
+      // for a possible move, and would also get the next click, which belongs to the icon.
+      Assert.True(InputDesktop.WaitFor(() => !HasMouse(Desktop.Window)), "The test window keeps the mouse.");
     }
 
     Assert.Equal(1, icon.SettingsWindows);
@@ -96,8 +100,18 @@ public sealed class TrayMenuFocusTests(InputDesktop desktop) : LiveTest(desktop)
     Desktop.AssertText("1");
   }
 
+  private static bool HasMouse(nint window)
+  {
+    var info = new User32.GuiThreadInfo { Size = (uint)Unsafe.SizeOf<User32.GuiThreadInfo>() };
+    Assert.True(User32.GetGUIThreadInfo(User32.GetWindowThreadProcessId(window, out _), ref info));
+    return info.CaptureWindow != 0 || info.MoveSizeWindow != 0;
+  }
+
   private sealed class IconWindow : IDisposable
   {
+    // What happened on the thread of the icon, for the message of a failure.
+    private readonly List<string> _steps = [];
+
     private readonly Thread _thread;
     private readonly TaskCompletionSource<nint> _handle = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource<Dispatcher> _dispatcher = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -118,6 +132,7 @@ public sealed class TrayMenuFocusTests(InputDesktop desktop) : LiveTest(desktop)
 
     public void OpenMenu()
     {
+      _dispatcher.Task.GetAwaiter().GetResult().Invoke(() => AddStep("click on the icon sent"));
       TestInput.Click(_handle.Task.WaitAsync(TimeSpan.FromSeconds(10)).GetAwaiter().GetResult());
       WaitForMenu(isOpen: true);
     }
@@ -129,7 +144,22 @@ public sealed class TrayMenuFocusTests(InputDesktop desktop) : LiveTest(desktop)
       Assert.True(
         InputDesktop.WaitFor(() => dispatcher.Invoke(
           () => _menu?.Menu is { } menu && menu.IsOpen == isOpen && menu.IsKeyboardFocusWithin == isOpen)),
-        $"The menu is not {(isOpen ? "open with the focus" : "closed")}. {InputDesktop.DescribeForeground()}");
+        $"The menu is not {(isOpen ? "open with the focus" : "closed")}. {InputDesktop.DescribeForeground()}. {dispatcher.Invoke(DescribeSteps)}");
+    }
+
+    private void AddStep(string step) => _steps.Add($"{step} [{InputDesktop.DescribeForeground()}]");
+
+    private string DescribeSteps() =>
+      $"Menu: {(_menu?.Menu is { } menu ? $"open {menu.IsOpen}, focus {menu.IsKeyboardFocusWithin}" : "none")}. "
+      + $"Steps with the foreground: {string.Join("; ", _steps)}";
+
+    private void OpenMenuOfIcon()
+    {
+      AddStep("click received");
+      _menu!.Open();
+      var menu = _menu.Menu!;
+      AddStep($"menu opened, foreground given: {_menu.IsInFront}");
+      menu.Closed += (_, _) => AddStep("menu closed");
     }
 
     /// <summary>How many settings windows were created.</summary>
@@ -167,7 +197,12 @@ public sealed class TrayMenuFocusTests(InputDesktop desktop) : LiveTest(desktop)
       Assert.True(_thread.Join(TimeSpan.FromSeconds(10)), "The thread of the menu does not end.");
     }
 
-    private void OpenSettings() => _opener!.Open();
+    private void OpenSettings()
+    {
+      AddStep("settings chosen");
+      _opener!.Open();
+      AddStep("settings opened");
+    }
 
     /// <summary>The entry of the autostart is not the one of Windows, so that nothing changes on the computer.</summary>
     private SettingsWindow CreateSettings(SettingsChanges changes, ForegroundWindow foreground)
@@ -212,7 +247,8 @@ public sealed class TrayMenuFocusTests(InputDesktop desktop) : LiveTest(desktop)
         var place = icon.PointToScreen(new(20, 20));
         return ((int)place.X, (int)place.Y);
       });
-      icon.MouseLeftButtonUp += (_, _) => menu.Open();
+      icon.MouseLeftButtonDown += (_, _) => AddStep("button down received");
+      icon.MouseLeftButtonUp += (_, _) => OpenMenuOfIcon();
       icon.Show();
       _dispatcher.SetResult(Dispatcher.CurrentDispatcher);
       _handle.SetResult(new WindowInteropHelper(icon).Handle);

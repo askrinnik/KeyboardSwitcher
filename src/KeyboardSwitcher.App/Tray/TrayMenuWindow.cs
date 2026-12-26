@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using KeyboardSwitcher.Windows.Shell;
 
 namespace KeyboardSwitcher.App.Tray;
@@ -15,6 +16,7 @@ namespace KeyboardSwitcher.App.Tray;
 /// item, Esc ----> the menu closes --> the last window of the user is in the foreground again
 /// click ---------> Windows takes the foreground away --> the menu closes
 /// </code>
+/// If Windows refuses the foreground, the menu works only with the mouse, and a timer closes it after a click elsewhere.
 /// </remarks>
 /// <param name="model">The content.</param>
 /// <param name="foreground">Remembers the window of the user.</param>
@@ -26,10 +28,17 @@ internal sealed class TrayMenuWindow(
   private const int WindowStyle = unchecked((int)0x90000000);
   private const int ExtendedStyle = 0x00000080 | 0x00000008;
 
+  /// <summary>Shorter than a click.</summary>
+  private static readonly TimeSpan WatchTime = TimeSpan.FromMilliseconds(50);
+
   private HwndSource? _window;
+  private DispatcherTimer? _watchTimer;
 
   /// <summary>The menu that was opened last.</summary>
   internal TrayMenu? Menu { get; private set; }
+
+  /// <summary>Whether Windows gave the foreground to the last menu.</summary>
+  internal bool IsInFront { get; private set; }
 
   /// <summary>Opens the menu, on the thread of the windows.</summary>
   public void Open()
@@ -62,13 +71,22 @@ internal sealed class TrayMenuWindow(
       // An older menu must not take the focus from a new one.
       if (_window == window)
       {
+        StopWatch();
         foreground.GiveBack(window.Handle);
       }
     };
 
     // Before the menu opens, because it looks for the window with the focus at that moment.
     ForegroundWindow.Take(window.Handle);
+    var watch = new MenuWatch(window.Handle, ForegroundWindow.Find, ForegroundWindow.WasClickedElsewhere);
+    IsInFront = watch.IsInFront;
     Menu.IsOpen = true;
+    if (!watch.IsInFront)
+    {
+      // The first question only forgets the click on the icon.
+      ForegroundWindow.WasClickedElsewhere();
+      _watchTimer = new(WatchTime, DispatcherPriority.Input, (_, _) => CloseAfterClick(watch), Dispatcher.CurrentDispatcher);
+    }
   }
 
   /// <summary>
@@ -84,6 +102,7 @@ internal sealed class TrayMenuWindow(
   /// <summary>Closes the menu, if it is open.</summary>
   public void Close()
   {
+    StopWatch();
     var window = _window;
     _window = null;
     if (Menu is { } menu)
@@ -97,6 +116,20 @@ internal sealed class TrayMenuWindow(
   }
 
   public void Dispose() => Close();
+
+  private void CloseAfterClick(MenuWatch watch)
+  {
+    if (watch.MustClose())
+    {
+      Close();
+    }
+  }
+
+  private void StopWatch()
+  {
+    _watchTimer?.Stop();
+    _watchTimer = null;
+  }
 
   /// <summary>
   /// Returns the places like a menu of Windows: above the mouse, then below; to the right, then to the left. WPF takes the
