@@ -14,6 +14,7 @@ namespace KeyboardSwitcher.IntegrationTests.Running;
 /// </remarks>
 [Collection(InputDesktopGroup.Name)]
 [Trait("Category", "Input")]
+[Trait("Part", "2")]
 public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(desktop)
 {
   /// <summary>Corrects only at the end of a word, so that the test knows the moment.</summary>

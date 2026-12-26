@@ -24,6 +24,7 @@ public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
   [Fact(Explicit = true)]
   [Trait("Requirement", "FR-11")]
   [Trait("Requirement", "FR-13")]
+  [Trait("Part", "1")]
   public void Type_WrongWordAndSpace_IsCorrectedAndTheLayoutFollows()
   {
     var program = Start(AtTheEnd);
@@ -39,6 +40,7 @@ public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
 
   [Fact(Explicit = true)]
   [Trait("Requirement", "FR-13")]
+  [Trait("Part", "1")]
   public void Type_ManyWords_TheTimeIsMeasured()
   {
     var program = Start(AtTheEnd);
@@ -75,6 +77,7 @@ public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
   [Fact(Explicit = true)]
   [Trait("Requirement", "NFR-1")]
   [Trait("Requirement", "TST-3")]
+  [Trait("Part", "3")]
   public void Type_ThousandsOfKeys_TheTimeInTheHookIsMeasured()
   {
     const int Rounds = 120;
@@ -125,6 +128,7 @@ public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
   [InlineData(false)]
   [InlineData(true)]
   [Trait("Requirement", "FR-67")]
+  [Trait("Part", "1")]
   public void Pause_AfterAScreenshot_CorrectsTheWordBeforeIt(bool isDrag)
   {
     var program = Start(new() { Mode = ApplicationMode.ManualOnly });
@@ -166,6 +170,7 @@ public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
   /// <summary>The focus moves at the worst moment: directly before the last check.</summary>
   [Fact(Explicit = true)]
   [Trait("Requirement", "NFR-4")]
+  [Trait("Part", "1")]
   public void Type_FocusMovesBeforeTheReplacement_NothingIsTypedIntoTheOtherField()
   {
     var program = Start(AtTheEnd);
@@ -210,6 +215,7 @@ public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
   [InlineData(6, true)]
   [InlineData(2, false)]
   [Trait("Requirement", "FR-13")]
+  [Trait("Part", "1")]
   public void Type_FastDuringTheReplacement_LosesAndReordersNothing(int maxPause, bool isOnlyAtTheEnd)
   {
     var program = Start(isOnlyAtTheEnd ? AtTheEnd : ApplicationBehavior.Standard);
@@ -253,6 +259,7 @@ public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
 
   [Fact(Explicit = true)]
   [Trait("Requirement", "FR-31")]
+  [Trait("Part", "1")]
   public void Pause_AfterACorrection_BringsTextAndLayoutBack()
   {
     var program = Start(AtTheEnd);
@@ -273,6 +280,7 @@ public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
   [InlineData(true, "привет как ")]
   [Trait("Requirement", "FR-13")]
   [Trait("Requirement", "FR-14")]
+  [Trait("Part", "1")]
   public void Type_ShiftIsHeldAtTheBoundary_HasTheRightStateAfterwards(bool isReleasedAtOnce, string expected)
   {
     var program = Start(AtTheEnd);
@@ -303,6 +311,7 @@ public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
   [InlineData("ghbdtn\n", "привет\r\n")]
   [InlineData("ghbdtn\t", "привет\t")]
   [Trait("Requirement", "FR-14")]
+  [Trait("Part", "1")]
   public void Type_EnterOrTab_ComesAfterTheCorrectedWord(string keys, string expected)
   {
     var program = Start(AtTheEnd);
@@ -320,6 +329,7 @@ public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
   [InlineData(TextInputMethod.Unicode, 30)]
   [InlineData(TextInputMethod.KeyCodes, 30)]
   [Trait("Requirement", "FR-43")]
+  [Trait("Part", "1")]
   public void Type_OtherWaysToEnterText_GiveTheSameText(TextInputMethod method, int pause)
   {
     var program = Start(AtTheEnd with { TextInput = method, TextDelayMilliseconds = pause });
@@ -340,6 +350,7 @@ public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
   [InlineData(LayoutSwitchMethod.Request, 3)]
   [Trait("Requirement", "FR-11")]
   [Trait("Requirement", "FR-43")]
+  [Trait("Part", "1")]
   public void Type_LayoutNeedsTheShortcut_ChangesAndLeavesNoMenuOpen(LayoutSwitchMethod method, int installedLayouts)
   {
     using var list = WindowsLayouts.ReserveList();
@@ -381,6 +392,7 @@ public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
 
   [Fact(Explicit = true)]
   [Trait("Requirement", "FR-20")]
+  [Trait("Part", "1")]
   public void Type_CapsLockIsOnByMistake_IsTurnedOff()
   {
     TestInput.Press(TestInput.CapsLock);
@@ -404,6 +416,7 @@ public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
   [Fact(Explicit = true)]
   [Trait("Requirement", "FR-13")]
   [Trait("Requirement", "FR-65")]
+  [Trait("Part", "1")]
   public void Type_AltGrDuringTheReplacement_TypesItsCharacterAndLeavesNoKeyDown()
   {
     var program = Start(AtTheEnd);
@@ -424,6 +437,7 @@ public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
 
   [Fact(Explicit = true)]
   [Trait("Requirement", "FR-15")]
+  [Trait("Part", "1")]
   public void Type_IntoTheConsoleHost_IsCorrected()
   {
     using var console = new ConsoleWindow();

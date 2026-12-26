@@ -59,6 +59,15 @@ dotnet test --project src/KeyboardSwitcher.IntegrationTests --no-build
 Remove-Item Env:KEYBOARDSWITCHER_INPUT_TESTS
 ```
 
+This runs all input tests. GitHub Actions runs them on three computers, one part on each. To run only one part, use this
+test command instead, with the same variable:
+
+```powershell
+dotnet test --project src/KeyboardSwitcher.IntegrationTests --no-build --filter-trait "Part=1"
+```
+
+The parts are 1, 2 and 3 and take about the same time. Each input test has the trait `Part` on its method or its class.
+
 To end a running program, right-click its tray icon and choose "Exit".
 
 ## License

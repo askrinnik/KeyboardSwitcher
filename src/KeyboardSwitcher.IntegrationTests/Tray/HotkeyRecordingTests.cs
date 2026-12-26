@@ -15,6 +15,7 @@ namespace KeyboardSwitcher.IntegrationTests.Tray;
 /// <remarks>All tests are explicit, see the project file.</remarks>
 [Collection(InputDesktopGroup.Name)]
 [Trait("Category", "Input")]
+[Trait("Part", "3")]
 public sealed class HotkeyRecordingTests(InputDesktop desktop) : LiveTest(desktop)
 {
   [Fact(Explicit = true)]
