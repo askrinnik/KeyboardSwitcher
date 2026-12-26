@@ -130,6 +130,9 @@
       "keyboardswitcher.core": {
         "type": "Project"
       },
+      "keyboardswitcher.testwindow": {
+        "type": "Project"
+      },
       "keyboardswitcher.windows": {
         "type": "Project",
         "dependencies": {

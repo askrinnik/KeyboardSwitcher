@@ -7,6 +7,7 @@
   <Project Path="KeyboardSwitcher.DictionaryBuilder/KeyboardSwitcher.DictionaryBuilder.csproj" />
   <Project Path="KeyboardSwitcher.IntegrationTests/KeyboardSwitcher.IntegrationTests.csproj" />
   <Project Path="KeyboardSwitcher.QualityTests/KeyboardSwitcher.QualityTests.csproj" />
+  <Project Path="KeyboardSwitcher.TestWindow/KeyboardSwitcher.TestWindow.csproj" />
   <Project Path="KeyboardSwitcher.Windows.Tests/KeyboardSwitcher.Windows.Tests.csproj" />
   <Project Path="KeyboardSwitcher.Windows/KeyboardSwitcher.Windows.csproj" />
 </Solution>
