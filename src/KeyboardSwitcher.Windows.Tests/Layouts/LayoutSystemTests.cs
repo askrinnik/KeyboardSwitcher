@@ -129,7 +129,7 @@ public class LayoutSystemTests(WindowsLayouts windows)
 
     // A call that sends a message to the window would wait here for ever.
     var reading = await Task.Run(() => reader.ReadActive(window.Handle), TestContext.Current.CancellationToken)
-      .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+      .WaitAsync(Guard.Time, TestContext.Current.CancellationToken);
 
     Assert.NotNull(reading.Installed);
     Assert.Equal(window.Layout, reading.Installed.Handle);

@@ -40,6 +40,14 @@ public class SelectionConverterTests
     var report = Assert.Single(desk.Corrections);
     Assert.Equal((CorrectionKind.Selection, InputOutcome.Completed), (report.Kind, report.Outcome));
     Assert.True(report.IsTextChanged);
+    Assert.Equal(
+      [
+        CorrectionOperation.Copy,
+        CorrectionOperation.Conversion,
+        CorrectionOperation.Paste,
+        CorrectionOperation.ClipboardRestore,
+      ],
+      report.Steps.Select(step => step.Operation));
     Assert.Empty(desk.Problems);
     Assert.False(desk.AreKeysStuck);
   }

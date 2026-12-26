@@ -34,6 +34,23 @@ public class ReplacerTests
     Assert.Empty(desk.Problems);
   }
 
+  [Theory]
+  [InlineData(TextInputMethod.Unicode, CorrectionOperation.Replacement, CorrectionOperation.LayoutSwitch)]
+  [InlineData(TextInputMethod.KeyCodes, CorrectionOperation.LayoutSwitch, CorrectionOperation.Replacement)]
+  [Trait("Requirement", "TEL-4")]
+  public void Replace_Word_ReportsTheTimesOfItsParts(
+    TextInputMethod text, CorrectionOperation first, CorrectionOperation second)
+  {
+    var desk = new ReplacementDesk(AtTheEnd with { TextInput = text });
+
+    desk.Type("ghbdtn ");
+    desk.RunWorker();
+
+    var steps = Assert.Single(desk.Corrections).Steps;
+    Assert.Equal([CorrectionOperation.Detection, first, second], steps.Select(step => step.Operation));
+    Assert.All(steps, step => Assert.True(step.StartedAt <= step.EndedAt));
+  }
+
   [Fact]
   [Trait("Requirement", "FR-13")]
   public void Replace_KeysArriveMeanwhile_FollowInTheNewLayout()

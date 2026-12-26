@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using KeyboardSwitcher.Core.Input;
 using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.Windows.Focus;
@@ -8,16 +7,18 @@ using KeyboardSwitcher.Windows.Tests.Layouts;
 namespace KeyboardSwitcher.Windows.Tests.Focus;
 
 /// <summary>The real thread with its waiting, but without the windows of the user.</summary>
+/// <remarks>
+/// The clock is real because the waiting is. It only says when the next check comes; no answer here can be too late.
+/// </remarks>
 public sealed class FocusThreadTests : IDisposable
 {
-  private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
-
   private readonly FakeFocusSystem _system = new();
   private readonly FocusRecorder _recorder = new();
   private readonly ManualResetEventSlim _release = new();
   private readonly FocusThread _thread;
   private volatile bool _isPassword;
   private volatile bool _isHanging;
+  private volatile nint _blockedWindow;
 
   public FocusThreadTests()
   {
@@ -45,7 +46,8 @@ public sealed class FocusThreadTests : IDisposable
 
     _thread.Start();
 
-    WaitFor(() => _thread.Current.State == FieldState.Text);
+    // The recorder gets a change a moment later than the property.
+    WaitFor(() => _recorder.Changes.Any(change => change.State == FieldState.Text));
     Assert.Equal([FieldState.Unknown, FieldState.Text], _recorder.TakeStates());
     Assert.True(thread is { IsBackground: true, Name: "Focus" });
     Assert.Empty(_recorder.Problems);
@@ -73,7 +75,8 @@ public sealed class FocusThreadTests : IDisposable
     _isHanging = true;
     _system.Focus(1);
     _thread.Start();
-    WaitFor(() => _thread.Current is { Field.Window: 1, State: FieldState.Unknown });
+    WaitFor(() => _blockedWindow == 1);
+    Assert.True(_thread.Current is { Field.Window: 1, State: FieldState.Unknown });
 
     _isHanging = false;
     _system.Focus(2);
@@ -81,11 +84,12 @@ public sealed class FocusThreadTests : IDisposable
 
     _isHanging = true;
     _system.Focus(3);
-    WaitFor(() => _thread.Current.Field.Window == 3);
-    var start = Stopwatch.GetTimestamp();
+    WaitFor(() => _blockedWindow == 3);
+    Assert.Equal(3, _thread.Current.Field.Window);
+
+    // The program still hangs, so the thread can end only if it does not wait for the answer.
+    Guard.Dispose(_thread, () => _system.Stops > 0);
     _thread.Dispose();
-    _thread.Dispose();
-    Assert.True(Stopwatch.GetElapsedTime(start) < TimeSpan.FromSeconds(1));
     Assert.Equal(1, _system.Stops);
     _thread.ExpectChange();
   }
@@ -165,12 +169,13 @@ public sealed class FocusThreadTests : IDisposable
     Assert.Empty(_recorder.Problems);
   }
 
-  private static void WaitFor(Func<bool> condition) => Assert.True(SpinWait.SpinUntil(condition, Patience));
+  private static void WaitFor(Func<bool> condition) => Guard.WaitFor(condition);
 
   private FieldAnswer Read(nint window)
   {
     if (_isHanging)
     {
+      _blockedWindow = window;
       _release.Wait();
     }
 

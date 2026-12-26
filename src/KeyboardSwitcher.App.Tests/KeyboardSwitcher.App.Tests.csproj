@@ -2,6 +2,10 @@
   <PropertyGroup>
     <TargetFramework>$(WindowsTargetFramework)</TargetFramework>
   </PropertyGroup>
+  <!-- A receiver on this computer for the telemetry tests. It is a part of the .NET SDK. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\KeyboardSwitcher.App\KeyboardSwitcher.App.csproj" />
   </ItemGroup>

@@ -5,8 +5,6 @@ namespace KeyboardSwitcher.Windows.Tests.Focus;
 
 public sealed class FieldQuestionsTests : IDisposable
 {
-  private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
-
   private readonly BlockingCollection<(long Question, FieldAnswer Answer)> _answers = [];
   private readonly ConcurrentQueue<Type> _failures = [];
   private readonly ManualResetEventSlim _release = new();
@@ -130,12 +128,12 @@ public sealed class FieldQuestionsTests : IDisposable
     return new(FieldAnswerKind.Field, window);
   }
 
-  private void WaitForBlocked() => Assert.True(_blocked.Wait(Patience, TestContext.Current.CancellationToken));
+  private void WaitForBlocked() => Assert.True(_blocked.Wait(Guard.Time, TestContext.Current.CancellationToken));
 
   private (long Question, FieldAnswer Answer) Take()
   {
     Assert.True(
-      _answers.TryTake(out var answer, (int)Patience.TotalMilliseconds, TestContext.Current.CancellationToken));
+      _answers.TryTake(out var answer, (int)Guard.Time.TotalMilliseconds, TestContext.Current.CancellationToken));
     return answer;
   }
 }

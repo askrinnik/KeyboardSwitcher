@@ -19,6 +19,7 @@ public abstract class InputRequest
 
   private int _state;
   private volatile bool _isAbandoned;
+  private volatile CorrectionStep[] _steps = [];
 
   private protected InputRequest()
   {
@@ -29,6 +30,15 @@ public abstract class InputRequest
   /// new text if the old one is deleted already.
   /// </summary>
   public bool IsAbandoned => _isAbandoned;
+
+  /// <summary>The parts that the worker has finished.</summary>
+  internal IReadOnlyList<CorrectionStep> Steps => _steps;
+
+  /// <summary>
+  /// The worker reports a finished part before it gives the outcome. Only the worker calls it, but the engine can read
+  /// the parts at any time, because it does not wait for a late worker.
+  /// </summary>
+  public void AddStep(CorrectionStep step) => _steps = [.. _steps, step];
 
   /// <summary>
   /// The worker calls it once, directly before the first input that changes the text and after all checks. If it is

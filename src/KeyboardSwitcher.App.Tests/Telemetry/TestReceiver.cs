@@ -1,0 +1,79 @@
+using System.Collections.Concurrent;
+using System.Net;
+using System.Text;
+using KeyboardSwitcher.Core.Settings;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.Extensions.Logging;
+
+namespace KeyboardSwitcher.App.Tests.Telemetry;
+
+/// <summary>A receiver for OTLP over gRPC on this computer. It takes every request and does not decode it.</summary>
+internal sealed class TestReceiver : IAsyncDisposable
+{
+  private readonly WebApplication _server;
+  private int _connections;
+
+  private TestReceiver(HttpProtocols protocols, IPAddress address)
+  {
+    var builder = WebApplication.CreateSlimBuilder();
+    builder.Logging.ClearProviders();
+    builder.WebHost.ConfigureKestrel(options => options.Listen(address, 0, listen =>
+    {
+      listen.Protocols = protocols;
+      listen.Use(next => connection =>
+      {
+        Interlocked.Increment(ref _connections);
+        return next(connection);
+      });
+    }));
+    _server = builder.Build();
+    _server.Run(HandleAsync);
+  }
+
+  /// <summary>The path, the headers and the content of every request.</summary>
+  public ConcurrentQueue<(string Path, string Headers, string Content)> Requests { get; } = [];
+
+  public int Connections => _connections;
+
+  public int Port => new Uri(_server.Urls.First()).Port;
+
+  /// <summary>Called for every request before the answer.</summary>
+  public Func<HttpContext, Task> Answer { get; set; } = async context =>
+  {
+    context.Response.ContentType = "application/grpc";
+    context.Response.AppendTrailer("grpc-status", "0");
+
+    // An empty message.
+    await context.Response.Body.WriteAsync(new byte[5]);
+  };
+
+  public static async Task<TestReceiver> StartAsync(
+    HttpProtocols protocols = HttpProtocols.Http2, IPAddress? address = null)
+  {
+    var receiver = new TestReceiver(protocols, address ?? IPAddress.Loopback);
+    await receiver._server.StartAsync(TestContext.Current.CancellationToken);
+    return receiver;
+  }
+
+  public TelemetrySettings CreateSettings(string host = "localhost")
+  {
+    Assert.True(TelemetryAddress.TryCreate($"http://{host}:{Port}", out var address, out _));
+    return new() { IsOn = true, Address = address };
+  }
+
+  public async ValueTask DisposeAsync() => await _server.DisposeAsync();
+
+  private async Task HandleAsync(HttpContext context)
+  {
+    using var content = new MemoryStream();
+    await context.Request.Body.CopyToAsync(content);
+    Requests.Enqueue((
+      context.Request.Path,
+      string.Join('\n', context.Request.Headers.Select(header => $"{header.Key}: {header.Value}")),
+      Encoding.UTF8.GetString(content.ToArray())));
+    await Answer(context);
+  }
+}

@@ -496,7 +496,7 @@ public sealed class CorrectionEngine
         }
 
         ReportDecision(WordMoment.InsideWord, skipReason: null, start);
-        StartAutomatic(key, stroke, character, WordMoment.InsideWord, decision, active, word.Length, text);
+        StartAutomatic(key, stroke, character, WordMoment.InsideWord, decision, start, active, word.Length, text);
         return KeyStep.Start;
       }
     }
@@ -528,7 +528,8 @@ public sealed class CorrectionEngine
         }
 
         ReportDecision(WordMoment.EndOfWord, skipReason: null, start);
-        StartAutomatic(key, stroke: default, character, WordMoment.EndOfWord, decision, typedLayout, word.Length, text);
+        StartAutomatic(
+          key, stroke: default, character, WordMoment.EndOfWord, decision, start, typedLayout, word.Length, text);
         return KeyStep.Start;
       }
 
@@ -592,10 +593,12 @@ public sealed class CorrectionEngine
     char character,
     WordMoment moment,
     CorrectionDecision decision,
+    long decisionStart,
     Language? typedLayout,
     int charactersToDelete,
     ReadOnlySpan<char> text)
   {
+    var detection = new CorrectionStep(CorrectionOperation.Detection, decisionStart, _time.GetTimestamp());
     var newText = text.ToString();
     var isEnd = moment == WordMoment.EndOfWord;
     var isKey = character is KeyboardLayout.NoCharacter or ' ';
@@ -622,6 +625,7 @@ public sealed class CorrectionEngine
       TextLayout = decision.Language,
       Reason = decision.Reason,
       Moment = moment,
+      Detection = detection,
       Stroke = stroke,
       Character = character,
       Phrase = decision.Phrase,
@@ -700,6 +704,12 @@ public sealed class CorrectionEngine
 
   private void Start(InputRequest request, PendingCorrection? correction)
   {
+    if (correction is not null)
+    {
+      correction.Mode = _behavior.Mode;
+      correction.ProcessName = _focus.ProcessName;
+    }
+
     _request = request;
     _correction = correction;
     _requestedAt = _time.GetTimestamp();
@@ -714,6 +724,11 @@ public sealed class CorrectionEngine
   {
     var duration = _time.GetElapsedTime(_requestedAt);
     var replacement = _request as ReplacementRequest;
+    var steps = _request!.Steps;
+    if (correction.Detection is { } detection)
+    {
+      steps = [detection, .. steps];
+    }
 
     // The queue stays closed until all keys are sent, also while the events are reported.
     _isReleasing = true;
@@ -753,8 +768,12 @@ public sealed class CorrectionEngine
       correction.TextLayout,
       correction.Reason,
       correction.Moment,
-      _behavior.Mode,
-      duration));
+      correction.Mode,
+      duration)
+    {
+      Steps = steps,
+      ProcessName = correction.ProcessName,
+    });
     UpdateObstacles();
     SendHeldKeys(isTextKnown, isWorkerLate);
   }

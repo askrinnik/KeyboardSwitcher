@@ -1,6 +1,7 @@
 using KeyboardSwitcher.Core.Detection;
 using KeyboardSwitcher.Core.Input;
 using KeyboardSwitcher.Core.Layouts;
+using KeyboardSwitcher.Core.Rules;
 
 namespace KeyboardSwitcher.Core.Correction;
 
@@ -25,6 +26,15 @@ internal sealed class PendingCorrection
 
   /// <summary>Null for a hotkey.</summary>
   public WordMoment? Moment { get; init; }
+
+  /// <summary>The time of the decision, or null for a hotkey.</summary>
+  public CorrectionStep? Detection { get; init; }
+
+  /// <summary>The mode at the start. When the correction ends, another application can have the focus.</summary>
+  public ApplicationMode Mode { get; set; }
+
+  /// <summary>The process at the start.</summary>
+  public string? ProcessName { get; set; }
 
   /// <summary>The trigger inside a word. The buffer gets it together with the new text.</summary>
   public KeyStroke Stroke { get; init; }

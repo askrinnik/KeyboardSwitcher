@@ -822,6 +822,38 @@ public class CorrectionEngineTests
 
   [Fact]
   [Trait("Requirement", "TEL-4")]
+  public void OnCorrection_FinishedWork_HasTheTimesOfItsParts()
+  {
+    var desktop = new FakeDesktop { IsWorkerFast = false };
+    desktop.Type("ghbdtn ");
+    var start = desktop.Time.GetTimestamp();
+    desktop.Time.Advance(10);
+    var step = new CorrectionStep(CorrectionOperation.Replacement, start, desktop.Time.GetTimestamp());
+    desktop.Replacements[0].AddStep(step);
+    desktop.RunWorker();
+
+    var report = Assert.Single(desktop.Corrections);
+    Assert.Equal([new(CorrectionOperation.Detection, start, start), step], report.Steps);
+    Assert.Equal("test", report.ProcessName);
+  }
+
+  [Fact]
+  [Trait("Requirement", "TEL-4")]
+  public void OnCorrection_InterruptedByAnotherApplication_HasTheModeAndTheProcessOfTheStart()
+  {
+    var desktop = new FakeDesktop { IsWorkerFast = false };
+    desktop.Type("ghbdtn");
+
+    desktop.Focus(new FieldIdentity(99), process: "WindowsTerminal");
+
+    var report = Assert.Single(desktop.Corrections);
+    Assert.Equal(
+      (InputOutcome.Interrupted, ApplicationMode.Normal, "test"), (report.Outcome, report.Mode, report.ProcessName));
+    Assert.Equal(CorrectionOperation.Detection, Assert.Single(report.Steps).Operation);
+  }
+
+  [Fact]
+  [Trait("Requirement", "TEL-4")]
   public void Events_CorrectionsAndDecisions_HaveNoTextAndNoLength()
   {
     var desktop = new FakeDesktop();
@@ -836,12 +868,16 @@ public class CorrectionEngineTests
     Assert.DoesNotContain("ghb", output, StringComparison.OrdinalIgnoreCase);
     Assert.DoesNotContain("при", output, StringComparison.OrdinalIgnoreCase);
 
-    Type[] allowed = [typeof(bool), typeof(TimeSpan)];
+    Type[] allowed = [typeof(bool), typeof(TimeSpan), typeof(IReadOnlyList<CorrectionStep>)];
     var types = typeof(ICorrectionEvents).GetMethods()
       .SelectMany(method => method.GetParameters())
       .SelectMany(parameter => parameter.ParameterType.IsEnum
         ? [parameter.ParameterType]
-        : parameter.ParameterType.GetProperties().Select(property => property.PropertyType))
+        : parameter.ParameterType.GetProperties()
+
+          // The only text. It names the application and not what is typed there.
+          .Where(property => property.Name != nameof(CorrectionReport.ProcessName))
+          .Select(property => property.PropertyType))
       .Select(type => Nullable.GetUnderlyingType(type) ?? type);
     Assert.All(types, type => Assert.True(type.IsEnum || allowed.Contains(type)));
   }

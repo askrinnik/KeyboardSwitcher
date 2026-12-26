@@ -128,7 +128,9 @@ internal sealed class SelectionConverter
       var (outcome, layout) = TryRun(work);
 
       // Before the answer, because one of the held keys can be Ctrl+V.
-      var isRestored = !work.IsWaiting && TryRestore(work, After(Now, LookTime));
+      var isRestored = !work.IsWaiting
+        && (!work.IsClipboardChanged
+          || Measure(work, CorrectionOperation.ClipboardRestore, () => TryRestore(work, After(Now, LookTime))));
       complete(outcome, layout);
       if (!isRestored)
       {
@@ -171,7 +173,17 @@ internal sealed class SelectionConverter
       return obstacle;
     }
 
-    return Save(work) ?? Copy(work) ?? Exchange(work) ?? Paste(work);
+    return Measure(work, CorrectionOperation.Copy, () => Save(work) ?? Copy(work))
+      ?? Measure(work, CorrectionOperation.Conversion, () => Exchange(work))
+      ?? Measure(work, CorrectionOperation.Paste, () => Paste(work));
+  }
+
+  private T Measure<T>(Work work, CorrectionOperation operation, Func<T> run)
+  {
+    var start = Now;
+    var result = run();
+    work.Request.AddStep(new CorrectionStep(operation, start, Now));
+    return result;
   }
 
   /// <summary>Keeps the content of the user.</summary>
