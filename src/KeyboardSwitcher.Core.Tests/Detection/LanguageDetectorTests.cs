@@ -20,6 +20,9 @@ public class LanguageDetectorTests
       ["беру"] = 11,
       ["руку"] = 11,
       ["редкость"] = 0,
+      ["иет"] = 5.2,
+      ["тем"] = 12,
+      ["люся"] = 5,
       ["кпи"] = 6.5,
       ["мы"] = 15,
       ["в"] = 17,
@@ -144,6 +147,28 @@ public class LanguageDetectorTests
     Assert.False(decision.IsCorrectionJustified);
     Assert.InRange(decision.Margin, 0, 2);
   }
+
+  [Theory]
+  [InlineData("btn", null)]
+  [InlineData("btn", Language.Russian)]
+  [InlineData("(btn)", Language.Russian)]
+  [Trait("Requirement", "AL-4")]
+  public void Decide_ShortUnknownWordAgainstARareWord_KeepsTheText(string typed, Language? phrase)
+  {
+    Assert.False(Decide(typed, phrase).IsCorrectionJustified);
+    Assert.True(Decide(typed, phrase, options: new() { MaxAbbreviationLetters = 2 }).IsCorrectionJustified);
+    Assert.True(Decide(typed, phrase, options: new() { AbbreviationRivalMinimum = 5 }).IsCorrectionJustified);
+  }
+
+  // A usual word, a technical term, and a rare word of four letters with one of them on a mark key.
+  [Theory]
+  [InlineData("ntv")]
+  [InlineData("оце")]
+  [InlineData("k.cz")]
+  [Trait("Requirement", "AL-4")]
+  [Trait("Requirement", "FR-16")]
+  public void Decide_ShortUnknownWordAgainstABetterRival_IsStillCorrected(string typed) =>
+    Assert.True(Decide(typed).IsCorrectionJustified);
 
   [Fact]
   [Trait("Requirement", "AL-4")]

@@ -124,6 +124,15 @@ public sealed class LanguageDetector
       return false;
     }
 
+    // Nearly every short row of letters is unknown, so its low score says little against it. Marks can hide the length:
+    // the keys of "люся" type "k.cz".
+    if (!typed.IsKnown
+      && Math.Max(typed.Letters, result.Letters) <= _options.MaxAbbreviationLetters
+      && result.RarestWord < _options.AbbreviationRivalMinimum)
+    {
+      return false;
+    }
+
     var threshold = result.IsKnown ? _options.EndOfWordThreshold : _options.UnknownWordThreshold;
     return margin > (situation.Strictness == DetectionStrictness.Careful
       ? Math.Max(threshold, _options.CarefulThreshold)
@@ -134,6 +143,7 @@ public sealed class LanguageDetector
   {
     var letters = 0;
     var score = 0.0;
+    var rarestWord = double.PositiveInfinity;
     var isKnown = true;
     var previousLength = 0;
     for (var i = 0; i < text.Length;)
@@ -166,12 +176,18 @@ public sealed class LanguageDetector
         ? TryRatePrefix(model, word, out var wordScore)
         : TryRateWord(model, word, out wordScore);
       isKnown &= isWordKnown;
-      score += isWordKnown ? wordScore : RateUnknown(model.Trigrams, word, isUnfinished);
+      if (!isWordKnown)
+      {
+        wordScore = RateUnknown(model.Trigrams, word, isUnfinished);
+      }
+
+      score += wordScore;
+      rarestWord = Math.Min(rarestWord, wordScore);
     }
 
     return letters > 0
-      ? new Reading(score, letters, isKnown)
-      : new Reading(score + _options.UnknownWordMaximum, 0, IsKnown: false);
+      ? new Reading(score, letters, isKnown, rarestWord)
+      : new Reading(score + _options.UnknownWordMaximum, 0, IsKnown: false, _options.UnknownWordMaximum);
   }
 
   /// <summary>Returns the penalty of the characters around the words.</summary>
@@ -273,5 +289,6 @@ public sealed class LanguageDetector
   /// The dictionary has the word, or inside a word the dictionary has a word that continues it. It is false if digits
   /// or symbols stand next to the letters.
   /// </param>
-  private readonly record struct Reading(double Score, int Letters, bool IsKnown);
+  /// <param name="RarestWord">The lowest score of its words, without the marks.</param>
+  private readonly record struct Reading(double Score, int Letters, bool IsKnown, double RarestWord);
 }

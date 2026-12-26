@@ -1,7 +1,8 @@
 # Quality and latency
 
-Requirement ids refer to [PRD.md](PRD.md). The core was measured on 2026-12-26 at the end of stage 1, the
-[whole input path](#latency-of-the-whole-input-path) in stage 2.
+Requirement ids refer to [PRD.md](PRD.md). The core was measured on 2026-12-26 in stage 2, after the
+[reduction of the known errors](#reduction-of-the-known-errors), the
+[whole input path](#latency-of-the-whole-input-path) before it.
 
 ## Result
 
@@ -17,12 +18,12 @@ The numbers are from the `final` sentences, which were not used for the tuning. 
 
 | Target of the PRD | Mode | Russian | English |
 |---|---|---|---|
-| False corrections: at most 0.1% | Normal | 0.003% (1 of 38,175) | 0.008% (4 of 50,828) |
-| | Careful | 0.003% (1 of 38,175) | 0.006% (3 of 50,828) |
+| False corrections: at most 0.1% | Normal | 0.000% (0 of 38,175) | 0.006% (3 of 50,828) |
+| | Careful | 0.000% (0 of 38,175) | 0.004% (2 of 50,828) |
 | Fixed words of 4 letters and more: at least 98% | Normal | 99.94% | 99.97% |
 | | Careful | 99.83% | 99.85% |
-| Fixed words of 2-3 letters with context: at least 85% | Normal | 98.94% | 99.68% |
-| | Careful | 98.38% | 98.63% |
+| Fixed words of 2-3 letters with context: at least 85% | Normal | 99.05% | 99.64% |
+| | Careful | 98.48% | 98.60% |
 
 A false correction is any change of a word that was typed correctly, also of the letter case only. Without context, so at
 the start of a sentence, 60% of the Russian and 65% of the English words of 2-3 letters are fixed, and no word of one
@@ -36,18 +37,42 @@ visible: at most 1% false corrections in the normal and 0.5% in the careful mode
 
 | Final part | False, normal | False, careful | Fixed, normal | Fixed, careful |
 |---|---|---|---|---|
-| Commands | 0 of 189 | 0 of 189 | 77% | 77% |
-| Paths | 0 of 65 | 0 of 65 | 84% | 84% |
+| Commands | 0 of 189 | 0 of 189 | 77% | 76% |
+| Paths | 0 of 65 | 0 of 65 | 80% | 80% |
 | Addresses | 0 of 34 | 0 of 34 | 93% | 93% |
-| Identifiers | 3 of 82 | 1 of 82 | 79% | 79% |
-| Versions | 0 of 32 | 0 of 32 | 44% | 44% |
-| Code | 0 of 149 | 0 of 149 | 78% | 76% |
-| Log lines | 0 of 74 | 0 of 74 | 94% | 94% |
-| Chat | 1 of 216 | 1 of 216 | 87% | 86% |
-| **All** | **0.48% (4 of 841)** | **0.24% (2 of 841)** | **81%** | **80%** |
+| Identifiers | 2 of 82 | 0 of 82 | 75% | 75% |
+| Versions | 0 of 32 | 0 of 32 | 48% | 48% |
+| Code | 0 of 149 | 0 of 149 | 77% | 74% |
+| Log lines | 0 of 74 | 0 of 74 | 96% | 96% |
+| Chat | 0 of 216 | 0 of 216 | 87% | 85% |
+| **All** | **0.24% (2 of 841)** | **0.00% (0 of 841)** | **81%** | **80%** |
 
-The tuning part gives nearly the same: 0.23% and 0.11% false corrections, 81% fixed in both modes. No constant of the
-core was changed after this measurement.
+The tuning part gives nearly the same: 0.11% and 0% false corrections, 82% and 81% fixed. No constant of the core was
+changed after this measurement.
+
+## Reduction of the known errors
+
+Three changes of stage 2, made one after the other and tuned on the tuning data only. The final data was measured once
+before them and once after them. All numbers are for both languages together in the normal mode:
+
+| Value | Before | 1. Short unknown words | 2. More terms | 3. Quotation marks | Final, before | Final, after |
+|---|---|---|---|---|---|---|
+| False corrections, sentences | 4 | 4 | 4 | 4 | 5 | 3 |
+| False corrections, technical text | 2 | 1 | 1 | 1 | 4 | 2 |
+| Fixed, 4 letters and more | 99.936% | 99.936% | 99.936% | 99.936% | 99.951% | 99.951% |
+| Fixed, 2-3 letters with context | 99.437% | 99.355% | 99.355% | 99.400% | 99.451% | 99.459% |
+| Fixed, 2-3 letters without context | 60.595% | 60.502% | 60.502% | 60.502% | 62.562% | 62.562% |
+| Fixed, 1 letter with context | 98.136% | 98.136% | 98.136% | 98.644% | 97.739% | 98.304% |
+| Fixed, technical text | 81.2% | 80.1% | 81.6% | 81.6% | 81.1% | 80.6% |
+
+1. An unknown word of up to three letters is not changed to a word with less than one use per million words. Most such
+   rows of letters are abbreviations. In the tuning sentences this costs 19 of 24,175 words with context and 5 of 5,375
+   without it. Longer words lose nothing. In English the 2-3 letters with context are therefore slightly worse than
+   before: 99.64% instead of 99.68% in the final sentences.
+2. Our own list has 274 more terms. A term is left out if its keys are a usual Russian word or short form, for example
+   `deps` (`вузы`), `ide` (`шву`) and `ps` (`зы`).
+3. A quotation mark that has another character in the other layout does not protect a short frequent word, and does not
+   count as a letter of an abbreviation.
 
 ## Latency and memory
 
@@ -55,16 +80,18 @@ Release build, a fast laptop processor of 2023 with 32 threads, Windows 11 x64. 
 
 | Value | Result |
 |---|---|
-| Decision at the end of a word (267,891 decisions) | median 0.4-0.7 µs, 99th percentile 1.3-5.7 µs, maximum 0.2-1.4 ms |
-| Decision inside a word (1,254,068 decisions) | median 0.3-0.5 µs, 99th percentile 1.1-4.7 µs, maximum 0.5-1.9 ms |
+| Decision at the end of a word (267,891 decisions) | median 0.5-0.9 µs, 99th percentile 2.0-2.7 µs, maximum 0.2-2.9 ms |
+| Decision inside a word (1,254,068 decisions) | median 0.4-0.7 µs, 99th percentile 1.5-2.1 µs, maximum 0.3-3.5 ms |
 | First decision after the start | usually 6-17 ms, up to 50 ms on a busy machine |
 | Load of all data files | usually 50-170 ms, up to 410 ms on a busy machine |
 | Managed memory after the load | 8.5 MB |
 | Working set | 53 MB for the whole test process, 12 MB of it from the load |
 
 This is the time of the decision only. The hook, the buffer and the change of the text are not in it, see the next
-section. A test fails if the 99th percentile is 1 ms or more. The maximum has no limit, because it
-shows pauses of the system and of the garbage collection.
+section. The reduction of the known errors did not change it noticeably: four runs of the old and the new version in turn
+gave medians of 0.4-1.0 and 0.5-0.6 µs at the end of a word. The data files grew by 1.3 KB of 4.0 MB. A test
+fails if the 99th percentile is 1 ms or more. The maximum has no limit, because it shows pauses of the system and of the
+garbage collection.
 
 ## Latency of the whole input path
 
@@ -155,14 +182,17 @@ quiet machine add `-class "*LatencyTests"`. In GitHub Actions the reports are on
 
 | Example | What happens | Cause |
 |---|---|---|
-| `btn`, `cfg` | Become `иет`, `сап` in both modes | They are not in the word list, but the other reading is a rare word |
 | `IEnumerable`, `IDisposable` | Become `Ienumerable`, `Idisposable` in the normal mode | Two capitals and then small letters are the shape of a long Shift (FR-21). The careful mode does not change the letter case |
 | `gb` in a Russian phrase | Becomes `пи` in the normal mode | Both readings are known, and the context decides |
-| `HFCs`; `l,` and `v,` with a wrong context | Become `РАСы`, `дб`, `мб` | The other reading is a known word |
+| `HFCs`; `v,` with a wrong context | Become `РАСы`, `мб` | The other reading is a known word |
 | `AEneas` | Becomes `Aeneas` | The shape of a long Shift |
 | `руку`, `луны`; `here` in a Russian phrase | Stay in the wrong layout | The keys are a frequent word of the other language: `here`, `keys`, `руку` |
 | `США`, `TV`, `OK` | Often stay in the wrong layout | A short word in capitals is protected as an abbreviation (FR-17) |
-| `"Да`, `"Я` | Stay in the wrong layout | The Russian quotation mark is `@` in the English layout, so the word looks like a part of an address |
+| `"Да`, `"Я` | The word is fixed after Russian text, but the mark before it stays `@` | The mark is a boundary and keeps its character, like the one after a word (FR-13) |
+| `"Да` at the start of a phrase, `"да`, `"ДА` | Stay in the wrong layout | Two letters need a context (AL-6). A small letter or capitals after `@` can be a user name or an abbreviation |
+| `@Yt` in a Russian phrase | Becomes `@Не` | A short name with a capital letter that has the keys of a very frequent word |
+| `сап` in an English phrase | Becomes `cfg` | The term is more probable there than the rare word |
+| `ire`, `oat`, `cis` and other rare words of 2-3 letters | Stay in the wrong layout | A short unknown word is only changed to a word with one use per million or more |
 | `за` in `Из-за` at the start of a phrase | Stays in the wrong layout | `Из` has no context and stays, and then the hyphen looks like a part of an identifier |
 | `x`, `n`, `v22`, `3f9c1b7` | Stay in the wrong layout | One letter needs a context, and words with digits are protected (FR-17). They are two thirds of the technical words that are not fixed |
 
