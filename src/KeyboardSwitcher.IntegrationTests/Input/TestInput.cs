@@ -14,6 +14,8 @@ internal static partial class TestInput
   public const ushort CapsLock = 0x14;
   public const ushort Pause = 0x13;
   public const ushort Enter = 0x0D;
+  public const ushort End = 0x23;
+  public const ushort Escape = 0x1B;
 
   private const uint Keyboard = 1;
   private const uint KeyUp = 0x2;
@@ -62,6 +64,39 @@ internal static partial class TestInput
   {
     Send(new KeyInput { ScanCode = 0x46, Flags = ByScanCode | Extended });
     Send(new KeyInput { ScanCode = 0x46, Flags = ByScanCode | Extended | KeyUp });
+  }
+
+  /// <summary>Presses Ctrl+Pause.</summary>
+  public static void PressCtrlPause()
+  {
+    Send(Ctrl, isDown: true);
+    PressBreak();
+    Send(Ctrl, isDown: false);
+  }
+
+  public static void PressPrintScreen()
+  {
+    var key = new KeyEvent(new(0x37, IsExtended: true), 0x2C);
+    Send(key);
+    Send(key with { IsDown = false });
+  }
+
+  /// <summary>Types Latin letters with their letter case, spaces and digits.</summary>
+  public static void TypeWithCase(string keys)
+  {
+    foreach (var key in keys)
+    {
+      if (char.IsUpper(key))
+      {
+        Send(Shift, isDown: true);
+        Type(key.ToString());
+        Send(Shift, isDown: false);
+      }
+      else
+      {
+        Type(key.ToString());
+      }
+    }
   }
 
   /// <summary>Clicks into the middle of a window.</summary>

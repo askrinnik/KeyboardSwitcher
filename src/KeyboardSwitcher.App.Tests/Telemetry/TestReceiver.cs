@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Net;
-using System.Text;
 using KeyboardSwitcher.Core.Settings;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -10,7 +9,10 @@ using Microsoft.Extensions.Logging;
 
 namespace KeyboardSwitcher.App.Tests.Telemetry;
 
-/// <summary>A receiver for OTLP over gRPC on this computer. It takes every request and does not decode it.</summary>
+/// <summary>
+/// A receiver for OTLP over gRPC on this computer. It takes every request and does not decode it, see
+/// <see cref="ReceivedTelemetry"/>.
+/// </summary>
 internal sealed class TestReceiver : IAsyncDisposable
 {
   private readonly WebApplication _server;
@@ -33,8 +35,7 @@ internal sealed class TestReceiver : IAsyncDisposable
     _server.Run(HandleAsync);
   }
 
-  /// <summary>The path, the headers and the content of every request.</summary>
-  public ConcurrentQueue<(string Path, string Headers, string Content)> Requests { get; } = [];
+  public ConcurrentQueue<ReceivedRequest> Requests { get; } = [];
 
   public int Connections => _connections;
 
@@ -70,10 +71,10 @@ internal sealed class TestReceiver : IAsyncDisposable
   {
     using var content = new MemoryStream();
     await context.Request.Body.CopyToAsync(content);
-    Requests.Enqueue((
+    Requests.Enqueue(new(
       context.Request.Path,
       string.Join('\n', context.Request.Headers.Select(header => $"{header.Key}: {header.Value}")),
-      Encoding.UTF8.GetString(content.ToArray())));
+      content.ToArray()));
     await Answer(context);
   }
 }

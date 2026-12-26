@@ -13,7 +13,10 @@ namespace KeyboardSwitcher.TestWindow;
 /// <remarks>
 /// <code>
 /// text                   the text of the large field
-/// clear                  deletes this text and moves the focus into the field
+/// cursor                 this text with "|" at the cursor
+/// passwords              the texts of the password fields, one after the other
+/// clear                  empties all fields and moves the focus into the large one
+/// fill one |two          sets the text of the large field and puts the cursor at "|"
 /// counts                 how many key events came since then
 /// focus password         moves the focus into a password control, which has a window of its own
 /// focus drawn            moves the focus into a text field of WPF
@@ -63,9 +66,19 @@ internal static partial class Program
       window.Activate();
       field.Select();
       Console.WriteLine(window.Handle);
-      new Thread(() => Answer(window, field, MoveFocus)) { IsBackground = true }.Start();
+      new Thread(() => Answer(window, field, MoveFocus, Clear, () => password.Text + drawnPassword.Password)) { IsBackground = true }.Start();
     };
     Application.Run(window);
+
+    void Clear()
+    {
+      field.Select();
+      field.Clear();
+      password.Clear();
+      drawn.Clear();
+      drawnPassword.Clear();
+      _presses = _releases = _characters = 0;
+    }
 
     void MoveFocus(string name)
     {
@@ -88,7 +101,8 @@ internal static partial class Program
     }
   }
 
-  private static void Answer(Form window, StubbornTextBox field, Action<string> moveFocus)
+  private static void Answer(
+    Form window, StubbornTextBox field, Action<string> moveFocus, Action clear, Func<string> readPasswords)
   {
     while (Console.ReadLine() is { } command)
     {
@@ -96,9 +110,14 @@ internal static partial class Program
       {
         if (command == "clear")
         {
-          field.Select();
-          field.Clear();
-          _presses = _releases = _characters = 0;
+          clear();
+        }
+
+        if (command.StartsWith("fill ", StringComparison.Ordinal))
+        {
+          var text = command["fill ".Length..];
+          field.Text = text.Replace("|", "", StringComparison.Ordinal);
+          field.SelectionStart = text.IndexOf('|', StringComparison.Ordinal);
         }
 
         if (command == "ignore request")
@@ -127,10 +146,14 @@ internal static partial class Program
           moveFocus(command["focus ".Length..]);
         }
 
-        var text = command == "counts"
-          ? $"{_presses} presses, {_releases} releases, {_characters} characters, focus {field.Focused}"
-          : field.Text;
-        return Convert.ToBase64String(Encoding.UTF8.GetBytes(text));
+        var answer = command switch
+        {
+          "counts" => $"{_presses} presses, {_releases} releases, {_characters} characters, focus {field.Focused}",
+          "cursor" => field.Text.Insert(field.SelectionStart + field.SelectionLength, "|"),
+          "passwords" => readPasswords(),
+          _ => field.Text,
+        };
+        return Convert.ToBase64String(Encoding.UTF8.GetBytes(answer));
       });
       if (command == "hang")
       {

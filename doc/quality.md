@@ -1,6 +1,7 @@
-# Quality and latency of the core
+# Quality and latency
 
-Requirement ids refer to [PRD.md](PRD.md). Measured on 2026-12-26 at the end of stage 1.
+Requirement ids refer to [PRD.md](PRD.md). The core was measured on 2026-12-26 at the end of stage 1, the
+[whole input path](#latency-of-the-whole-input-path) in stage 2.
 
 ## Result
 
@@ -61,9 +62,62 @@ Release build, a fast laptop processor of 2023 with 32 threads, Windows 11 x64. 
 | Managed memory after the load | 8.5 MB |
 | Working set | 53 MB for the whole test process, 12 MB of it from the load |
 
-This is the time of the decision only. The hook, the buffer and the change of the text are not in it; stage 2 measures
-the whole event for NFR-1. A test fails if the 99th percentile is 1 ms or more. The maximum has no limit, because it
+This is the time of the decision only. The hook, the buffer and the change of the text are not in it, see the next
+section. A test fails if the 99th percentile is 1 ms or more. The maximum has no limit, because it
 shows pauses of the system and of the garbage collection.
+
+## Latency of the whole input path
+
+NFR-1 limits the time of one key event in the keyboard hook: the 99th percentile must be below 25 ms. The input tests
+measure it in two ways, with emulated keys and a text field in another process:
+
+| Way | What it is | Resolution |
+|---|---|---|
+| Program | `KeyboardSwitcher.exe` with telemetry on; a receiver in the test reads `keyboardswitcher.hook.duration` | Buckets with the bounds 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 25 ms and more, so a percentile is an upper limit; the maximum is exact |
+| Same threads in the test | The hook, the engine and the replacement of the program, connected by the test | Exact time of each event, with the way to the next hook of Windows |
+
+The program does not tell which keys were typed (TEL-3). So its numbers for one kind of key are upper limits: they assume
+that all slow events were of this kind.
+
+Conditions: GitHub-hosted `windows-latest` runner, Release build, 120 rounds of six words, two of which start a
+correction. The runner is shared, and the other test projects run at the same time.
+
+<!-- Fill in from the lines "[input measurement]" of the CI log. The numbers exist only there. -->
+
+| Value | Median | 99th percentile | Maximum |
+|---|---|---|---|
+| Program: all key events | TO BE MEASURED | TO BE MEASURED | TO BE MEASURED |
+| Program: letters, upper limit | TO BE MEASURED | TO BE MEASURED | - |
+| Program: boundary keys, upper limit | TO BE MEASURED | TO BE MEASURED | - |
+| Same threads: letters | TO BE MEASURED | TO BE MEASURED | TO BE MEASURED |
+| Same threads: boundary keys | TO BE MEASURED | TO BE MEASURED | TO BE MEASURED |
+
+The tests fail if a 99th percentile is not below 25 ms. The maximum has no limit in the PRD and none in the tests.
+
+A correction takes longer than its key event, because it runs on another thread while the next keys are held. One CI run
+of 2026-12-26 with the threads in the test process:
+
+| Value | Median | 95th percentile | Maximum |
+|---|---|---|---|
+| Boundary key to the finished text (60 corrections) | 13.3 ms | 16.6 ms | 20.6 ms |
+| Boundary key to the confirmed layout (60 corrections) | 7.2 ms | 9.1 ms | 11.0 ms |
+| `Ctrl+Pause` to the converted text and the restored clipboard (40 conversions) | 42.9 ms | 44.0 ms | 47.1 ms |
+
+The PRD has no targets for the start, the memory and the processor time. The tests only show them:
+
+| Value | Result |
+|---|---|
+| Start of the process to the working hook | 318 ms in one CI run |
+| Working set and private memory after the start and after 3,840 keys | TO BE MEASURED |
+| Processor time for the keys, and in 5 s without a key | TO BE MEASURED |
+
+## Telemetry in the Aspire Dashboard
+
+Checked once on 2026-12-26 with the Aspire Dashboard 13 in Docker (TST-6). All threads of the program ran with an
+emulated keyboard and text field, because the real hook would have taken the keyboard of the computer. The dashboard
+showed the log entries, the traces and the metrics of the PRD. Two counters appear only after their first event:
+`replacement.failures` and `hook.reinstalls`. The logs and traces that the dashboard returned had no typed text. The
+input tests check the same with the real program and an own receiver.
 
 ## How to repeat
 
@@ -72,8 +126,8 @@ dotnet build src/KeyboardSwitcher.slnx -c Release
 dotnet run --project src/KeyboardSwitcher.QualityTests -c Release --no-build -- -showliveoutput
 ```
 
-For the latency on a quiet machine add `-class "*LatencyTests"`. In GitHub Actions the reports are on the summary page of
-the run.
+The input tests take the keyboard; the [README](../README.md#build) has their command. For the latency of the core on a
+quiet machine add `-class "*LatencyTests"`. In GitHub Actions the reports are on the summary page of the run.
 
 ## Limits
 

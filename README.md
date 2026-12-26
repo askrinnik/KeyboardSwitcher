@@ -48,6 +48,17 @@ dotnet build src/KeyboardSwitcher.slnx
 dotnet test --solution src/KeyboardSwitcher.slnx --no-build
 ```
 
+This does not run the input tests, because they take the keyboard, the mouse and the clipboard. They run in GitHub
+Actions. To run them on your computer, unlock the desktop, end KeyboardSwitcher and do not use the computer for some
+minutes. The layouts English (United States) and Russian must be installed; the tests with an exact list of layouts fail
+if there are others.
+
+```powershell
+$env:KEYBOARDSWITCHER_INPUT_TESTS = 'true'
+dotnet test --project src/KeyboardSwitcher.IntegrationTests --no-build
+Remove-Item Env:KEYBOARDSWITCHER_INPUT_TESTS
+```
+
 There is no tray icon yet. This PowerShell command ends a running program:
 
 ```powershell

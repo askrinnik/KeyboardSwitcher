@@ -20,9 +20,13 @@ public sealed class InputDesktop : IDisposable
 
   internal nint Window { get; private set; }
 
-  private static bool IsAllowed { get; } =
-    Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true"
-    || Environment.GetEnvironmentVariable("KEYBOARDSWITCHER_INPUT_TESTS") == "true";
+  // The same rule as in the project file.
+  private static bool IsAllowed { get; } = Environment.GetEnvironmentVariable("KEYBOARDSWITCHER_INPUT_TESTS") switch
+  {
+    "true" => true,
+    "false" => false,
+    _ => Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true",
+  };
 
   /// <summary>Protects the user of this computer, also if a test is started by hand or by an editor.</summary>
   internal static void AssertAllowed() => Assert.True(
@@ -34,6 +38,9 @@ public sealed class InputDesktop : IDisposable
 
   /// <summary>The text of the large field.</summary>
   internal string Text => Ask("text");
+
+  /// <summary>The text of the password fields.</summary>
+  internal string Passwords => Ask("passwords");
 
   /// <summary>The handle of the layout that is on in the test window.</summary>
   internal nint Layout
@@ -110,13 +117,11 @@ public sealed class InputDesktop : IDisposable
   /// <summary>Waits for a text in the field and shows what is there instead. The text is made by the test.</summary>
   /// <param name="expected">The text.</param>
   /// <param name="getFacts">Returns what else the message of a failure has to tell.</param>
-  internal void AssertText(string expected, Func<string>? getFacts = null)
-  {
-    if (!WaitFor(() => Ask("text") == expected))
-    {
-      Assert.Fail($"Expected \"{expected}\", got \"{Ask("text")}\". Layout {Layout:X}. {Describe()} {getFacts?.Invoke()}");
-    }
-  }
+  internal void AssertText(string expected, Func<string>? getFacts = null) => AssertAnswer("text", expected, getFacts);
+
+  /// <summary>Like <see cref="AssertText"/>, but the text has "|" at the place of the cursor.</summary>
+  internal void AssertTextAndCursor(string expected, Func<string>? getFacts = null) =>
+    AssertAnswer("cursor", expected, getFacts);
 
   public void Dispose()
   {
@@ -142,6 +147,14 @@ public sealed class InputDesktop : IDisposable
       RedirectStandardOutput = true,
     })!;
     Window = nint.Parse(ReadLine(), CultureInfo.InvariantCulture);
+  }
+
+  private void AssertAnswer(string command, string expected, Func<string>? getFacts)
+  {
+    if (!WaitFor(() => Ask(command) == expected))
+    {
+      Assert.Fail($"Expected \"{expected}\", got \"{Ask(command)}\". Layout {Layout:X}. {Describe()} {getFacts?.Invoke()}");
+    }
   }
 
   private void Check(bool isTrue, string problem) => Assert.True(isTrue, isTrue ? null : $"{problem} {Describe()}");
