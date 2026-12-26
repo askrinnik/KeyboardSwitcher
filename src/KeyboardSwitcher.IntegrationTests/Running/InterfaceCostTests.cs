@@ -145,7 +145,7 @@ public sealed class InterfaceCostTests(InputDesktop desktop) : LiveTest(desktop)
   }
 
   /// <summary>Does something that opens a window, and measures the time until that window is usable.</summary>
-  private static nint Open(Process process, string name, Action open, out double milliseconds)
+  internal static nint Open(Process process, string name, Action open, out double milliseconds)
   {
     var before = FindOpen(process);
     nint window = 0;

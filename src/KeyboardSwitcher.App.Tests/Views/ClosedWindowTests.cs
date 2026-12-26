@@ -12,6 +12,7 @@ using KeyboardSwitcher.App.SettingsPages;
 using KeyboardSwitcher.App.Tests.SettingsPages;
 using KeyboardSwitcher.App.Tests.Tray;
 using KeyboardSwitcher.App.Tray;
+using KeyboardSwitcher.Core.Rules;
 
 namespace KeyboardSwitcher.App.Tests.Views;
 
@@ -39,6 +40,8 @@ public sealed class ClosedWindowTests : IDisposable
   private readonly ProblemModel _problems;
   private readonly RuleOfferModel _offers;
   private readonly TrayMenuModel _menu;
+  private readonly SettingsWindowOpener _settings;
+  private HiddenSettings? _created;
 
   public ClosedWindowTests()
   {
@@ -46,6 +49,7 @@ public sealed class ClosedWindowTests : IDisposable
     _problems = new(changes, _ => { }, () => false, new(() => true), action => action(), _clock);
     _offers = new(changes, _ => { }, new(() => true), action => action(), new TimerClock());
     _menu = new(changes, () => { }, () => { }, _offers, _problems);
+    _settings = new(() => _created!);
     _problems.Report(ProgramProblem.HookNotInstalled);
     Assert.True(_clock.RunNext());
     _offers.Offer("Git");
@@ -159,9 +163,15 @@ public sealed class ClosedWindowTests : IDisposable
 
   private void OpenAndCloseSettings(bool hasScreenReader, List<WeakReference> closed)
   {
-    var model = new SettingsModel(_desk.Settings.Changes, AllWindowsTests.CreateSections(_desk));
+    // The program creates all sections for each window, but the desk has only one for the sounds.
+    var changes = _desk.Settings.Changes;
+    var sounds = new SoundFieldsSection(changes, _desk.Sounds, _desk.ProgramFolder, (_, _) => null, error => throw error);
+    var model = new SettingsModel(
+      changes, [.. AllWindowsTests.CreateSections(_desk).Select(section => section == _desk.Section ? sounds : section)]);
     var window = new SettingsWindow(model, _ => { });
-    new WindowInteropHelper(window).EnsureHandle();
+    _created = new(window);
+    _settings.Open();
+    _created = null;
     Arrange(window, SettingsWindow.NormalSize);
     model.OnActivated();
     foreach (var section in model.Sections)
@@ -171,7 +181,8 @@ public sealed class ClosedWindowTests : IDisposable
       Read(window, hasScreenReader);
     }
 
-    window.Close();
+    _settings.Close();
+    Assert.False(_settings.IsOpen);
     closed.Add(new(window));
     closed.Add(new(model));
   }
@@ -198,5 +209,23 @@ public sealed class ClosedWindowTests : IDisposable
 
     static int Count(AutomationPeer peer) =>
       (peer.GetName().Length > 0 ? 1 : 0) + (peer.GetChildren()?.Sum(Count) ?? 0);
+  }
+
+  /// <summary>The real window, which gets its handle but does not appear.</summary>
+  private sealed class HiddenSettings(SettingsWindow window) : ISettingsWindow
+  {
+    public event EventHandler? Closed
+    {
+      add => window.Closed += value;
+      remove => window.Closed -= value;
+    }
+
+    public void BringToFront() => new WindowInteropHelper(window).EnsureHandle();
+
+    public void ShowRule(WordRule rule) => window.ShowRule(rule);
+
+    public void ShowSection(Type section) => window.ShowSection(section);
+
+    public void Close() => window.Close();
   }
 }

@@ -207,14 +207,33 @@ The first menu loads WPF and its theme, so it takes much longer than the later o
 | After 5 menus and settings windows | 171 / 169 / 170 MB | 78 / 77 / 79 MB |
 
 The test chooses "Settings" in the menu by UI Automation, like a screen reader. That needs some memory in the program, so
-without it the values after the first menu are a little lower. The memory grows by 2 to 3 MB with each further opening. Five
-rounds are too few to tell whether it stops growing. The next section has longer measurements.
+without it the values after the first menu are a little lower. The next section has longer measurements and tells what a
+part of the growth is.
 
 ## Memory after many windows and many keys
 
-No window and no menu stays in the managed memory after it was closed. The unit tests check that for the settings window
-with all its sections, the menu, the problems and the offer, with and without the objects that WPF creates for a screen
-reader.
+### The real program
+
+An input test opens the windows on a GitHub-hosted runner and reads the values from outside. The managed memory is read
+after full collections. One CI run of 2026-12-26, after 1 / 10 / 50 / 100 rounds:
+
+| Round | Managed memory | Private memory | Handles |
+|---|---|---|---|
+| Menu | 11.25 / 11.33 / 11.36 / 11.19 MB | 65 / 71 / 67 / 62 MB | 630 / 686 / 699 / 697 |
+| Menu, then settings by UI Automation | 12.23 / 13.76 / 19.72 / 26.70 MB | 74 / 84 / 108 / 111 MB | 663 / 680 / 682 / 654 |
+
+- **Menu:** the growth ends within the first 10 menus.
+- **Menu and settings by UI Automation:** the managed memory grew by 0.147 MB with each round and did not stop. The test
+  itself explains it: it held each menu item that it had read, and WPF keeps the whole menu as long as another program
+  holds a part of it. An experiment with menus that are never shown and a client in another process gave 0.146 MB for each
+  menu. All 60 menus left the memory when the client released its objects.
+- **Settings without UI Automation:** not measured in the real program yet. So it is not proved that nothing of a visible
+  settings window stays.
+
+### Windows that are never shown
+
+In the unit tests no closed window stays in the managed memory. They check the settings window with all its sections, the
+menu, the problems and the offer, with and without the objects that WPF creates for a screen reader.
 
 The numbers are from one computer with Windows 11 and two graphics cards, Release build, on 2026-12-26. Each row is a test
 process of its own. Its windows have a real handle but are never shown, so opening on the screen is not measured here. The
@@ -234,14 +253,16 @@ managed memory is read after full collections. The values are after 1 / 10 / 50 
 | Offer, drawn by software | 3.97 / 4.00 / 4.00 / 4.00 MB | 84 / 82 / 86 / 83 MB | 477 / 477 / 475 / 473 |
 
 - **Managed memory:** the growth ends within the first 10 windows. It is the smallest part, about 4 MB.
-- **Private memory:** it goes up and down by some 10 MB; the cause was not measured. Drawn by software it did not grow in 200 settings windows and 400 messages. The objects for a screen
-  reader made no clear difference.
+- **Private memory:** it goes up and down by some 10 MB; the cause was not measured. Drawn by software it did
+  not grow in 200 settings windows and 400 messages. The objects for a screen reader made no clear difference.
 - **GDI and USER objects:** at most 13 and 17, without growth.
 - **Handles:** with the graphics card each settings window leaves two handles, a section and a mutex, and each other window
   about one. This did not end in 1,000 settings windows: from the 100th to the 1,000th the process got 1,799 handles and 51 MB
   of private memory more. Drawn by software it got 1 handle and no memory more. In these two runs the
   theme was a part of each window and not of the application. An empty window of WPF leaves such handles too, so they do not
   come from the code of the program. The driver of the graphics card is the likely cause, but that is not proved.
+
+### Typing
 
 The typing was measured with all threads of the program, but without the real Windows, and without a window. 300,000 keys are
 about 17 hours of fast typing without a break (300 keys a minute).
