@@ -46,18 +46,32 @@ public sealed class LoopbackConnectionsTests : IDisposable
 
   [Theory]
   [Trait("Requirement", "SEC-1")]
-  [InlineData("localhost", true)]
+  [InlineData("localhost", "127.0.0.1", true)]
 
   // Also this computer, but not one of the allowed hosts.
-  [InlineData("127.0.0.2", false)]
-  public async Task Export_Host_IsReachedOnlyIfAllowed(string host, bool isReached)
+  [InlineData("127.0.0.2", "127.0.0.2", false)]
+  public async Task Export_Host_IsReachedOnlyIfAllowed(string host, string listeningAddress, bool isReached)
   {
-    await using var receiver = await TestReceiver.StartAsync(address: IPAddress.Any);
+    await using var receiver = await TestReceiver.StartAsync(address: IPAddress.Parse(listeningAddress));
 
     Assert.Equal(isReached, Export($"http://{host}:{receiver.Port}"));
 
-    Assert.Equal(isReached ? 1 : 0, receiver.Connections);
+    var connections = receiver.Connections;
+    Assert.Equal(isReached ? 1 : 0, connections);
+
+    // The exporter's own client reaches the receiver, so a refusal does not come from a missing receiver.
+    Assert.True(Export($"http://{listeningAddress}:{receiver.Port}", isAsInTheProgram: false));
+    Assert.Equal(connections + 1, receiver.Connections);
   }
+
+  [Theory]
+  [Trait("Requirement", "SEC-1")]
+  [InlineData("0.0.0.0")]
+  [InlineData("::")]
+  [InlineData("192.0.2.1")]
+  public async Task StartReceiver_AddressIsNotLoopback_IsRefused(string address) =>
+    await Assert.ThrowsAsync<ArgumentException>(
+      nameof(address), () => TestReceiver.StartAsync(address: IPAddress.Parse(address)));
 
   [Theory]
   [Trait("Requirement", "TEL-1")]
@@ -168,7 +182,7 @@ public sealed class LoopbackConnectionsTests : IDisposable
   }
 
   /// <summary>Sends one trace and returns whether the receiver took it.</summary>
-  private bool Export(string address, int? timeoutMilliseconds = null)
+  private bool Export(string address, int? timeoutMilliseconds = null, bool isAsInTheProgram = true)
   {
     var options = new OtlpExporterOptions
     {
@@ -176,7 +190,11 @@ public sealed class LoopbackConnectionsTests : IDisposable
       Protocol = OtlpExportProtocol.Grpc,
       TimeoutMilliseconds = timeoutMilliseconds ?? (int)Guard.Time.TotalMilliseconds,
     };
-    _connections.Use(options);
+    if (isAsInTheProgram)
+    {
+      _connections.Use(options);
+    }
+
     using var exporter = new OtlpTraceExporter(options);
     using var activity = new Activity("test").Start();
     return exporter.Export(new Batch<Activity>([activity], 1)) == ExportResult.Success;

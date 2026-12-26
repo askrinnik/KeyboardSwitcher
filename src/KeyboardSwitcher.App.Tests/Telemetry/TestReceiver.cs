@@ -65,10 +65,18 @@ internal sealed class TestReceiver : IAsyncDisposable
   };
 
   /// <summary>Starts a receiver. <paramref name="configure"/> can add steps before the requests, for example TLS.</summary>
+  /// <exception cref="ArgumentException">Other computers could reach the address.</exception>
   public static async Task<TestReceiver> StartAsync(
     HttpProtocols protocols = HttpProtocols.Http2, IPAddress? address = null, Action<ListenOptions>? configure = null)
   {
-    var receiver = new TestReceiver(protocols, address ?? IPAddress.Loopback, configure);
+    address ??= IPAddress.Loopback;
+    if (!IPAddress.IsLoopback(address))
+    {
+      // The firewall of Windows would ask the user for a permission.
+      throw new ArgumentException($"A test receiver may only listen on a loopback address, not on {address}.", nameof(address));
+    }
+
+    var receiver = new TestReceiver(protocols, address, configure);
     await receiver._server.StartAsync(TestContext.Current.CancellationToken);
     return receiver;
   }
