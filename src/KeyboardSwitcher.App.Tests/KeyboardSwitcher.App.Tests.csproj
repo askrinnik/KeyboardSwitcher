@@ -8,5 +8,15 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\KeyboardSwitcher.App\KeyboardSwitcher.App.csproj" />
+    <Compile Include="..\KeyboardSwitcher.Core.Tests\Correction\FakeTime.cs" Link="Fakes\FakeTime.cs" />
+    <Compile Include="..\KeyboardSwitcher.Core.Tests\Layouts\StandardLayouts.cs" Link="Fakes\StandardLayouts.cs" />
+    <Compile Include="..\KeyboardSwitcher.Windows.Tests\Focus\FakeFieldReader.cs" Link="Fakes\FakeFieldReader.cs" />
+    <Compile Include="..\KeyboardSwitcher.Windows.Tests\Focus\FakeFocusSystem.cs" Link="Fakes\FakeFocusSystem.cs" />
+    <Compile Include="..\KeyboardSwitcher.Windows.Tests\Guard.cs" Link="Fakes\Guard.cs" />
+    <Compile Include="..\KeyboardSwitcher.Windows.Tests\Input\FakeInputSystem.cs" Link="Fakes\FakeInputSystem.cs" />
+    <Compile Include="..\KeyboardSwitcher.Windows.Tests\Input\HookEvents.cs" Link="Fakes\HookEvents.cs" />
+    <Compile Include="..\KeyboardSwitcher.Windows.Tests\Layouts\FakeLayoutSystem.cs" Link="Fakes\FakeLayoutSystem.cs" />
+    <Compile Include="..\KeyboardSwitcher.Windows.Tests\Replacement\FakeProgram.cs" Link="Fakes\FakeProgram.cs" />
+    <Compile Include="..\KeyboardSwitcher.Windows.Tests\Selection\FakeClipboard.cs" Link="Fakes\FakeClipboard.cs" />
   </ItemGroup>
 </Project>

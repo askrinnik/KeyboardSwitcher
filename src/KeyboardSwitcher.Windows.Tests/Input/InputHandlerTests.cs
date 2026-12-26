@@ -89,6 +89,47 @@ public sealed class InputHandlerTests : IDisposable
     Assert.Equal(before + expected, _recorder.Moves);
   }
 
+  [Theory]
+  [InlineData(LeftShift, new byte[] { 0x12 }, true)]
+  [InlineData(0xA4, new byte[] { 0x10 }, true)]
+  [InlineData(RightShift, new byte[] { 0x11 }, true)]
+  [InlineData(LeftCtrl, new byte[] { 0x10 }, true)]
+  [InlineData(0x20, new byte[] { 0x5B }, true)]
+  [InlineData(0x20, new byte[] { 0x5C, 0x10 }, true)]
+  [InlineData(0x5B, new byte[] { }, true)]
+  [InlineData(0xC0, new byte[] { }, true)]
+  [InlineData(0x15, new byte[] { }, true)]
+  [InlineData(0x1A, new byte[] { }, true)]
+  [InlineData(LeftShift, new byte[] { }, false)]
+  [InlineData(RightAlt, new byte[] { 0x11 }, false)]
+  [InlineData(0x20, new byte[] { 0x10 }, false)]
+  [InlineData(A, new byte[] { 0x10, 0x12 }, false)]
+  [Trait("Requirement", "FR-70")]
+  public void HandleKey_KeyThatCanSwitchTheLayout_IsAnnounced(byte key, byte[] down, bool isExpected)
+  {
+    _system.Down.UnionWith(down);
+
+    // Windows switches at the press or at the release, depending on the keys.
+    _handler.HandleKey(Hook(key));
+    Assert.Equal(isExpected ? 1 : 0, _recorder.LayoutKeys);
+    _handler.HandleKey(Hook(key, isDown: false));
+    Assert.Equal(isExpected ? 2 : 0, _recorder.LayoutKeys);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-65")]
+  [Trait("Requirement", "FR-70")]
+  public void HandleKey_HeldLayoutKey_IsAnnouncedWhenWindowsGetsIt()
+  {
+    HoldKeys();
+
+    Assert.True(_handler.HandleKey(Hook(0x5B)));
+    Assert.Equal(0, _recorder.LayoutKeys);
+
+    _handler.HandleKey(Own(0x5B));
+    Assert.Equal(1, _recorder.LayoutKeys);
+  }
+
   [Fact]
   [Trait("Requirement", "SEC-4")]
   public void HandleRawMouse_Click_TellsThatTheFocusMayMove()

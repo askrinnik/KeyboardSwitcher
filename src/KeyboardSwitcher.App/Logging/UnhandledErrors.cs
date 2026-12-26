@@ -1,20 +1,20 @@
 using System.Runtime.CompilerServices;
-using System.Windows.Threading;
 
 namespace KeyboardSwitcher.App.Logging;
 
 /// <summary>
-/// Logs the errors that no code handled: of the user interface, of tasks and of all threads. It does not handle them, so
-/// the process still ends where .NET wants it, and Windows removes the keyboard hook (NFR-6).
+/// Logs the errors that no code handled: of the user interface, of tasks and of all threads. After an error of a thread
+/// it also ends the process, because .NET would write the message of the error, which can contain typed text, to the
+/// event log of Windows and to an error report (SEC-3).
 /// </summary>
 public sealed class UnhandledErrors : IDisposable
 {
-  // The hook still exists while the process ends, so a longer wait would hold the keyboard.
   private static readonly TimeSpan FlushTimeout = TimeSpan.FromSeconds(1);
 
   private readonly ProgramLog _log;
   private readonly LogFiles _files;
-  private readonly Dispatcher _dispatcher;
+  private readonly Action _release;
+  private readonly Action _endProcess;
 
   // An error of the user interface comes a second time as an error of its thread.
   private volatile Exception? _lastOfInterface;
@@ -22,30 +22,31 @@ public sealed class UnhandledErrors : IDisposable
   /// <summary>Starts to listen.</summary>
   /// <param name="log">The log.</param>
   /// <param name="files">The files of the log. They are completed before the process ends.</param>
-  /// <param name="dispatcher">The dispatcher of the user interface.</param>
-  public UnhandledErrors(ProgramLog log, LogFiles files, Dispatcher dispatcher)
+  /// <param name="release">
+  /// Gives the keyboard and the clipboard back. It has to have a limit, because the thread with the error can hold a lock.
+  /// </param>
+  /// <param name="endProcess">Ends the process at once.</param>
+  public UnhandledErrors(ProgramLog log, LogFiles files, Action release, Action endProcess)
   {
-    ArgumentNullException.ThrowIfNull(dispatcher);
-
     _log = log;
     _files = files;
-    _dispatcher = dispatcher;
-    _dispatcher.UnhandledException += OnInterfaceError;
+    _release = release;
+    _endProcess = endProcess;
     TaskScheduler.UnobservedTaskException += OnTaskError;
     AppDomain.CurrentDomain.UnhandledException += OnThreadError;
   }
 
   public void Dispose()
   {
-    _dispatcher.UnhandledException -= OnInterfaceError;
     TaskScheduler.UnobservedTaskException -= OnTaskError;
     AppDomain.CurrentDomain.UnhandledException -= OnThreadError;
   }
 
-  internal void OnInterfaceError(object sender, DispatcherUnhandledExceptionEventArgs e)
+  /// <summary>Logs an error of the user interface. The dispatcher of WPF reports it before the process ends.</summary>
+  public void OnInterfaceError(Exception exception)
   {
-    _lastOfInterface = e.Exception;
-    _log.OnUnhandledError(ErrorOrigin.UserInterface, e.Exception);
+    _lastOfInterface = exception;
+    _log.OnUnhandledError(ErrorOrigin.UserInterface, exception);
   }
 
   internal void OnTaskError(object? sender, UnobservedTaskExceptionEventArgs e) =>
@@ -53,14 +54,22 @@ public sealed class UnhandledErrors : IDisposable
 
   internal void OnThreadError(object sender, UnhandledExceptionEventArgs e)
   {
-    // Other languages can throw objects that are not exceptions.
-    var exception = e.ExceptionObject as Exception ?? new RuntimeWrappedException(e.ExceptionObject);
-    if (!ReferenceEquals(exception, _lastOfInterface))
+    try
     {
-      _log.OnUnhandledError(ErrorOrigin.Thread, exception);
-    }
+      // Other languages can throw objects that are not exceptions.
+      var exception = e.ExceptionObject as Exception ?? new RuntimeWrappedException(e.ExceptionObject);
+      if (!ReferenceEquals(exception, _lastOfInterface))
+      {
+        _log.OnUnhandledError(ErrorOrigin.Thread, exception);
+      }
 
-    // The process ends directly after this method.
-    _files.Flush(FlushTimeout);
+      // If the release hangs or fails, the reason of the end is on the disk already.
+      _files.Flush(FlushTimeout);
+      _release();
+    }
+    finally
+    {
+      _endProcess();
+    }
   }
 }

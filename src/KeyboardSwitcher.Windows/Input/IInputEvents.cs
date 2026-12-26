@@ -15,6 +15,12 @@ public interface IInputEvents
   /// </summary>
   public void OnFocusMayMove();
 
+  /// <summary>
+  /// A key that can switch the layout went to Windows, for example the second key of Alt+Shift. The switch itself comes a
+  /// little later. The method has to return at once.
+  /// </summary>
+  public void OnLayoutMayChange();
+
   /// <summary>Something failed. The input thread goes on.</summary>
   /// <param name="problem">The problem.</param>
   /// <param name="exceptionType">

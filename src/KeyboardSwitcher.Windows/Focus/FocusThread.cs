@@ -13,7 +13,7 @@ namespace KeyboardSwitcher.Windows.Focus;
 /// <remarks>
 /// <code>
 /// events of Windows ----------------\
-/// ExpectChange, ChangeSettings ------+--> FocusTracker --> IFocusEvents
+/// Expect..., ChangeSettings ---------+--> FocusTracker --> IFocusEvents
 /// regular check --------------------/        |     ^
 ///                                            v     |
 ///                                       FieldQuestions --> UI Automation
@@ -36,6 +36,7 @@ public sealed class FocusThread : IDisposable
   private Thread? _thread;
   private LayoutSettings? _newSettings;
   private int _isChangeExpected;
+  private int _isLayoutChangeExpected;
   private volatile bool _isStopRequested;
   private bool _isWakeClosed;
 
@@ -99,6 +100,16 @@ public sealed class FocusThread : IDisposable
   public void ExpectChange()
   {
     Volatile.Write(ref _isChangeExpected, 1);
+    Wake();
+  }
+
+  /// <summary>
+  /// Tells that Windows has just got a key that can switch the layout. The layout is then read at once and often for a
+  /// moment, because the next letters belong to the new one. It never waits, so the keyboard hook can call it.
+  /// </summary>
+  public void ExpectLayoutChange()
+  {
+    Volatile.Write(ref _isLayoutChangeExpected, 1);
     Wake();
   }
 
@@ -194,6 +205,11 @@ public sealed class FocusThread : IDisposable
     if (Interlocked.Exchange(ref _isChangeExpected, 0) != 0)
     {
       Do(_tracker.ExpectChange);
+    }
+
+    if (Interlocked.Exchange(ref _isLayoutChangeExpected, 0) != 0)
+    {
+      Do(_tracker.ExpectLayoutChange);
     }
   }
 

@@ -1,0 +1,458 @@
+using KeyboardSwitcher.App.Running;
+using KeyboardSwitcher.App.Settings;
+using KeyboardSwitcher.App.Tests.Logging;
+using KeyboardSwitcher.App.Tests.Telemetry;
+using KeyboardSwitcher.Core.Correction;
+using KeyboardSwitcher.Core.Rules;
+using KeyboardSwitcher.Core.Settings;
+using KeyboardSwitcher.Windows.Tests;
+using KeyboardSwitcher.Windows.Tests.Input;
+using KeyboardSwitcher.Windows.Tests.Layouts;
+
+namespace KeyboardSwitcher.App.Tests.Running;
+
+/// <summary>The whole program with its real threads, files and data, but without the real Windows.</summary>
+/// <remarks>The corrections count for the metrics, which are global in the process.</remarks>
+[Collection(TelemetryGroup.Name)]
+public sealed class SwitcherProgramTests : IDisposable
+{
+  private readonly string _instance = $"KeyboardSwitcherTests-{Guid.NewGuid()}";
+  private readonly LogDirectory _directory = new();
+  private readonly InterfaceRecorder _interface = new();
+  private readonly FakeWindows _windows = new();
+  private SwitcherProgram _program;
+
+  public SwitcherProgramTests()
+  {
+    CopyData();
+    _program = Create(_windows);
+  }
+
+  private string SettingsPath => Path.Combine(_directory.ProgramFolder, "settings.json");
+
+  public void Dispose()
+  {
+    _program.Dispose();
+    _directory.Dispose();
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-13")]
+  [Trait("Requirement", "FR-76")]
+  public void Start_WrongWord_IsCorrectedLoggedAndReported()
+  {
+    var inputThread = 0;
+    var reportThread = 0;
+    _interface.OnReport = () => reportThread = Environment.CurrentManagedThreadId;
+
+    Assert.True(_program.Start());
+    _windows.WaitForField();
+    inputThread = _windows.OnInputThread(_ => Environment.CurrentManagedThreadId);
+    _windows.Type("ghbdtn ");
+    _windows.WaitUntilIdle();
+
+    Guard.WaitFor(() => reportThread != 0);
+    Assert.Equal("привет ", _windows.Program.Screen);
+    Assert.True(Assert.Single(_interface.Corrections).IsTextChanged);
+    Assert.NotEqual(inputThread, reportThread);
+    Assert.Empty(_interface.Problems);
+
+    _program.Dispose();
+    var log = _directory.ReadAll();
+    Assert.Contains("Correction Automatic: Completed", log, StringComparison.Ordinal);
+    Assert.DoesNotContain("привет", log, StringComparison.OrdinalIgnoreCase);
+    Assert.DoesNotContain("ghbdtn", log, StringComparison.OrdinalIgnoreCase);
+  }
+
+  [Fact]
+  [Trait("Requirement", "NFR-1")]
+  [Trait("Requirement", "SEC-5")]
+  public void Start_HookIsInstalled_DataAndLayoutsWereReadyBefore()
+  {
+    Assert.True(_program.Start());
+
+    // Only the window is not known yet.
+    Assert.Equal(AutoCorrectionObstacles.ForeignLayout, _windows.FirstObstacles);
+    Assert.True(_program.State is { IsHookInstalled: true, Layouts.Working: not null });
+
+    _program.Dispose();
+    var log = _directory.ReadAll();
+    var steps = new[] { "Settings: ", "Keyboard hook installed ", "Started: ", "Stopped" };
+    var places = steps.Select(step => log.IndexOf(step, StringComparison.Ordinal)).ToArray();
+    Assert.DoesNotContain(-1, places);
+    Assert.Equal(places.Order(), places);
+  }
+
+  [Theory]
+  [InlineData("words.ru.dat", false)]
+  [InlineData("trigrams.en.dat", false)]
+  [InlineData("words.en.dat", true)]
+  [InlineData("trigrams.ru.dat", true)]
+  [Trait("Requirement", "FR-30")]
+  [Trait("Requirement", "FR-71")]
+  public void Start_DataMissingOrDamaged_OnlyTheHotkeyCorrects(string name, bool isDamaged)
+  {
+    var path = Path.Combine(_directory.ProgramFolder, "data", name);
+    if (isDamaged)
+    {
+      File.WriteAllBytes(path, File.ReadAllBytes(path)[..100]);
+    }
+    else
+    {
+      File.Delete(path);
+    }
+
+    Assert.True(_program.Start());
+    _windows.WaitForField();
+    _windows.Type("ghbdtn");
+    _windows.WaitUntilIdle();
+    Assert.Equal("ghbdtn", _windows.Program.Screen);
+
+    _windows.Press(HookEvents.Pause, HookEvents.PauseScan);
+    _windows.WaitUntilIdle();
+    Assert.Equal("привет", _windows.Program.Screen);
+
+    Assert.True(_program.State!.Obstacles.HasFlag(AutoCorrectionObstacles.MissingData));
+    Guard.WaitFor(() => _interface.Problems.Contains(ProgramProblem.DataNotLoaded));
+    _program.Dispose();
+    Assert.Contains("[ERR] Language data not loaded: ", _directory.ReadAll(), StringComparison.Ordinal);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-84")]
+  public void ChangeSettings_WhileRunning_ChangesAllPartsAndTheFile()
+  {
+    Assert.True(_program.Start());
+    _windows.WaitForField();
+
+    Assert.Null(_program.ChangeSettings(settings => settings with { IsAutoCorrectionOn = false }));
+    _windows.Type("ghbdtn ");
+    _windows.WaitUntilIdle();
+    Assert.Equal("ghbdtn ", _windows.Program.Screen);
+    Assert.True(_program.State!.Obstacles.HasFlag(AutoCorrectionObstacles.TurnedOff));
+
+    Assert.Null(_program.ChangeSettings(settings => settings with { IsAutoCorrectionOn = true }));
+    _windows.Type("ghbdtn ");
+    _windows.WaitUntilIdle();
+    Assert.Equal("ghbdtn привет ", _windows.Program.Screen);
+
+    Assert.Null(_program.ChangeSettings(settings => settings with { Log = new LogSettings { IsOn = false } }));
+    Guard.WaitFor(() => _interface.States.Last().Settings is { IsAutoCorrectionOn: true, Log.IsOn: false });
+    Assert.False(new SettingsStore(_directory.ProgramFolder).Load().Settings.Log.IsOn);
+    _program.Dispose();
+    Assert.DoesNotContain("Stopped", _directory.ReadAll(), StringComparison.Ordinal);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-58")]
+  public void ChangeSettings_RulesInConflict_AreReported()
+  {
+    Assert.True(_program.Start());
+    Assert.True(WordRule.TryCreate("привет", WordRuleAction.DoNotCorrect, out var keep, out _));
+    Assert.True(WordRule.TryCreate("ghbdtn", WordRuleAction.AlwaysThisVariant, out var correct, out _));
+
+    _program.ChangeSettings(settings => settings with { WordRules = [keep, correct] });
+
+    Guard.WaitFor(() => _interface.Problems.Contains(ProgramProblem.RulesInConflict));
+  }
+
+  [Fact]
+  [Trait("Requirement", "CFG-1")]
+  public void ChangeSettings_FolderIsReadOnly_AppliesAndReports()
+  {
+    Assert.True(_program.Start());
+    _directory.DenyWriting(true);
+    try
+    {
+      Assert.NotNull(_program.ChangeSettings(settings => settings with { IsAutoCorrectionOn = false }));
+
+      Assert.False(_program.State!.Settings.IsAutoCorrectionOn);
+      Guard.WaitFor(() => _interface.Problems.Contains(ProgramProblem.SettingsNotSaved));
+    }
+    finally
+    {
+      _directory.DenyWriting(false);
+    }
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-2")]
+  public void Start_LayoutAddedAfterTheAutomaticChoice_KeepsTheChoice()
+  {
+    Assert.True(_program.Start());
+    _program.Dispose();
+
+    var windows = new FakeWindows
+    {
+      Layouts = FakeLayoutSystem.With(FakeLayoutSystem.Dvorak, FakeLayoutSystem.English, FakeLayoutSystem.Russian),
+    };
+    _program = Create(windows);
+    Assert.True(_program.Start());
+
+    Assert.Equal("00000409", _program.State!.Settings.Layouts.English?.Value);
+    Assert.NotNull(_program.State.Layouts.Working);
+    Assert.Empty(_interface.Problems);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-2")]
+  [Trait("Requirement", "FR-6")]
+  public void Run_LayoutsComeAndGo_AreReportedChosenAndReportedAgain()
+  {
+    var installed = _windows.Layouts.Installed;
+    installed.Remove(FakeLayoutSystem.Russian);
+    Assert.True(_program.Start());
+    Guard.WaitFor(() => _interface.Problems.SequenceEqual([ProgramProblem.LayoutNotChosen]));
+    Assert.True(_program.State!.Obstacles.HasFlag(AutoCorrectionObstacles.MissingLayout));
+
+    installed.Add(FakeLayoutSystem.Russian);
+    Guard.WaitFor(() => _program.State.Settings.Layouts.Russian?.Value == "00000419");
+    Guard.WaitFor(() => !_program.State.Obstacles.HasFlag(AutoCorrectionObstacles.MissingLayout));
+
+    installed.Remove(FakeLayoutSystem.Russian);
+    Guard.WaitFor(
+      () => _interface.Problems.SequenceEqual([ProgramProblem.LayoutNotChosen, ProgramProblem.LayoutRemoved]));
+    Guard.WaitFor(() => _program.State.Obstacles.HasFlag(AutoCorrectionObstacles.MissingLayout));
+  }
+
+  [Fact]
+  [Trait("Requirement", "CFG-2")]
+  public void Start_SettingsOfANewerVersion_AreNotReplacedByTheAutomaticChoice()
+  {
+    const string Content = """{ "schemaVersion": 1000 }""";
+    File.WriteAllText(SettingsPath, Content);
+
+    Assert.True(_program.Start());
+    _program.Dispose();
+
+    Assert.Equal(Content, File.ReadAllText(SettingsPath));
+  }
+
+  [Fact]
+  [Trait("Requirement", "CFG-2")]
+  public void Start_SettingsDamaged_StartsWithTheDefaultsAndReports()
+  {
+    File.WriteAllText(SettingsPath, "{");
+
+    Assert.True(_program.Start());
+
+    Assert.True(_program.State!.Settings.IsAutoCorrectionOn);
+    Guard.WaitFor(() => _interface.Problems.SequenceEqual([ProgramProblem.SettingsNotLoaded]));
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-100")]
+  public void Start_SecondInstance_ChangesNothingUntilTheFirstEnds()
+  {
+    Assert.True(_program.Start());
+    var windows = new FakeWindows();
+    using (var second = Create(windows))
+    {
+      Assert.False(second.Start());
+      Assert.Null(second.State);
+      Assert.Null(windows.FirstObstacles);
+    }
+
+    _program.Dispose();
+    using var third = Create(windows);
+    Assert.True(third.Start());
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-101")]
+  public void Start_PuntoSwitcherRuns_IsReportedOnce()
+  {
+    _windows.OtherProcess = "punto";
+
+    Assert.True(_program.Start());
+
+    Guard.WaitFor(() => _interface.Problems.SequenceEqual([ProgramProblem.PuntoSwitcherRunning]));
+    _program.Dispose();
+    Assert.Contains("[WRN] Punto Switcher is running", _directory.ReadAll(), StringComparison.Ordinal);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-101")]
+  public void Look_PuntoSwitcherStartsLater_IsFoundOnce()
+  {
+    var found = 0;
+    using var watch = new PuntoSwitcherWatch(_windows, () => Interlocked.Increment(ref found), TimeProvider.System);
+    watch.Look();
+    Assert.Equal(0, found);
+
+    _windows.OtherProcess = "punto";
+    watch.Look();
+    watch.Look();
+    Assert.Equal(1, found);
+  }
+
+  [Fact]
+  [Trait("Requirement", "NFR-6")]
+  public void Start_NoHook_KeepsRunningAndReports()
+  {
+    _windows.Input.CanInstallHook = false;
+
+    Assert.True(_program.Start());
+
+    Assert.False(_program.State!.IsHookInstalled);
+    Guard.WaitFor(() => _interface.Problems.SequenceEqual([ProgramProblem.HookNotInstalled]));
+    Assert.Null(_program.ChangeSettings(settings => settings with { IsLetterCaseCorrectionOn = false }));
+    Guard.WaitFor(() => _program.State.ActiveLayout?.Handle == FakeLayoutSystem.English);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-70")]
+  [Trait("Requirement", "FR-71")]
+  public void Run_FocusAndLayoutChange_TheStateFollows()
+  {
+    Assert.True(_program.Start());
+    Guard.WaitFor(() => _program.State!.ActiveLayout?.Handle == FakeLayoutSystem.English);
+
+    _windows.Layouts.Active = FakeLayoutSystem.Russian;
+    Guard.WaitFor(() => _interface.States.Last().ActiveLayout?.Handle == FakeLayoutSystem.Russian);
+
+    _windows.Focus.Focus(2, new() { FocusedClass = "Edit", HasPasswordStyle = true });
+    Guard.WaitFor(() => _interface.States.Last().Obstacles.HasFlag(AutoCorrectionObstacles.PasswordField));
+  }
+
+  [Fact]
+  [Trait("Requirement", "NFR-6")]
+  public void OnCorrection_InterfaceFails_IsLoggedAndTheNextEventComes()
+  {
+    _interface.OnReport = () => throw new InvalidTimeZoneException("Секрет");
+    Assert.True(_program.Start());
+    _windows.WaitForField();
+
+    _windows.Type("ghbdtn ");
+    _windows.WaitUntilIdle();
+    _program.ChangeSettings(settings => settings with { IsAutoCorrectionOn = false });
+
+    Guard.WaitFor(() => !_interface.States.Last().Settings.IsAutoCorrectionOn);
+    _program.Dispose();
+    var log = _directory.ReadAll();
+    Assert.Contains(
+      "Unhandled error, UserInterface: System.InvalidTimeZoneException", log, StringComparison.Ordinal);
+    Assert.DoesNotContain("Секрет", log, StringComparison.Ordinal);
+  }
+
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  [Trait("Requirement", "NFR-6")]
+  [Trait("Requirement", "FR-65")]
+  public async Task Dispose_KeysAreHeld_SendsThemAndEndsAllParts(bool isCrash)
+  {
+    using var mayReplace = new ManualResetEventSlim();
+    using var isReplacing = new ManualResetEventSlim();
+    _windows.OnReplace = () =>
+    {
+      isReplacing.Set();
+      mayReplace.Wait(Guard.Time);
+    };
+    Assert.True(_program.Start());
+    _windows.WaitForField();
+    _windows.Type("ghbdtn ");
+    Assert.True(isReplacing.Wait(Guard.Time, TestContext.Current.CancellationToken));
+    _windows.Type("f");
+
+    var end = Task.Run(
+      () =>
+      {
+        if (isCrash)
+        {
+          _program.Errors!.OnThreadError(this, new(new IOException("Секрет"), isTerminating: true));
+        }
+        else
+        {
+          _program.Dispose();
+        }
+      },
+      TestContext.Current.CancellationToken);
+    Guard.WaitFor(() => _windows.Input.Hook is null);
+    mayReplace.Set();
+    await end.WaitAsync(Guard.Time, TestContext.Current.CancellationToken);
+
+    // On a very slow computer the threads end after the limit.
+    Guard.WaitFor(() => _windows.Clipboard.IsDisposed && _windows.Focus.Stops == 1);
+    Assert.Empty(_windows.Program.Down);
+
+    // The correction had not begun, so it is given up, but the space and the letter are there.
+    Assert.Equal("ghbdtn f", _windows.Program.Screen);
+    Assert.Equal(isCrash ? 1 : 0, _windows.Ends);
+    var log = _directory.ReadAll();
+    Assert.EndsWith("Stopped", log.TrimEnd(), StringComparison.Ordinal);
+    Assert.Equal(isCrash, log.Contains("Unhandled error, Thread: System.IO.IOException", StringComparison.Ordinal));
+    Assert.DoesNotContain("Секрет", log, StringComparison.Ordinal);
+  }
+
+  [Fact]
+  [Trait("Requirement", "NFR-6")]
+  public void Dispose_ThreadHangs_EndsAfterTheLimitWithACompleteLog()
+  {
+    using var release = new ManualResetEventSlim();
+    Assert.True(_program.Start());
+    _windows.Block(release);
+
+    // Nothing here waits for the thread, so without the limit the test hangs.
+    _program.Dispose();
+    Assert.Contains("[WRN] Not every thread ended in time", _directory.ReadAll(), StringComparison.Ordinal);
+    Assert.EndsWith("Stopped", _directory.ReadAll().TrimEnd(), StringComparison.Ordinal);
+
+    release.Set();
+    Guard.WaitFor(() => _windows.Focus.Stops == 1);
+  }
+
+  [Fact]
+  [Trait("Requirement", "NFR-6")]
+  public void Dispose_BeforeTheStart_StartsNothing()
+  {
+    _program.Dispose();
+
+    Assert.False(_program.Start());
+    Assert.Null(_windows.FirstObstacles);
+    _program.Dispose();
+  }
+
+  [Fact]
+  [Trait("Requirement", "NFR-1")]
+  public void WarmUp_WorkingLayouts_MakesCorrections()
+  {
+    Assert.True(_program.Start());
+    var state = _program.State!;
+
+    var warmUp = EngineWarmUp.Run(
+      new(state.Settings, state.Layouts.Working, LoadCorrector()), TimeProvider.System);
+
+    // The first and the third word, and the one of the hotkey.
+    Assert.Equal(3, warmUp?.Corrections);
+    Assert.Null(EngineWarmUp.Run(new(state.Settings, null, null), TimeProvider.System));
+  }
+
+  [Fact]
+  [Trait("Requirement", "AL-8")]
+  public void ProgramFolder_AfterTheBuild_HasTheDataAndTheLicences()
+  {
+    string[] names =
+    [
+      "LICENSE", "data/README.md", "data/licenses/hunspell-en_US.txt", "data/licenses/hunspell-ru.txt",
+      "data/words.ru.dat", "data/words.en.dat", "data/trigrams.ru.dat", "data/trigrams.en.dat",
+    ];
+
+    Assert.All(names, name => Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, name)), name));
+  }
+
+  private WordCorrector? LoadCorrector() => LanguageData.TryLoad(
+    _directory.ProgramFolder, new(Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, TimeProvider.System));
+
+  private SwitcherProgram Create(FakeWindows windows) =>
+    new(_directory.ProgramFolder, _interface, windows, TimeProvider.System, _instance);
+
+  private void CopyData()
+  {
+    var target = Directory.CreateDirectory(Path.Combine(_directory.ProgramFolder, "data"));
+    foreach (var path in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "data"), "*.dat"))
+    {
+      File.Copy(path, Path.Combine(target.FullName, Path.GetFileName(path)));
+    }
+  }
+}

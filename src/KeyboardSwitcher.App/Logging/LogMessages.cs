@@ -1,6 +1,7 @@
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Detection;
+using KeyboardSwitcher.Core.Layouts;
 using KeyboardSwitcher.Core.Rules;
 using KeyboardSwitcher.Windows.Focus;
 using KeyboardSwitcher.Windows.Input;
@@ -22,6 +23,15 @@ internal static partial class LogMessages
 
   [LoggerMessage(2, LogLevel.Information, "Stopped")]
   public static partial void Stopped(this ILogger logger);
+
+  [LoggerMessage(3, LogLevel.Information, "Keyboard hook installed {Milliseconds} ms after the start of the process")]
+  public static partial void HookInstalled(this ILogger logger, long milliseconds);
+
+  [LoggerMessage(4, LogLevel.Warning, "Not every thread ended in time")]
+  public static partial void StopIncomplete(this ILogger logger);
+
+  [LoggerMessage(5, LogLevel.Warning, "Punto Switcher is running")]
+  public static partial void PuntoSwitcherFound(this ILogger logger);
 
   [LoggerMessage(10, LogLevel.Information, "Settings: {Status}")]
   public static partial void SettingsLoaded(this ILogger logger, SettingsLoadStatus status);
@@ -68,6 +78,12 @@ internal static partial class LogMessages
 
   [LoggerMessage(32, LogLevel.Information, "Working layouts: Russian {Russian}, English {English}")]
   public static partial void WorkingLayouts(this ILogger logger, WorkingLayoutStatus russian, WorkingLayoutStatus english);
+
+  [LoggerMessage(33, LogLevel.Error, "Language data not loaded: {Language}, {Error}")]
+  public static partial void DataNotLoaded(this ILogger logger, Language language, ErrorDetails error);
+
+  [LoggerMessage(34, LogLevel.Warning, "Word rules not used because of a conflict: {Count}")]
+  public static partial void RulesInConflict(this ILogger logger, int count);
 
   [LoggerMessage(40, LogLevel.Warning, "Keyboard hook installed again")]
   public static partial void HookReinstalled(this ILogger logger);

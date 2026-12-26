@@ -469,6 +469,47 @@ public class FocusTrackerTests
     Assert.Equal([FieldState.Unknown, FieldState.Unknown, FieldState.Text], _recorder.TakeStates());
   }
 
+  [Fact]
+  [Trait("Requirement", "FR-70")]
+  public void ExpectLayoutChange_ProgramFollowsLater_IsReadAtOnceAndOftenForAMoment()
+  {
+    FocusText(element: 7);
+    _recorder.Readings.Clear();
+
+    _tracker.ExpectLayoutChange();
+    Assert.Equal(Language.English, Assert.Single(_recorder.Readings).Active.Language);
+
+    _layouts.Active = FakeLayoutSystem.Russian;
+    Assert.InRange(_tracker.TimeToNextCheck, TimeSpan.Zero, FocusTracker.LayoutInterval);
+    Pass(FocusTracker.LayoutInterval);
+    Assert.Equal(Language.Russian, _recorder.Readings.Last().Active.Language);
+
+    // Afterwards only the regular check is left.
+    Pass(FocusTracker.LayoutTime);
+    Pass(FocusTracker.LayoutInterval);
+    Pass(FocusTracker.CheckInterval);
+    _recorder.Readings.Clear();
+    for (var time = TimeSpan.Zero; time < FocusTracker.CheckInterval; time += FocusTracker.LayoutInterval)
+    {
+      Pass(FocusTracker.LayoutInterval);
+    }
+
+    Assert.Single(_recorder.Readings);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-70")]
+  public void ExpectLayoutChange_NoWindow_ReadsNothing()
+  {
+    _tracker.RunDue();
+    _recorder.Readings.Clear();
+
+    _tracker.ExpectLayoutChange();
+    Pass(FocusTracker.LayoutInterval);
+
+    Assert.Empty(_recorder.Readings);
+  }
+
   private void FocusText(long element)
   {
     _system.Focus(Browser);
