@@ -96,6 +96,9 @@ internal sealed partial class ProgramFolder : IDisposable
   /// <summary>Returns the milliseconds from the start of the process to the prepared menu, or an empty text.</summary>
   public string ReadMenuTime() => MenuEntry().Match(ReadLog()).Groups[1].Value;
 
+  /// <summary>Returns what the program says about each opening of its menu.</summary>
+  public string[] ReadMenuOpenings() => [.. OpeningEntry().Matches(ReadLog()).Select(entry => entry.Value)];
+
   /// <summary>Returns the milliseconds from the start of the process to the working hook.</summary>
   public string ReadStartTime() => HookEntry().Match(ReadLog()).Groups[1].Value;
 
@@ -178,6 +181,9 @@ internal sealed partial class ProgramFolder : IDisposable
 
   [GeneratedRegex(@"Menu prepared (\d+) ms")]
   private static partial Regex MenuEntry();
+
+  [GeneratedRegex(@"Menu opened in [^\r\n]+")]
+  private static partial Regex OpeningEntry();
 
   /// <summary>
   /// Describes a program that should have ended. "Stopped" is the last entry of the log. Without it the request did not

@@ -77,7 +77,7 @@ public partial class App : Application
     var offerWindow = new MessageWindow(offers, () => InterfaceTheme.Load(this));
     var problemWindow = new MessageWindow(problems, () => InterfaceTheme.Load(this));
     var menuModel = new TrayMenuModel(changes, OpenSettings, ExitByMenu, offers, problems);
-    menu = new(menuModel, foreground, NotificationArea.FindMenuPosition);
+    menu = new(menuModel, foreground, NotificationArea.FindMenuPosition, program.OnMenuOpened);
     userInterface.OpenSettings = OpenSettings;
     Exit += (_, _) => End();
 
@@ -98,7 +98,7 @@ public partial class App : Application
       // Last, because the hook and the icon are more important than a fast first menu.
       await TrayMenuWarmUp.RunAsync(
         () => InterfaceTheme.Load(this),
-        () => new(menuModel),
+        menu.Prepare,
         () => _end is not null,
         program.OnMenuPrepared,
         program.OnInterfaceError);

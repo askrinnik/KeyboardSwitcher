@@ -38,6 +38,8 @@ public sealed partial class InterfaceCostTests(InputDesktop desktop) : LiveTest(
 
   private const uint CloseMessage = 0x0010;
 
+  private static readonly TimeSpan OpenPatience = TimeSpan.FromSeconds(10);
+
   /// <summary>The window of the open menu is larger than the invisible one that it belongs to.</summary>
   private const int SmallestWindow = 50;
 
@@ -109,7 +111,10 @@ public sealed partial class InterfaceCostTests(InputDesktop desktop) : LiveTest(
     TypingReport.Print("later opening of the menu", menus[1..]);
     TypingReport.Print("first opening of the settings window", windows[..1]);
     TypingReport.Print("later opening of the settings window", windows[1..]);
+    PrintRounds("every opening of the menu", menus);
+    PrintRounds("every opening of the settings window", windows);
     folder.Stop(process);
+    Array.ForEach(folder.ReadMenuOpenings(), entry => TypingReport.Print("the program itself", entry));
 
     Assert.InRange(menus[0], 0, MenuLimit);
   }
@@ -159,6 +164,9 @@ public sealed partial class InterfaceCostTests(InputDesktop desktop) : LiveTest(
     Assert.Equal(0, busy);
   }
 
+  private static void PrintRounds(string name, double[] milliseconds) => TypingReport.Print(
+    name, string.Join(", ", milliseconds.Select(time => time.ToString("F1", CultureInfo.InvariantCulture))) + " ms");
+
   private static void PrintMemory(Process process, string moment)
   {
     Thread.Sleep(SettleTime);
@@ -200,21 +208,37 @@ public sealed partial class InterfaceCostTests(InputDesktop desktop) : LiveTest(
   }
 
   /// <summary>Does something that opens a window, and measures the time until that window is usable.</summary>
+  /// <remarks>
+  /// Without the finer timer each pause between two questions takes up to 16 ms, and so the time is that much too long.
+  /// Since Windows 10 the timer belongs to the process that asks for it, so the program keeps its own.
+  /// </remarks>
   internal static nint Open(Process process, string name, Action open, out double milliseconds)
   {
     var before = FindOpen(process);
-    nint window = 0;
-    var start = Stopwatch.GetTimestamp();
-    open();
-    Assert.True(
-      InputDesktop.WaitFor(() => (window = FindOpen(process).Except(before).FirstOrDefault()) != 0),
-      $"The {name} does not open. {InputDesktop.DescribeForeground()}");
+    Assert.Equal(0u, TimeBeginPeriod(1));
+    try
+    {
+      nint window;
+      var start = Stopwatch.GetTimestamp();
+      open();
+      while ((window = FindOpen(process).Except(before).FirstOrDefault()) == 0)
+      {
+        Assert.True(
+          Stopwatch.GetElapsedTime(start) < OpenPatience,
+          $"The {name} does not open. {InputDesktop.DescribeForeground()}");
+        Thread.Sleep(1);
+      }
 
-    // The thread answers when it has created everything. The first picture can come a moment later.
-    Assert.True(
-      User32.SendMessageTimeout(window, 0, 0, 0, 0, 10_000, out _) != 0, $"The {name} does not answer.");
-    milliseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-    return window;
+      // The thread answers when it has created everything. The first picture can come a moment later.
+      Assert.True(
+        User32.SendMessageTimeout(window, 0, 0, 0, 0, 10_000, out _) != 0, $"The {name} does not answer.");
+      milliseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+      return window;
+    }
+    finally
+    {
+      _ = TimeEndPeriod(1);
+    }
   }
 
   private static InvokePattern FindSettings(nint menu)
@@ -236,6 +260,14 @@ public sealed partial class InterfaceCostTests(InputDesktop desktop) : LiveTest(
       && place.Right - place.Left > SmallestWindow
       && place.Bottom - place.Top > SmallestWindow),
   ];
+
+  [LibraryImport("winmm.dll", EntryPoint = "timeBeginPeriod")]
+  [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+  private static partial uint TimeBeginPeriod(uint milliseconds);
+
+  [LibraryImport("winmm.dll", EntryPoint = "timeEndPeriod")]
+  [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+  private static partial uint TimeEndPeriod(uint milliseconds);
 
   [LibraryImport("user32.dll", EntryPoint = "LoadCursorW")]
   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

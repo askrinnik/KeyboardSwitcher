@@ -21,8 +21,12 @@ namespace KeyboardSwitcher.App.Tray;
 /// <param name="model">The content.</param>
 /// <param name="foreground">Remembers the window of the user.</param>
 /// <param name="getPosition">Returns the point of the screen in pixels, see <see cref="NotificationArea"/>.</param>
+/// <param name="onOpened">Gets the times of an opening when the menu is there and the thread has nothing else to do.</param>
 internal sealed class TrayMenuWindow(
-  TrayMenuModel model, ForegroundWindow foreground, Func<(int X, int Y)> getPosition) : IDisposable
+  TrayMenuModel model,
+  ForegroundWindow foreground,
+  Func<(int X, int Y)> getPosition,
+  Action<MenuOpening>? onOpened = null) : IDisposable
 {
   // WS_POPUP, WS_VISIBLE and WS_EX_TOOLWINDOW, WS_EX_TOPMOST: it has no button on the taskbar.
   private const int WindowStyle = unchecked((int)0x90000000);
@@ -40,21 +44,31 @@ internal sealed class TrayMenuWindow(
   /// <summary>Whether Windows gave the foreground to the last menu.</summary>
   internal bool IsInFront { get; private set; }
 
+  /// <summary>
+  /// Creates a menu and runs the code of <see cref="Open"/> that shows and changes nothing, for
+  /// <see cref="TrayMenuWarmUp"/>.
+  /// </summary>
+  public TrayMenu Prepare()
+  {
+    var menu = CreateMenu(new Border());
+    _ = getPosition();
+    _ = GetPlaces(default);
+    _ = new MenuWatch(0, ForegroundWindow.Find, ForegroundWindow.WasClickedElsewhere).IsInFront;
+    return menu;
+  }
+
   /// <summary>Opens the menu, on the thread of the windows.</summary>
   public void Open()
   {
+    var opening = new MenuOpening();
     Close();
 
     var target = new Border();
 
     // Always a new one: a closed menu hears nothing about a change of the theme. It comes before its window, because that
     // one is at the mouse and answers nothing until the menu is open.
-    var menu = Menu = new(model)
-    {
-      PlacementTarget = target,
-      Placement = PlacementMode.Custom,
-      CustomPopupPlacementCallback = (size, _, _) => GetPlaces(size),
-    };
+    var menu = Menu = CreateMenu(target);
+    opening.EndMenu();
     var (x, y) = getPosition();
     var window = _window = new HwndSource(new(model.Texts.MenuName)
     {
@@ -78,16 +92,25 @@ internal sealed class TrayMenuWindow(
       }
     };
 
+    opening.EndWindow();
+
     // Before the menu opens, because it looks for the window with the focus at that moment.
     ForegroundWindow.Take(window.Handle);
     var watch = new MenuWatch(window.Handle, ForegroundWindow.Find, ForegroundWindow.WasClickedElsewhere);
     IsInFront = watch.IsInFront;
+    opening.EndForeground();
     menu.IsOpen = true;
+    opening.EndPopup();
     if (!watch.IsInFront)
     {
       // The first question only forgets the click on the icon.
       ForegroundWindow.WasClickedElsewhere();
       _watchTimer = new(WatchTime, DispatcherPriority.Input, (_, _) => CloseAfterClick(watch), Dispatcher.CurrentDispatcher);
+    }
+
+    if (onOpened is not null)
+    {
+      Dispatcher.CurrentDispatcher.InvokeAsync(() => onOpened(opening), DispatcherPriority.ApplicationIdle);
     }
   }
 
@@ -118,6 +141,13 @@ internal sealed class TrayMenuWindow(
   }
 
   public void Dispose() => Close();
+
+  private TrayMenu CreateMenu(Border target) => new(model)
+  {
+    PlacementTarget = target,
+    Placement = PlacementMode.Custom,
+    CustomPopupPlacementCallback = (size, _, _) => GetPlaces(size),
+  };
 
   private void CloseAfterClick(MenuWatch watch)
   {

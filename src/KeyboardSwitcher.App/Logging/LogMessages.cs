@@ -37,6 +37,21 @@ internal static partial class LogMessages
   [LoggerMessage(6, LogLevel.Information, "Menu prepared {Milliseconds} ms after the start of the process")]
   public static partial void MenuPrepared(this ILogger logger, long milliseconds);
 
+  [LoggerMessage(
+    7,
+    LogLevel.Information,
+    "Menu opened in {Milliseconds} ms: menu {Menu} ms, window {Window} ms, foreground {Foreground} ms, popup {Popup} ms; "
+      + "in it compilation {Compilation} ms, garbage collection {Collection} ms")]
+  public static partial void MenuOpened(
+    this ILogger logger,
+    long milliseconds,
+    long menu,
+    long window,
+    long foreground,
+    long popup,
+    long compilation,
+    long collection);
+
   [LoggerMessage(10, LogLevel.Information, "Settings: {Status}")]
   public static partial void SettingsLoaded(this ILogger logger, SettingsLoadStatus status);
 

@@ -1,5 +1,6 @@
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.App.Sounds;
+using KeyboardSwitcher.App.Tray;
 using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Input;
 using KeyboardSwitcher.Core.Layouts;
@@ -19,7 +20,7 @@ namespace KeyboardSwitcher.App.Logging;
 /// Level    Entries
 /// Error    unhandled errors, settings not saved, failures that stop a function or lose keys
 /// Warning  other problems, damaged settings, correction without the expected result, hook installed again
-/// Info     start, stop, changed settings, working layouts, every other correction
+/// Info     start, stop, menu, changed settings, working layouts, every other correction
 /// </code>
 /// Decisions about words, resets of the buffer and changes of the focus are not logged: they come with normal typing, and
 /// their times would tell about it. The metrics count them.
@@ -51,6 +52,15 @@ public sealed class ProgramLog(ILogger logger, TimeProvider time)
   /// <summary>Logs when the first menu can open without a delay.</summary>
   public void OnMenuPrepared(TimeSpan sinceProcessStart) =>
     logger.MenuPrepared((long)sinceProcessStart.TotalMilliseconds);
+
+  internal void OnMenuOpened(MenuOpening opening) => logger.MenuOpened(
+    (long)opening.Total.TotalMilliseconds,
+    (long)opening.Menu.TotalMilliseconds,
+    (long)opening.Window.TotalMilliseconds,
+    (long)opening.Foreground.TotalMilliseconds,
+    (long)opening.Popup.TotalMilliseconds,
+    (long)opening.Compilation.TotalMilliseconds,
+    (long)opening.Collection.TotalMilliseconds);
 
   public void OnStopped() => logger.Stopped();
 
