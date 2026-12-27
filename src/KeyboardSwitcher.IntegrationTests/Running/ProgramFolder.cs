@@ -1,6 +1,9 @@
+using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
+using KeyboardSwitcher.App.Tests.Telemetry;
 using KeyboardSwitcher.IntegrationTests.Input;
 using KeyboardSwitcher.Windows.Native;
 
@@ -115,8 +118,14 @@ internal sealed partial class ProgramFolder : IDisposable
     return log;
   }
 
-  public static void WaitForExit(Process process) =>
-    Assert.True(process.WaitForExit(Patience), "The program does not end.");
+  /// <summary>Waits for the end of the process. A failure tells how far the end came.</summary>
+  public void WaitForExit(Process process)
+  {
+    if (!process.WaitForExit(Patience))
+    {
+      Assert.Fail($"The program does not end. {DescribeEnd(process)}");
+    }
+  }
 
   /// <summary>Reads the log, which the program may still have open.</summary>
   public string ReadLog()
@@ -145,23 +154,52 @@ internal sealed partial class ProgramFolder : IDisposable
   [GeneratedRegex(@"Keyboard hook installed (\d+) ms")]
   private static partial Regex HookEntry();
 
+  /// <summary>
+  /// Describes a program that should have ended. "Stopped" is the last entry of the log. Without it the request did not
+  /// arrive, or a part hangs; with it the process hangs after the end of the parts. The threads have only the names of the
+  /// program and of .NET, so this shows no typed text (SEC-3).
+  /// </summary>
+  private string DescribeEnd(Process process)
+  {
+    string threads;
+    try
+    {
+      threads = string.Join(
+        ", ",
+        ThreadNames.ReadProcessorTimes(process)
+          .Select(thread => string.Create(CultureInfo.InvariantCulture, $"{thread.Key} {thread.Value:F0} ms")));
+    }
+    catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
+    {
+      threads = $"not known, {exception.GetType().Name}";
+    }
+
+    return $"Windows of WPF: {FindWindows(process, "HwndWrapper[").Length}. Threads with processor time: {threads}. "
+      + $"Log: {ReadLog()}";
+  }
+
   /// <summary>Returns the top windows of a program with a class whose name begins like this, also the hidden ones.</summary>
+  /// <remarks>
+  /// Not with FindWindowEx from window to window: if the current one closes, it returns zero like at the end of the list.
+  /// The hidden window of the application is behind the other ones of WPF, so the request to end would not reach it.
+  /// </remarks>
   public static nint[] FindWindows(Process process, string className)
   {
     var windows = new List<nint>();
-    Span<char> buffer = stackalloc char[257];
-    for (nint window = 0; (window = User32.FindWindowEx(0, window, null, 0)) != 0;)
-    {
-      if (User32.GetWindowThreadProcessId(window, out var processId) != 0 && processId == (uint)process.Id)
+    User32.EnumWindows(
+      (window, _) =>
       {
-        var length = User32.GetClassName(window, buffer, buffer.Length);
-        if (buffer[..length].StartsWith(className))
+        Span<char> buffer = stackalloc char[257];
+        if (User32.GetWindowThreadProcessId(window, out var processId) != 0
+          && processId == (uint)process.Id
+          && buffer[..User32.GetClassName(window, buffer, buffer.Length)].StartsWith(className))
         {
           windows.Add(window);
         }
-      }
-    }
 
+        return true;
+      },
+      0);
     return [.. windows];
   }
 

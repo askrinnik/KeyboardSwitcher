@@ -362,7 +362,7 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
     Thread.Sleep(40);
     var delay = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     process.Kill();
-    ProgramFolder.WaitForExit(process);
+    folder.WaitForExit(process);
     Assert.True(delay < 90, $"The computer was too slow for this test: {delay} ms.");
 
     // The input that came before the end arrives only now. The digits are lost with the process, so it did hold them.
