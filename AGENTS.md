@@ -56,8 +56,9 @@ detection against the PRD targets.
   `[Trait("Requirement", "FR-10")]`.
 - Input tests wait for a proof that a step is finished before the next one starts. Run a new or changed input test three
   times on CI before the merge.
-- Comments explain why, not what. Code, comments, commits, issues and documents are in English; `doc/PRD.md` is in
-  Russian.
+- Comments explain why, not what. Code, comments, commits, issues and documents are in English; `doc/PRD.md` and
+  `doc/user-guide.ru.md` are in Russian.
+- `doc/user-guide.md` and `doc/user-guide.ru.md` have the same content. Change both together.
 - Package versions are in `src/Directory.Packages.props`. Check licence and vulnerabilities before adding a package.
 - Look up current APIs: `microsoft-learn` for .NET and Windows, `context7` for other libraries, `nuget` for packages.
 

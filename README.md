@@ -35,7 +35,7 @@ Diagnostic telemetry is off by default and can send data only to your own comput
 
 ## Documentation
 
-- [User guide](doc/user-guide.md)
+- User guide: [English](doc/user-guide.md), [Russian](doc/user-guide.ru.md)
 - [Product requirements (in Russian)](doc/PRD.md)
 - [Quality and latency measurements](doc/quality.md)
 - [Checks in real applications](doc/compatibility-checks.md)
