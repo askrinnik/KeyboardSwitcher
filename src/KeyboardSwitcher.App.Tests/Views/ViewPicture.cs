@@ -16,7 +16,7 @@ internal sealed class ViewPicture
   private const int BytesPerPixel = 4;
 
   // All views are on one thread, so they can share a loaded theme.
-  private static readonly Dictionary<string, ResourceDictionary> Themes = [];
+  private static readonly Dictionary<string, FrameworkElement> Themes = [];
 
   private readonly FrameworkElement _view;
   private readonly RenderTargetBitmap _picture;
@@ -37,32 +37,31 @@ internal sealed class ViewPicture
   public static void Arrange(FrameworkElement view, string theme, Size? size = null, double scale = 1)
   {
     VisualTreeHelper.SetRootDpi(view, new(scale, scale));
-    if (!Themes.TryGetValue(theme, out var resources))
+    if (!Themes.TryGetValue(theme, out var owner))
     {
-      resources = LoadTheme(theme);
-      Themes.Add(theme, resources);
+      owner = LoadTheme(theme);
+      Themes.Add(theme, owner);
     }
 
-    view.Resources.MergedDictionaries.Add(resources);
+    view.Resources.MergedDictionaries.Add(owner.Resources);
     view.Measure(size ?? new(1000, 1000));
     view.Arrange(new(size ?? view.DesiredSize));
     Update(view);
   }
 
   /// <summary>Loads a theme that any number of views can share.</summary>
-  /// <remarks>
-  /// Some colours of the theme refer to other ones, and such a reference keeps the first element that uses the theme. The
-  /// first view would stay in the memory as long as the theme, together with its window. An empty element takes this place.
-  /// </remarks>
-  internal static ResourceDictionary LoadTheme(string theme)
+  /// <returns>
+  /// An empty element with the theme as its resources. Keep it as long as the theme: some colours of the theme refer to
+  /// other ones, and such a reference keeps the first element that uses the theme, together with its window. The theme
+  /// itself does not keep this element. After a garbage collection the next view would take its place.
+  /// </returns>
+  internal static FrameworkElement LoadTheme(string theme) => new()
   {
-    var resources = new ResourceDictionary
+    Resources = new()
     {
       Source = new($"pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.{theme}.xaml"),
-    };
-    new FrameworkElement().Resources.MergedDictionaries.Add(resources);
-    return resources;
-  }
+    },
+  };
 
   /// <summary>Lets the bindings and the layout finish.</summary>
   public static void Update(FrameworkElement view)
