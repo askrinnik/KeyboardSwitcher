@@ -48,14 +48,14 @@ Section 12 of the PRD. "Proven" means: by the named proofs, with the limits abov
 | 5 | Turned off: grey icon, then coloured again | `TrayIconTimeTests.Show_LayoutFieldOrSettingChanges_FollowsInTime`, `TrayIconLookTests`; step K11 | Proven |
 | 6 | A program with the mode "Manual only": grey icon, and coloured after the return | `CorrectionEngineTests.Obstacles_ChangesOfTheFocus_AreReportedOnce`, `TrayIconLookTests.From_OneObstacle_IsGreyAndTheTooltipNamesIt`; step S9 | Partly. Step S9 is open, there is no input test |
 | 7 | Fast typing loses and moves nothing | `ProgramTests.Type_FastIntoTheProgram_LosesAndReordersNothing`, `ReplacementTests.Type_FastDuringTheReplacement_LosesAndReordersNothing`; steps B3, K2 | Proven |
-| 8 | The program folder can be moved with its settings | `ProgramTests` run a copy of the build output in a new folder with its own settings; `AutostartTests.CorrectPath_FolderWasMoved_WritesTheNewPath` | Partly. Not checked with a release package on another computer |
+| 8 | The program folder can be moved with its settings | `ProgramTests` run a copy of the build output in a new folder with its own settings, `ReleaseTests` the unpacked archives; `AutostartTests.CorrectPath_FolderWasMoved_WritesTheNewPath` | Partly. Not checked on another computer |
 | 9 | The quality targets and NFR-1 are measured | `DetectionQualityTests`, `ProgramTests.Type_ThousandsOfKeys_TheProgramReportsAFastHook`; numbers in [quality.md](quality.md) | Proven |
 | 10 | All automatic tests pass | The CI run of the commit | To check for each release: the run of its commit must be green |
 | 11 | The rule `VS` | `ProgramTests.Type_WordsWithRules_FollowTheRules` | Proven |
 | 12 | "Do not correct" keeps two capitals | The same test, `CorrectionEngineTests.ProcessKey_DoNotCorrectRule_KeepsTheTwoCapitals` | Proven |
 | 13 | `Pause` works after a screenshot | `ProgramTests.Type_AutomaticCorrectionIsOff_OnlyPauseCorrectsAlsoAfterPrintScreen`, `ReplacementTests.Pause_AfterAScreenshot_CorrectsTheWordBeforeIt`; step K4 | Proven |
 | 14 | Two different sounds | `SoundEffectsTests.Play_EachReport_HasTheSoundOfItsKindOnlyIfTheTextChanged`; step K9 | Proven |
-| 15 | The self-contained package starts without .NET | None | Open. Needs a computer without .NET |
+| 15 | The self-contained package starts without .NET | `ReleaseTests` hide the installed .NET from the program | Partly. Not checked on a computer without .NET |
 | 16 | Telemetry is visible in the Aspire Dashboard; turned off, there is no connection | `ProgramTests.Run_WithTelemetry_SendsAllKindsOfItAndNothingThatWasTyped`, `ProgramTests.Run_WithoutTelemetry_HasNoConnectionAndNoPort`; the dashboard [once by hand](quality.md#telemetry-in-the-aspire-dashboard) | Proven, the dashboard with an emulated keyboard |
 | 17 | Enter in a program with the mark "This is a terminal" | `SwitcherProgramTests.Programs_MarkedAsTerminal_AppliesAtOnceAndAfterARestart`; steps D7, D9 | Partly. Step D7 was done in a built-in terminal. Step D9, with a program that the user marks, is open |
 | 18 | `IEnumerable` stays, `ПРивет` is corrected | `ProgramTests.Type_WordsWithRules_FollowTheRules` with English words, `ShippedDataTests`; step O2 | Proven |
@@ -65,8 +65,6 @@ Section 12 of the PRD. "Proven" means: by the named proofs, with the limits abov
 
 | Requirement | Why there is no test | Other proof |
 |---|---|---|
-| DEP-1 | It needs a computer that has only the .NET Desktop Runtime | Open. See [release.md](release.md) |
-| DEP-2 | It needs a computer without .NET | Open, see criterion 15 |
 | DEP-4 | It is a rule for the maintenance and not a behaviour of the program | Follow [release.md](release.md) when .NET gets a security update |
 | CI-1 | It is a setting of GitHub Actions | `ci.yml` runs for each pull request to `main` and each push to `main` |
 | CI-2 | It is a setting of the repository on GitHub | The branch protection of `main` requires `build-test` and `input-tests`. The owner may push directly |
@@ -230,7 +228,9 @@ Section 12 of the PRD. "Proven" means: by the named proofs, with the limits abov
 
 | Requirement | What is checked | Automatic tests | By hand |
 |---|---|---|---|
-| DEP-3 | The program knows which of the two packages it is. Open: no test compares two built packages | Unit: `TelemetryEventsTests` | - |
+| DEP-1 | The framework-dependent archive starts with the installed .NET, corrects a word and does not start without .NET | Input: `ReleaseTests` | - |
+| DEP-2 | The self-contained archive starts with its own .NET where no installed one can be found, and corrects a word | Input: `ReleaseTests` | - |
+| DEP-3 | One script builds and checks both archives. Both use the same settings file, and the program knows which package it is | Unit: `TelemetryEventsTests`<br>Input: `ReleaseTests` | - |
 
 ### Privacy
 

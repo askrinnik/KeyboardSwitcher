@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
+using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using KeyboardSwitcher.App.Settings;
@@ -11,7 +12,7 @@ using KeyboardSwitcher.Windows.Native;
 
 namespace KeyboardSwitcher.IntegrationTests.Running;
 
-/// <summary>A copy of the built program with its own settings and its own log, and the processes started from it.</summary>
+/// <summary>A copy of the built program, or an unpacked release, with its own settings and its own log, and the processes started from it.</summary>
 internal sealed partial class ProgramFolder : IDisposable
 {
   // WM_QUERYENDSESSION and WM_ENDSESSION.
@@ -20,13 +21,16 @@ internal sealed partial class ProgramFolder : IDisposable
 
   private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
-  private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("KeyboardSwitcherTests-");
+  private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("KeyboardSwitcherTests-");
+  private readonly string _folder;
   private readonly List<Process> _processes = [];
 
   /// <summary>Copies the program.</summary>
   /// <param name="settings">The content of the settings file.</param>
   public ProgramFolder(string settings)
   {
+    _folder = _root.FullName;
+
     // .../KeyboardSwitcher.IntegrationTests/bin/<configuration>/<framework>
     var output = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar));
     var source = Path.Combine(
@@ -36,17 +40,32 @@ internal sealed partial class ProgramFolder : IDisposable
       var relative = Path.GetRelativePath(source, path);
       if (!relative.StartsWith("logs", StringComparison.OrdinalIgnoreCase))
       {
-        var target = Path.Combine(_folder.FullName, relative);
+        var target = Path.Combine(_folder, relative);
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         File.Copy(path, target);
       }
     }
 
-    File.WriteAllText(Path.Combine(_folder.FullName, "settings.json"), settings);
+    File.WriteAllText(SettingsPath, settings);
   }
 
+  /// <summary>Unpacks the archive of a release, which has one folder.</summary>
+  /// <param name="archive">The path of the archive.</param>
+  /// <param name="settings">The content of the settings file.</param>
+  public ProgramFolder(string archive, string settings)
+  {
+    _folder = Path.Combine(_root.FullName, "KeyboardSwitcher");
+    ZipFile.ExtractToDirectory(archive, _root.FullName);
+    File.WriteAllText(SettingsPath, settings);
+  }
+
+  /// <summary>Changes the environment that the program gets from the test process.</summary>
+  public Action<IDictionary<string, string?>>? ChangeEnvironment { get; init; }
+
   /// <summary>The file of the program.</summary>
-  public string ProgramPath => Path.Combine(_folder.FullName, "KeyboardSwitcher.exe");
+  public string ProgramPath => Path.Combine(_folder, "KeyboardSwitcher.exe");
+
+  private string SettingsPath => Path.Combine(_folder, "settings.json");
 
   /// <summary>Ends a process of this folder that the test did not start itself, if it still runs at the end.</summary>
   public void Watch(int processId)
@@ -65,35 +84,22 @@ internal sealed partial class ProgramFolder : IDisposable
   public Process Start()
   {
     InputDesktop.AssertAllowed();
-    var process = Process.Start(
-      new ProcessStartInfo(ProgramPath) { UseShellExecute = false })!;
+    var start = new ProcessStartInfo(ProgramPath) { UseShellExecute = false };
+    ChangeEnvironment?.Invoke(start.Environment);
+    var process = Process.Start(start)!;
     _processes.Add(process);
     return process;
   }
 
   /// <summary>Starts the program and waits until its hook works.</summary>
-  public Process StartAndWaitForHook()
-  {
-    var process = Start();
-    Assert.True(
-      InputDesktop.WaitFor(() => process.HasExited || HookEntry().IsMatch(ReadLog())),
-      $"The hook is not installed. Log: {ReadLog()}");
-    Assert.False(process.HasExited, ReadLog());
-    return process;
-  }
+  public Process StartAndWaitForHook() => StartAndWaitFor((HookEntry(), "The hook is not installed."));
 
   /// <summary>
   /// Starts the program and waits until it has prepared its menu. That is the last work of the start, so afterwards the
   /// first menu and the memory can be measured.
   /// </summary>
-  public Process StartAndWaitForMenu()
-  {
-    var process = StartAndWaitForHook();
-    Assert.True(
-      InputDesktop.WaitFor(() => process.HasExited || ReadMenuTime() != ""), $"The menu is not prepared. Log: {ReadLog()}");
-    Assert.False(process.HasExited, ReadLog());
-    return process;
-  }
+  public Process StartAndWaitForMenu() =>
+    StartAndWaitFor((HookEntry(), "The hook is not installed."), (MenuEntry(), "The menu is not prepared."));
 
   /// <summary>Returns the milliseconds from the start of the process to the prepared menu, or an empty text.</summary>
   public string ReadMenuTime() => MenuEntry().Match(ReadLog()).Groups[1].Value;
@@ -155,12 +161,23 @@ internal sealed partial class ProgramFolder : IDisposable
   }
 
   /// <summary>Reads what the program saved. Only for a program that has ended, because it replaces the file.</summary>
-  public AppSettings ReadSettings() => new SettingsStore(_folder.FullName).Load().Settings;
+  public AppSettings ReadSettings() => new SettingsStore(_folder).Load().Settings;
+
+  /// <summary>Reads the settings file as it is. Only for a program that has ended or has not started yet.</summary>
+  public string ReadSettingsText() => File.ReadAllText(SettingsPath);
+
+  /// <summary>
+  /// Whether a path leads to a file of this folder. The folder of temporary files can have a short and a long name, so
+  /// this compares only the end, which has the unique name.
+  /// </summary>
+  public bool HasFile(string path) => path.EndsWith(
+    Path.Combine(_root.Name, Path.GetRelativePath(_root.FullName, Path.Combine(_folder, Path.GetFileName(path)))),
+    StringComparison.OrdinalIgnoreCase);
 
   /// <summary>Reads the log, which the program may still have open.</summary>
   public string ReadLog()
   {
-    var folder = Path.Combine(_folder.FullName, "logs");
+    var folder = Path.Combine(_folder, "logs");
     return Directory.Exists(folder) ? string.Concat(Directory.GetFiles(folder).Order().Select(Read)) : "";
   }
 
@@ -178,7 +195,7 @@ internal sealed partial class ProgramFolder : IDisposable
       process.Dispose();
     }
 
-    _folder.Delete(recursive: true);
+    _root.Delete(recursive: true);
   }
 
   [GeneratedRegex(@"Keyboard hook installed (\d+) ms")]
@@ -189,6 +206,22 @@ internal sealed partial class ProgramFolder : IDisposable
 
   [GeneratedRegex(@"Menu opened in [^\r\n]+")]
   private static partial Regex OpeningEntry();
+
+  /// <summary>Starts the program and waits for new entries of its log. An earlier start can have left the same ones.</summary>
+  private Process StartAndWaitFor(params (Regex Entry, string Problem)[] steps)
+  {
+    var before = ReadLog();
+    var process = Start();
+    foreach (var (entry, problem) in steps)
+    {
+      var old = entry.Count(before);
+      Assert.True(
+        InputDesktop.WaitFor(() => process.HasExited || entry.Count(ReadLog()) > old), $"{problem} Log: {ReadLog()}");
+      Assert.False(process.HasExited, ReadLog());
+    }
+
+    return process;
+  }
 
   /// <summary>
   /// Describes a program that should have ended. "Stopped" is the last entry of the log. Without it the request did not

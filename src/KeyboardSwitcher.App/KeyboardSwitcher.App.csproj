@@ -5,6 +5,10 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>KeyboardSwitcher</AssemblyName>
+    <!-- The releases are for this runtime. The entry keeps its packages in the lock file. -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <!-- The languages of the interface. Other languages of .NET would only make the self-contained release larger. -->
+    <SatelliteResourceLanguages>ru</SatelliteResourceLanguages>
     <ApplicationIcon>..\..\data\icons\KeyboardSwitcher.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- The language of the resource file without a language in its name. -->

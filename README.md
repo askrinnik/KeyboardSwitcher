@@ -15,7 +15,8 @@ corrects the text and switches the layout. It works with Russian and English.
 | `ghbdtn` | `привет` |
 | `руддщ` | `hello` |
 
-> **Status:** in development. There is no release yet; the features below are planned for version 1.0.
+> **Status:** version 0.1 is a first test version. It is not signed, and an antivirus can react to a program that reads
+> the keyboard, see [Warnings of Windows and of an antivirus](doc/user-guide.md#warnings-of-windows-and-of-an-antivirus).
 
 ## Features
 
