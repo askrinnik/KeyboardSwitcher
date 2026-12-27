@@ -7,7 +7,7 @@
     <ResourceDictionary Source="SettingsStyles.xaml" />
   </UserControl.Resources>
   <StackPanel>
-    <Border Style="{StaticResource Card}">
+    <GroupBox Header="{Binding Texts.DiagnosticsLogTitle}" Style="{StaticResource Card}">
       <StackPanel>
         <pages:SettingCheckBox Content="{Binding Texts.DiagnosticsLog}"
                                Hint="{Binding Texts.DiagnosticsLogHint}"
@@ -22,7 +22,11 @@
                   ItemsSource="{Binding Levels, Mode=OneTime}"
                   SelectedItem="{Binding Level}" />
         <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding Level.Hint}" />
-        <TextBlock Margin="0,12,0,6" Text="{Binding Texts.DiagnosticsDays}" TextWrapping="Wrap" />
+      </StackPanel>
+    </GroupBox>
+    <GroupBox Header="{Binding Texts.DiagnosticsFiles}" Style="{StaticResource Card}">
+      <StackPanel>
+        <TextBlock Margin="0,0,0,6" Text="{Binding Texts.DiagnosticsDays}" TextWrapping="Wrap" />
         <ComboBox MinWidth="100"
                   HorizontalAlignment="Left"
                   AutomationProperties.HelpText="{Binding Texts.DiagnosticsDaysHint}"
@@ -40,13 +44,16 @@
                   ItemsSource="{Binding SizeChoices}"
                   SelectedItem="{Binding Size}" />
         <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding SizeHint}" />
-        <Button Margin="0,12,0,0" Command="{Binding OpenLogFolder}" Content="{Binding Texts.DiagnosticsOpenFolder}" />
+        <Button Margin="0,12,0,0"
+                Command="{Binding OpenLogFolder}"
+                Content="{Binding Texts.DiagnosticsOpenFolder}"
+                ContentTemplate="{StaticResource WrappedText}" />
         <pages:MessageText Margin="0,8,0,0"
                            Text="{Binding FolderMessage}"
                            Visibility="{Binding HasFolderMessage, Converter={StaticResource ToVisibility}}" />
       </StackPanel>
-    </Border>
-    <Border Style="{StaticResource Card}">
+    </GroupBox>
+    <GroupBox Header="{Binding Texts.DiagnosticsTelemetryTitle}" Style="{StaticResource Card}">
       <StackPanel>
         <pages:SettingCheckBox Content="{Binding Texts.DiagnosticsTelemetry}"
                                Hint="{Binding Texts.DiagnosticsTelemetryHint}"
@@ -75,6 +82,6 @@
                                Hint="{Binding Texts.DiagnosticsProcessNamesHint}"
                                IsChecked="{Binding AreProcessNamesAllowed}" />
       </StackPanel>
-    </Border>
+    </GroupBox>
   </StackPanel>
 </UserControl>

@@ -54,6 +54,8 @@ internal sealed class RulesSection : SettingsSection
 
   public override string Name => Texts.RulesName;
 
+  public override string Icon => InterfaceIcons.Rules;
+
   /// <summary>The rules that fit <see cref="Search"/>, sorted by their words.</summary>
   public ObservableCollection<RuleEntry> Entries { get; } = [];
 

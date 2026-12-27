@@ -19,14 +19,86 @@
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
 
-  <!-- A group of settings that belong together. -->
-  <Style x:Key="Card" TargetType="Border">
-    <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+  <!-- The large parts of the window. -->
+  <Style x:Key="Panel" TargetType="Border">
+    <Setter Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+  </Style>
+
+  <!--
+    A group of settings that belong together, with its title in the header. A screen reader reads the title when the user
+    enters the group. The theme draws its own cards with a frame that hardly differs from the background, and the frames of
+    the system colours do not follow the dark theme. This brush is the one of the check boxes, with a contrast of 3 or more.
+  -->
+  <Style x:Key="Card" TargetType="GroupBox">
+    <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
     <Setter Property="Margin" Value="0,0,0,8" />
-    <Setter Property="Padding" Value="16,12" />
+    <Setter Property="Padding" Value="12" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="HeaderTemplate">
+      <Setter.Value>
+        <DataTemplate>
+          <TextBlock Margin="0,0,0,8"
+                     AutomationProperties.HeadingLevel="Level2"
+                     FontWeight="SemiBold"
+                     Text="{Binding}"
+                     TextWrapping="Wrap" />
+        </DataTemplate>
+      </Setter.Value>
+    </Setter>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="GroupBox">
+          <Border Padding="{TemplateBinding Padding}"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="4">
+            <DockPanel>
+              <ContentPresenter ContentSource="Header" DockPanel.Dock="Top" />
+              <ContentPresenter />
+            </DockPanel>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!--
+    A row of a list. The theme fills the selected one only partly with the accent colour and keeps dark letters on it. The
+    colours of the accent button fit together in every theme; in high contrast they are the ones of a selection.
+  -->
+  <Style x:Key="Row" TargetType="ListBoxItem">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultCollectionFocusVisualStyle}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="10" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+          <Border Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" CornerRadius="4">
+            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter Property="Background" Value="{DynamicResource ListBoxItemUnselectedBackgroundPointerOverThemeBrush}" />
+      </Trigger>
+      <!-- After the mouse, so that a selected row does not lose its colour under it. -->
+      <Trigger Property="IsSelected" Value="True">
+        <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentButtonForeground}" />
+      </Trigger>
+    </Style.Triggers>
   </Style>
 
   <!-- A message that gets the colour of an error when IsError of its data is true. -->
@@ -37,6 +109,11 @@
       </DataTrigger>
     </Style.Triggers>
   </Style>
+
+  <!-- For the content of a button that can be wider than a narrow window. -->
+  <DataTemplate x:Key="WrappedText">
+    <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+  </DataTemplate>
 
   <DataTemplate x:Key="SettingWithHint">
     <StackPanel Margin="4,0,0,0">

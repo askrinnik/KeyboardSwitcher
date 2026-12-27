@@ -7,10 +7,9 @@
     <ResourceDictionary Source="SettingsStyles.xaml" />
   </UserControl.Resources>
   <StackPanel>
-    <Border Style="{StaticResource Card}">
+    <GroupBox Header="{Binding Texts.ProgramsAdd}" Style="{StaticResource Card}">
       <StackPanel>
-        <TextBlock Text="{Binding Texts.ProgramsAdd}" TextWrapping="Wrap" />
-        <TextBlock Style="{StaticResource Hint}" Text="{Binding Texts.ProgramsAddHint}" />
+        <TextBlock Style="{StaticResource Hint}" Margin="0" Text="{Binding Texts.ProgramsAddHint}" />
         <Grid Margin="0,8,0,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition />
@@ -33,11 +32,15 @@
                            Style="{StaticResource MessageOrError}"
                            Text="{Binding Message}"
                            Visibility="{Binding HasMessage, Converter={StaticResource ToVisibility}}" />
-        <Button Margin="0,8,0,0" Command="{Binding ToggleRunning}" Content="{Binding ToggleRunningName}" />
+        <Button Margin="0,8,0,0"
+                Command="{Binding ToggleRunning}"
+                Content="{Binding ToggleRunningName}"
+                ContentTemplate="{StaticResource WrappedText}" />
         <!-- The height is limited, because only then the list creates no more rows than it shows. -->
         <ListBox MaxHeight="180"
                  Margin="0,8,0,0"
                  AutomationProperties.Name="{Binding Texts.ProgramsRunning}"
+                 ItemContainerStyle="{StaticResource Row}"
                  ItemsSource="{Binding Running}"
                  PreviewMouseWheel="OnListMouseWheel"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -58,16 +61,16 @@
                            Text="{Binding Texts.ProgramsNoRunning}"
                            Visibility="{Binding HasNoRunning, Converter={StaticResource ToVisibility}}" />
       </StackPanel>
-    </Border>
-    <Border Style="{StaticResource Card}">
+    </GroupBox>
+    <GroupBox Header="{Binding Texts.ProgramsList}" Style="{StaticResource Card}">
       <StackPanel>
-        <TextBlock Text="{Binding Texts.ProgramsList}" TextWrapping="Wrap" />
-        <TextBlock Style="{StaticResource Hint}" Text="{Binding Texts.ProgramsListHint}" />
+        <TextBlock Style="{StaticResource Hint}" Margin="0" Text="{Binding Texts.ProgramsListHint}" />
         <ListBox x:Name="ProgramList"
                  MaxHeight="220"
                  Margin="0,8,0,0"
                  AutomationProperties.HelpText="{Binding Texts.ProgramsListHint}"
                  AutomationProperties.Name="{Binding Texts.ProgramsList}"
+                 ItemContainerStyle="{StaticResource Row}"
                  ItemsSource="{Binding Entries, Mode=OneTime}"
                  PreviewMouseWheel="OnListMouseWheel"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -88,15 +91,12 @@
           </ListBox.ItemTemplate>
         </ListBox>
       </StackPanel>
-    </Border>
-    <Border Style="{StaticResource Card}"
-            Visibility="{Binding HasSelected, Converter={StaticResource ToVisibility}}">
+    </GroupBox>
+    <GroupBox Header="{Binding Selected.Title}"
+              Style="{StaticResource Card}"
+              Visibility="{Binding HasSelected, Converter={StaticResource ToVisibility}}">
       <StackPanel>
-        <TextBlock AutomationProperties.HeadingLevel="Level2"
-                   FontWeight="SemiBold"
-                   Text="{Binding Selected.Title}"
-                   TextWrapping="Wrap" />
-        <TextBlock Margin="0,12,0,6" Text="{Binding Texts.ProgramsMode}" TextWrapping="Wrap" />
+        <TextBlock Margin="0,0,0,6" Text="{Binding Texts.ProgramsMode}" TextWrapping="Wrap" />
         <ComboBox x:Name="ModeBox"
                   MinWidth="200"
                   MaxWidth="400"
@@ -111,7 +111,23 @@
                                Content="{Binding Texts.ProgramsTerminal}"
                                Hint="{Binding TerminalHint}"
                                IsChecked="{Binding IsTerminal}" />
-        <TextBlock Margin="0,12,0,6" Text="{Binding Texts.ProgramsText}" TextWrapping="Wrap" />
+        <Button Margin="0,12,0,0"
+                Command="{Binding Reset}"
+                Content="{Binding Texts.ProgramsReset}"
+                ContentTemplate="{StaticResource WrappedText}"
+                Visibility="{Binding IsBuiltIn, Converter={StaticResource ToVisibility}}" />
+        <Button Margin="0,12,0,0"
+                Command="{Binding Remove}"
+                Content="{Binding Texts.ProgramsRemove}"
+                ContentTemplate="{StaticResource WrappedText}"
+                Visibility="{Binding CanRemove, Converter={StaticResource ToVisibility}}" />
+      </StackPanel>
+    </GroupBox>
+    <GroupBox Header="{Binding Texts.ProgramsProblems}"
+              Style="{StaticResource Card}"
+              Visibility="{Binding HasSelected, Converter={StaticResource ToVisibility}}">
+      <StackPanel>
+        <TextBlock Margin="0,0,0,6" Text="{Binding Texts.ProgramsText}" TextWrapping="Wrap" />
         <ComboBox MinWidth="200"
                   MaxWidth="400"
                   HorizontalAlignment="Left"
@@ -141,15 +157,7 @@
                   ItemsSource="{Binding LayoutSwitches}"
                   SelectedItem="{Binding LayoutSwitch}" />
         <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding LayoutSwitch.Hint}" />
-        <Button Margin="0,12,0,0"
-                Command="{Binding Reset}"
-                Content="{Binding Texts.ProgramsReset}"
-                Visibility="{Binding IsBuiltIn, Converter={StaticResource ToVisibility}}" />
-        <Button Margin="0,12,0,0"
-                Command="{Binding Remove}"
-                Content="{Binding Texts.ProgramsRemove}"
-                Visibility="{Binding CanRemove, Converter={StaticResource ToVisibility}}" />
       </StackPanel>
-    </Border>
+    </GroupBox>
   </StackPanel>
 </UserControl>

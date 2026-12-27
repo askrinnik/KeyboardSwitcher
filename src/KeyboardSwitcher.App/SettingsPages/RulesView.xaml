@@ -7,14 +7,14 @@
     <ResourceDictionary Source="SettingsStyles.xaml" />
   </UserControl.Resources>
   <StackPanel>
-    <Border Style="{StaticResource Card}">
+    <GroupBox Header="{Binding Texts.RulesList}" Style="{StaticResource Card}">
       <StackPanel>
-        <TextBlock Text="{Binding Texts.RulesList}" TextWrapping="Wrap" />
-        <TextBlock Style="{StaticResource Hint}" Text="{Binding Texts.RulesListHint}" />
+        <TextBlock Style="{StaticResource Hint}" Margin="0" Text="{Binding Texts.RulesListHint}" />
         <Button x:Name="NewButton"
                 Margin="0,8,0,0"
                 Command="{Binding New}"
-                Content="{Binding Texts.RulesNew}" />
+                Content="{Binding Texts.RulesNew}"
+                ContentTemplate="{StaticResource WrappedText}" />
         <StackPanel Visibility="{Binding HasRules, Converter={StaticResource ToVisibility}}">
           <TextBlock Margin="0,12,0,6" Text="{Binding Texts.RulesSearch}" TextWrapping="Wrap" />
           <TextBox x:Name="SearchBox"
@@ -27,6 +27,7 @@
                  Margin="0,8,0,0"
                  AutomationProperties.HelpText="{Binding Texts.RulesListHint}"
                  AutomationProperties.Name="{Binding Texts.RulesList}"
+                 ItemContainerStyle="{StaticResource Row}"
                  ItemsSource="{Binding Entries, Mode=OneTime}"
                  PreviewMouseWheel="OnListMouseWheel"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -59,14 +60,12 @@
           </pages:MessageText.Style>
         </pages:MessageText>
       </StackPanel>
-    </Border>
-    <Border Style="{StaticResource Card}" Visibility="{Binding HasDraft, Converter={StaticResource ToVisibility}}">
+    </GroupBox>
+    <GroupBox Header="{Binding DraftTitle}"
+              Style="{StaticResource Card}"
+              Visibility="{Binding HasDraft, Converter={StaticResource ToVisibility}}">
       <StackPanel>
-        <TextBlock AutomationProperties.HeadingLevel="Level2"
-                   FontWeight="SemiBold"
-                   Text="{Binding DraftTitle}"
-                   TextWrapping="Wrap" />
-        <TextBlock Margin="0,12,0,6" Text="{Binding Texts.RulesWord}" TextWrapping="Wrap" />
+        <TextBlock Margin="0,0,0,6" Text="{Binding Texts.RulesWord}" TextWrapping="Wrap" />
         <TextBox x:Name="WordBox"
                  AutomationProperties.HelpText="{Binding WordHint}"
                  AutomationProperties.Name="{Binding Texts.RulesWord}"
@@ -112,17 +111,20 @@
           <Button Margin="0,8,8,0"
                   Command="{Binding Add}"
                   Content="{Binding Texts.RulesAdd}"
+                  ContentTemplate="{StaticResource WrappedText}"
                   Visibility="{Binding IsNew, Converter={StaticResource ToVisibility}}" />
           <Button Margin="0,8,8,0"
                   Command="{Binding Discard}"
                   Content="{Binding DiscardName}"
+                  ContentTemplate="{StaticResource WrappedText}"
                   Visibility="{Binding CanDiscard, Converter={StaticResource ToVisibility}}" />
           <Button Margin="0,8,0,0"
                   Command="{Binding Remove}"
                   Content="{Binding Texts.RulesRemove}"
+                  ContentTemplate="{StaticResource WrappedText}"
                   Visibility="{Binding HasSelected, Converter={StaticResource ToVisibility}}" />
         </WrapPanel>
       </StackPanel>
-    </Border>
+    </GroupBox>
   </StackPanel>
 </UserControl>

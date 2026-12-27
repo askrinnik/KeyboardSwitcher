@@ -81,6 +81,9 @@
   <data name="GeneralName" xml:space="preserve">
     <value>General</value>
   </data>
+  <data name="GeneralCorrection" xml:space="preserve">
+    <value>Text correction</value>
+  </data>
   <data name="GeneralAutoCorrectionHint" xml:space="preserve">
     <value>Corrects words that you typed in the wrong layout. The hotkeys also work when this is off.</value>
   </data>
@@ -95,6 +98,9 @@
   </data>
   <data name="GeneralLanguageOfWindows" xml:space="preserve">
     <value>Same as Windows</value>
+  </data>
+  <data name="GeneralStart" xml:space="preserve">
+    <value>Autostart</value>
   </data>
   <data name="GeneralAutostart" xml:space="preserve">
     <value>Start with Windows</value>
@@ -141,6 +147,9 @@
   <data name="LayoutsChoose" xml:space="preserve">
     <value>The application cannot tell which layout you use for this language. Choose it in the list. Until then the application does not correct text.</value>
   </data>
+  <data name="LayoutsInWindows" xml:space="preserve">
+    <value>Layouts in Windows</value>
+  </data>
   <data name="LayoutsHint" xml:space="preserve">
     <value>The application switches only between these two layouts. The lists have the layouts that you added in Windows, and they follow every change there.</value>
   </data>
@@ -185,6 +194,9 @@
   </data>
   <data name="HotkeysUsedByPrograms" xml:space="preserve">
     <value>Many programs use {0} themselves. In text fields they no longer get it.</value>
+  </data>
+  <data name="HotkeysDefault" xml:space="preserve">
+    <value>Default hotkeys</value>
   </data>
   <data name="HotkeysHint" xml:space="preserve">
     <value>No Pause key? On some notebooks it is Fn with another key. Otherwise choose another combination, for example Ctrl+F12.</value>
@@ -287,6 +299,9 @@
   </data>
   <data name="ProgramsTerminalHint" xml:space="preserve">
     <value>Enter does not correct the word before the command runs. {0} goes to the program.</value>
+  </data>
+  <data name="ProgramsProblems" xml:space="preserve">
+    <value>If the correction does not work well</value>
   </data>
   <data name="ProgramsText" xml:space="preserve">
     <value>How the text is replaced</value>
@@ -474,6 +489,9 @@
   <data name="SoundsName" xml:space="preserve">
     <value>Sounds</value>
   </data>
+  <data name="SoundsAll" xml:space="preserve">
+    <value>All sounds</value>
+  </data>
   <data name="SoundsHint" xml:space="preserve">
     <value>This is the same switch as in the menu of the tray icon. You can also play the sounds below when it is off. You set the volume in the volume mixer of Windows.</value>
   </data>
@@ -543,6 +561,9 @@
   <data name="DiagnosticsName" xml:space="preserve">
     <value>Diagnostics</value>
   </data>
+  <data name="DiagnosticsLogTitle" xml:space="preserve">
+    <value>Log</value>
+  </data>
   <data name="DiagnosticsLog" xml:space="preserve">
     <value>Write a log</value>
   </data>
@@ -570,6 +591,9 @@
   <data name="DiagnosticsEverythingHint" xml:space="preserve">
     <value>Also start and stop, changed settings and each correction without its text. This helps most with a problem, but the log becomes larger.</value>
   </data>
+  <data name="DiagnosticsFiles" xml:space="preserve">
+    <value>Log files</value>
+  </data>
   <data name="DiagnosticsDays" xml:space="preserve">
     <value>Days to keep the log</value>
   </data>
@@ -590,6 +614,9 @@
   </data>
   <data name="DiagnosticsFolderFailed" xml:space="preserve">
     <value>The folder with the log cannot be opened. It is the folder logs next to the application. Check that the application may write to its own folder.</value>
+  </data>
+  <data name="DiagnosticsTelemetryTitle" xml:space="preserve">
+    <value>Telemetry</value>
   </data>
   <data name="DiagnosticsTelemetry" xml:space="preserve">
     <value>Send telemetry to a program on this computer</value>

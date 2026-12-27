@@ -20,6 +20,9 @@ internal abstract class SettingsSection(SettingsChanges changes) : ObservableObj
   /// <summary>The name in the list of the sections.</summary>
   public abstract string Name { get; }
 
+  /// <summary>The icon in front of the name, one of <see cref="InterfaceIcons"/>.</summary>
+  public abstract string Icon { get; }
+
   protected SettingsChanges Changes { get; } = changes;
 
   /// <summary>Shows the settings again after any change of them, also of the language.</summary>

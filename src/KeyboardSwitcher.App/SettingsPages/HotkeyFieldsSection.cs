@@ -10,6 +10,8 @@ internal sealed class HotkeyFieldsSection(SettingsChanges changes) : SettingsSec
 {
   public override string Name => Texts.HotkeysName;
 
+  public override string Icon => InterfaceIcons.Hotkeys;
+
   public HotkeyField Word { get; } = new(changes, HotkeyAction.ConvertWord);
 
   public HotkeyField Selection { get; } = new(changes, HotkeyAction.ConvertSelection);

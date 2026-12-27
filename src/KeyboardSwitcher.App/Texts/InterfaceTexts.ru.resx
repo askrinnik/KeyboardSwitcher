@@ -78,6 +78,9 @@
   <data name="GeneralName" xml:space="preserve">
     <value>Общие</value>
   </data>
+  <data name="GeneralCorrection" xml:space="preserve">
+    <value>Исправление текста</value>
+  </data>
   <data name="GeneralAutoCorrectionHint" xml:space="preserve">
     <value>Исправляет слова, набранные не в той раскладке. Горячие клавиши работают и без него.</value>
   </data>
@@ -92,6 +95,9 @@
   </data>
   <data name="GeneralLanguageOfWindows" xml:space="preserve">
     <value>Как в Windows</value>
+  </data>
+  <data name="GeneralStart" xml:space="preserve">
+    <value>Автозапуск</value>
   </data>
   <data name="GeneralAutostart" xml:space="preserve">
     <value>Запускать вместе с Windows</value>
@@ -138,6 +144,9 @@
   <data name="LayoutsChoose" xml:space="preserve">
     <value>Приложение не может определить, какой раскладкой вы пользуетесь для этого языка. Выберите её в списке. До этого приложение не исправляет текст.</value>
   </data>
+  <data name="LayoutsInWindows" xml:space="preserve">
+    <value>Раскладки в Windows</value>
+  </data>
   <data name="LayoutsHint" xml:space="preserve">
     <value>Приложение переключается только между этими двумя раскладками. В списках — раскладки, которые вы добавили в Windows. Списки сразу учитывают изменения в Windows.</value>
   </data>
@@ -182,6 +191,9 @@
   </data>
   <data name="HotkeysUsedByPrograms" xml:space="preserve">
     <value>Многие программы сами используют {0}. В текстовых полях они его больше не получат.</value>
+  </data>
+  <data name="HotkeysDefault" xml:space="preserve">
+    <value>Клавиши по умолчанию</value>
   </data>
   <data name="HotkeysHint" xml:space="preserve">
     <value>Нет клавиши Pause? На некоторых ноутбуках это Fn с другой клавишей. Если её нет, выберите другое сочетание, например Ctrl+F12.</value>
@@ -284,6 +296,9 @@
   </data>
   <data name="ProgramsTerminalHint" xml:space="preserve">
     <value>Enter не исправляет слово перед запуском команды. {0} получает сама программа.</value>
+  </data>
+  <data name="ProgramsProblems" xml:space="preserve">
+    <value>Если исправление работает плохо</value>
   </data>
   <data name="ProgramsText" xml:space="preserve">
     <value>Как заменяется текст</value>
@@ -471,6 +486,9 @@
   <data name="SoundsName" xml:space="preserve">
     <value>Звуки</value>
   </data>
+  <data name="SoundsAll" xml:space="preserve">
+    <value>Все звуки</value>
+  </data>
   <data name="SoundsHint" xml:space="preserve">
     <value>Это тот же переключатель, что и в меню значка. Прослушать звуки ниже можно и тогда, когда он выключен. Громкость настраивается в микшере громкости Windows.</value>
   </data>
@@ -540,6 +558,9 @@
   <data name="DiagnosticsName" xml:space="preserve">
     <value>Диагностика</value>
   </data>
+  <data name="DiagnosticsLogTitle" xml:space="preserve">
+    <value>Журнал</value>
+  </data>
   <data name="DiagnosticsLog" xml:space="preserve">
     <value>Вести журнал</value>
   </data>
@@ -567,6 +588,9 @@
   <data name="DiagnosticsEverythingHint" xml:space="preserve">
     <value>Также запуск и выход, изменения настроек и каждое исправление без его текста. Так проще всего найти причину сбоя, но журнал становится больше.</value>
   </data>
+  <data name="DiagnosticsFiles" xml:space="preserve">
+    <value>Файлы журнала</value>
+  </data>
   <data name="DiagnosticsDays" xml:space="preserve">
     <value>Сколько дней хранить журнал</value>
   </data>
@@ -587,6 +611,9 @@
   </data>
   <data name="DiagnosticsFolderFailed" xml:space="preserve">
     <value>Не удалось открыть папку с журналом. Это папка logs рядом с приложением. Проверьте, что приложению разрешено писать в свою папку.</value>
+  </data>
+  <data name="DiagnosticsTelemetryTitle" xml:space="preserve">
+    <value>Телеметрия</value>
   </data>
   <data name="DiagnosticsTelemetry" xml:space="preserve">
     <value>Отправлять телеметрию программе на этом компьютере</value>

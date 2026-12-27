@@ -7,7 +7,7 @@
     <ResourceDictionary Source="SettingsStyles.xaml" />
   </UserControl.Resources>
   <StackPanel>
-    <Border Style="{StaticResource Card}">
+    <GroupBox Header="{Binding Texts.GeneralCorrection}" Style="{StaticResource Card}">
       <StackPanel>
         <pages:SettingCheckBox Content="{Binding Texts.MenuAutoCorrection}"
                                Hint="{Binding Texts.GeneralAutoCorrectionHint}"
@@ -17,19 +17,16 @@
                                Hint="{Binding Texts.GeneralLetterCaseHint}"
                                IsChecked="{Binding IsLetterCaseCorrectionOn}" />
       </StackPanel>
-    </Border>
-    <Border Style="{StaticResource Card}">
-      <StackPanel>
-        <TextBlock Margin="0,0,0,6" Text="{Binding Texts.GeneralLanguage}" TextWrapping="Wrap" />
-        <ComboBox MinWidth="200"
-                  HorizontalAlignment="Left"
-                  AutomationProperties.Name="{Binding Texts.GeneralLanguage}"
-                  DisplayMemberPath="Name"
-                  ItemsSource="{Binding Languages, Mode=OneTime}"
-                  SelectedItem="{Binding Language}" />
-      </StackPanel>
-    </Border>
-    <Border Style="{StaticResource Card}">
+    </GroupBox>
+    <GroupBox Header="{Binding Texts.GeneralLanguage}" Style="{StaticResource Card}">
+      <ComboBox MinWidth="200"
+                HorizontalAlignment="Left"
+                AutomationProperties.Name="{Binding Texts.GeneralLanguage}"
+                DisplayMemberPath="Name"
+                ItemsSource="{Binding Languages, Mode=OneTime}"
+                SelectedItem="{Binding Language}" />
+    </GroupBox>
+    <GroupBox Header="{Binding Texts.GeneralStart}" Style="{StaticResource Card}">
       <StackPanel>
         <pages:SettingCheckBox Content="{Binding Texts.GeneralAutostart}"
                                Hint="{Binding Texts.GeneralAutostartHint}"
@@ -41,8 +38,9 @@
         <Button Margin="0,8,0,0"
                 Command="{Binding OpenStartupPage}"
                 Content="{Binding Texts.AutostartOpenPage}"
+                ContentTemplate="{StaticResource WrappedText}"
                 Visibility="{Binding IsAutostartBlocked, Converter={StaticResource ToVisibility}}" />
       </StackPanel>
-    </Border>
+    </GroupBox>
   </StackPanel>
 </UserControl>

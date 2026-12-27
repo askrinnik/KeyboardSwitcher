@@ -61,6 +61,8 @@ internal sealed class InterfaceTexts
 
   public string GeneralName => Get();
 
+  public string GeneralCorrection => Get();
+
   public string GeneralAutoCorrectionHint => Get();
 
   public string GeneralLetterCase => Get();
@@ -70,6 +72,8 @@ internal sealed class InterfaceTexts
   public string GeneralLanguage => Get();
 
   public string GeneralLanguageOfWindows => Get();
+
+  public string GeneralStart => Get();
 
   public string GeneralAutostart => Get();
 
@@ -99,6 +103,8 @@ internal sealed class InterfaceTexts
 
   public string LayoutsChoose => Get();
 
+  public string LayoutsInWindows => Get();
+
   public string LayoutsHint => Get();
 
   public string LayoutsOpenPage => Get();
@@ -118,6 +124,8 @@ internal sealed class InterfaceTexts
   public string HotkeysPrompt => Get();
 
   public string HotkeysUnknownKey => Get();
+
+  public string HotkeysDefault => Get();
 
   public string HotkeysHint => Get();
 
@@ -180,6 +188,8 @@ internal sealed class InterfaceTexts
   public string ProgramsOffHint => Get();
 
   public string ProgramsTerminal => Get();
+
+  public string ProgramsProblems => Get();
 
   public string ProgramsText => Get();
 
@@ -289,6 +299,8 @@ internal sealed class InterfaceTexts
 
   public string SoundsName => Get();
 
+  public string SoundsAll => Get();
+
   public string SoundsHint => Get();
 
   public string SoundsAutoCorrection => Get();
@@ -325,6 +337,8 @@ internal sealed class InterfaceTexts
 
   public string DiagnosticsName => Get();
 
+  public string DiagnosticsLogTitle => Get();
+
   public string DiagnosticsLog => Get();
 
   public string DiagnosticsLogHint => Get();
@@ -343,6 +357,8 @@ internal sealed class InterfaceTexts
 
   public string DiagnosticsEverythingHint => Get();
 
+  public string DiagnosticsFiles => Get();
+
   public string DiagnosticsDays => Get();
 
   public string DiagnosticsDaysHint => Get();
@@ -354,6 +370,8 @@ internal sealed class InterfaceTexts
   public string DiagnosticsNoFolder => Get();
 
   public string DiagnosticsFolderFailed => Get();
+
+  public string DiagnosticsTelemetryTitle => Get();
 
   public string DiagnosticsTelemetry => Get();
 

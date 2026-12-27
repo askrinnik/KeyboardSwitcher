@@ -228,7 +228,7 @@ press `Enter`. If you do not want that, choose "Careful", like the built-in term
 
 #### If the correction does not work well
 
-If the correction does not work well in one program, change these settings for it:
+If the correction does not work well in one program, select it and change the settings in the group with this name:
 
 | Problem | Setting |
 |---|---|

@@ -116,6 +116,26 @@ internal sealed class ViewPicture
   }
 
   /// <summary>
+  /// Returns how much a frame differs from what is around it, at the left side of an element in the middle of its height.
+  /// </summary>
+  public double GetFrameContrast(FrameworkElement element)
+  {
+    const int Reach = 3;
+    var scale = _picture.DpiX / 96;
+    var place = element.TransformToAncestor(_view).Transform(new(0, element.ActualHeight / 2));
+    var pixels = new uint[2 * Reach];
+    _picture.CopyPixels(
+      new Int32Rect((int)(place.X * scale) - Reach, (int)(place.Y * scale), pixels.Length, 1),
+      pixels,
+      pixels.Length * BytesPerPixel,
+      0);
+    var colors = Array.ConvertAll(pixels, pixel => Color.FromRgb((byte)(pixel >> 16), (byte)(pixel >> 8), (byte)pixel));
+
+    // The frame has to differ from both sides.
+    return colors.Max(color => Math.Min(GetContrast(color, colors[0]), GetContrast(color, colors[^1])));
+  }
+
+  /// <summary>
   /// Checks that each text has the place that it needs, and that nothing around it cuts it. What is below the visible part
   /// of a scrollable area is not cut.
   /// </summary>
@@ -235,7 +255,8 @@ internal sealed class ViewPicture
     return false;
   }
 
-  private static double GetContrast(Color first, Color second)
+  /// <summary>The contrast of WCAG 2, from 1 to 21.</summary>
+  public static double GetContrast(Color first, Color second)
   {
     var (one, two) = (GetLight(first) + 0.05, GetLight(second) + 0.05);
     return Math.Max(one, two) / Math.Min(one, two);

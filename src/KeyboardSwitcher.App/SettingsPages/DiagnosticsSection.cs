@@ -51,6 +51,8 @@ internal sealed class DiagnosticsSection : SettingsSection
 
   public override string Name => Texts.DiagnosticsName;
 
+  public override string Icon => InterfaceIcons.Diagnostics;
+
   public bool IsLogOn
   {
     get => Log.IsOn;
