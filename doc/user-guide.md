@@ -247,10 +247,16 @@ windows" for the older window without tabs. An entry with the name `cmd` or `pow
 - **Always this variant:** the word is always written as in the rule. With the rule `VS`, both `VS` and `МЫ` give
   `VS`, but `мы` and `Мы` stay.
 
-The section "Rules" lists the words in alphabetical order; the search field finds a part of a word. "New rule" begins a
-rule, and nothing is saved until you press "Add the rule". The options of an existing rule work at once, a changed word
-after `Enter` or when you leave the field. `Delete` in the list deletes the rule. The rule `VS` of a new installation is
-an ordinary one: you can change or delete it.
+The section "Rules" lists the words in alphabetical order on the left; the search field finds a part of a word. Select a
+rule to change it on the right. In a narrow window or with large texts, its settings are below the list. "New rule"
+begins a rule, and nothing is saved until you press "Add the rule". The options of an existing rule work at once, a
+changed word after `Enter` or when you leave the field. `Delete` in the list deletes the rule. The rule `VS` of a new
+installation is an ordinary one: you can change or delete it.
+
+If a changed word cannot be saved, or a new rule is not added yet, and you go on to another rule, a message names it. In
+another section, a message at the bottom of the window reminds you, and the word stays in the section "Rules". If no
+message has told you yet, the window stays open when you close it. Close it again to give up the change. "Exit" in the
+menu of the tray icon closes the window in any case.
 
 | Option | Meaning |
 |---|---|

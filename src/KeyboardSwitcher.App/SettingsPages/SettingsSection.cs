@@ -36,6 +36,20 @@ internal abstract class SettingsSection(SettingsChanges changes) : ObservableObj
   {
   }
 
+  /// <summary>
+  /// What the user began here and what is not saved, or an empty text. The window shows it while another section is open.
+  /// </summary>
+  public virtual string Unsaved => "";
+
+  /// <summary>Saves what the user began, before another section opens or the window closes.</summary>
+  /// <returns>False if that is not possible and the user does not know it yet. Then the section has a message now.</returns>
+  public virtual bool Finish() => true;
+
+  /// <summary>Gives the keyboard to the control with the input that is not saved.</summary>
+  public virtual void FocusUnsaved()
+  {
+  }
+
   /// <summary>Creates the command of a button that opens a page of the Windows settings.</summary>
   protected static IRelayCommand CreateOpenCommand(Action openPage, Action<Exception> onError) => new RelayCommand(() =>
   {

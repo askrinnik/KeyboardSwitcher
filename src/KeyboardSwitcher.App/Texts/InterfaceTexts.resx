@@ -358,7 +358,7 @@
     <value>Words with a rule of their own</value>
   </data>
   <data name="RulesListHint" xml:space="preserve">
-    <value>Select a rule to change it below. A rule is stronger than the automatic correction. The hotkeys do not follow the rules.</value>
+    <value>Select a rule to change it. A rule is stronger than the automatic correction. The hotkeys do not follow the rules.</value>
   </data>
   <data name="RulesNew" xml:space="preserve">
     <value>New rule</value>
@@ -369,8 +369,17 @@
   <data name="RulesEmpty" xml:space="preserve">
     <value>There are no rules. The application itself decides about all words.</value>
   </data>
+  <data name="RulesEmptyHint" xml:space="preserve">
+    <value>If the application corrects a word in the wrong way, create a rule for this word.</value>
+  </data>
   <data name="RulesNothingFound" xml:space="preserve">
     <value>No rule has this text.</value>
+  </data>
+  <data name="RulesNothingFoundHint" xml:space="preserve">
+    <value>Try another search text, or create a new rule.</value>
+  </data>
+  <data name="RulesNoneSelected" xml:space="preserve">
+    <value>No rule is selected</value>
   </data>
   <data name="RulesWord" xml:space="preserve">
     <value>Word</value>
@@ -470,6 +479,12 @@
   </data>
   <data name="RulesChangeLost" xml:space="preserve">
     <value>The change of the rule “{0}” was not saved.</value>
+  </data>
+  <data name="RulesNewLost" xml:space="preserve">
+    <value>The new rule “{0}” was not added.</value>
+  </data>
+  <data name="RulesFinishLater" xml:space="preserve">
+    <value>You can finish it in the section “Rules”.</value>
   </data>
   <data name="RulesWordEmpty" xml:space="preserve">
     <value>Enter a word.</value>

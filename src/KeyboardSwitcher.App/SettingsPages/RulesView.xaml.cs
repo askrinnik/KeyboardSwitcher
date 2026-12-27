@@ -1,11 +1,11 @@
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace KeyboardSwitcher.App.SettingsPages;
 
 /// <summary>Shows <see cref="RulesSection"/>.</summary>
-internal sealed partial class RulesView : UserControl
+internal sealed partial class RulesView : ListWithDetailsView
 {
   public RulesView()
   {
@@ -17,26 +17,27 @@ internal sealed partial class RulesView : UserControl
 
   private void MoveFocusTo(RulePart part)
   {
-    if (part == RulePart.Word)
+    if (part == RulePart.Message)
     {
-      // The field appears with a new rule.
-      UpdateLayout();
-      WordBox.Focus();
-      WordBox.SelectAll();
+      // It gets its place only after the list has finished the change of its selection.
+      Dispatcher.InvokeAsync(DraftMessage.BringIntoView, DispatcherPriority.Loaded);
       return;
     }
 
-    // The change can have moved or replaced the row, and only an existing one can get the focus.
-    UpdateLayout();
-    if (RuleList.SelectedItem is { } selected)
+    ScrollDetailsToTop();
+    var row = ShowSelectedRow(RuleList);
+    if (part == RulePart.Word)
     {
-      RuleList.ScrollIntoView(selected);
+      WordBox.Focus();
+      WordBox.SelectAll();
+
+      // In a small window the editor is below the list, and a field that already has the keyboard does not come back.
+      DraftMessage.BringIntoView();
       UpdateLayout();
+      WordBox.BringIntoView();
+      return;
     }
 
-    var row = RuleList.SelectedItem is null
-      ? null
-      : RuleList.ItemContainerGenerator.ContainerFromItem(RuleList.SelectedItem) as ListBoxItem;
     ((UIElement?)row ?? (Section is { HasRules: true, HasEntries: false } ? SearchBox : NewButton)).Focus();
   }
 
@@ -63,6 +64,4 @@ internal sealed partial class RulesView : UserControl
 
   /// <summary>Not when the whole window loses the keyboard: the user can come back and go on with the word.</summary>
   private void OnWordLostFocus(object sender, RoutedEventArgs e) => Section?.FinishWord();
-
-  private void OnListMouseWheel(object sender, MouseWheelEventArgs e) => ListWheel.PassOnAtTheEnd((ListBox)sender, e);
 }

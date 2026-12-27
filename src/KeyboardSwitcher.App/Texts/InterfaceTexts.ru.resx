@@ -355,7 +355,7 @@
     <value>Слова с отдельным правилом</value>
   </data>
   <data name="RulesListHint" xml:space="preserve">
-    <value>Выберите правило, чтобы изменить его ниже. Правило важнее автоисправления. На горячие клавиши правила не действуют.</value>
+    <value>Выберите правило, чтобы изменить его. Правило важнее автоисправления. На горячие клавиши правила не действуют.</value>
   </data>
   <data name="RulesNew" xml:space="preserve">
     <value>Новое правило</value>
@@ -366,8 +366,17 @@
   <data name="RulesEmpty" xml:space="preserve">
     <value>Правил нет. О каждом слове приложение решает само.</value>
   </data>
+  <data name="RulesEmptyHint" xml:space="preserve">
+    <value>Если приложение неправильно исправляет какое-то слово, создайте для него правило.</value>
+  </data>
   <data name="RulesNothingFound" xml:space="preserve">
     <value>Правил с таким текстом нет.</value>
+  </data>
+  <data name="RulesNothingFoundHint" xml:space="preserve">
+    <value>Измените текст поиска или создайте новое правило.</value>
+  </data>
+  <data name="RulesNoneSelected" xml:space="preserve">
+    <value>Правило не выбрано</value>
   </data>
   <data name="RulesWord" xml:space="preserve">
     <value>Слово</value>
@@ -467,6 +476,12 @@
   </data>
   <data name="RulesChangeLost" xml:space="preserve">
     <value>Изменение правила «{0}» не сохранено.</value>
+  </data>
+  <data name="RulesNewLost" xml:space="preserve">
+    <value>Новое правило «{0}» не добавлено.</value>
+  </data>
+  <data name="RulesFinishLater" xml:space="preserve">
+    <value>Закончить можно в разделе «Правила».</value>
   </data>
   <data name="RulesWordEmpty" xml:space="preserve">
     <value>Введите слово.</value>

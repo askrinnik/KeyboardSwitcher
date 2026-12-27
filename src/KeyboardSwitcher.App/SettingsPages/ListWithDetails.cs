@@ -65,7 +65,7 @@ internal sealed class ListWithDetails : Panel
 
   private UIElement List => InternalChildren[^2];
 
-  private UIElement Details => InternalChildren[^1];
+  internal UIElement Details => InternalChildren[^1];
 
   private IEnumerable<UIElement> Above => InternalChildren.Cast<UIElement>().SkipLast(2);
 

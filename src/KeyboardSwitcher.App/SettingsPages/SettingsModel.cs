@@ -33,7 +33,15 @@ internal sealed class SettingsModel : ObservableObject, IDisposable
   public SettingsSection Selected
   {
     get => _selected;
-    set => SetProperty(ref _selected, value);
+    set
+    {
+      if (value != _selected)
+      {
+        _selected.Finish();
+        SetProperty(ref _selected, value);
+        ShowUnsaved();
+      }
+    }
   }
 
   /// <summary>Why the last change is not saved and what helps, or an empty text (FR-84, CFG-1).</summary>
@@ -45,6 +53,14 @@ internal sealed class SettingsModel : ObservableObject, IDisposable
   };
 
   public bool HasSaveProblem => _changes.SaveError is not null;
+
+  /// <summary>What is not saved in a section that is not open now, or an empty text.</summary>
+  public string Unsaved =>
+    Sections.Where(section => section != Selected).Select(section => section.Unsaved).FirstOrDefault(text => text.Length > 0) ?? "";
+
+  public bool HasUnsaved => Unsaved.Length > 0;
+
+  public bool HasProblem => HasSaveProblem || HasUnsaved;
 
   /// <summary>Selects the section for word rules and a rule in it.</summary>
   /// <returns>The section, or null if there is none.</returns>
@@ -62,6 +78,22 @@ internal sealed class SettingsModel : ObservableObject, IDisposable
 
   /// <summary>Selects a section. Without such a section nothing changes.</summary>
   public void ShowSection(Type section) => Selected = Sections.FirstOrDefault(section.IsInstanceOfType) ?? Selected;
+
+  /// <summary>Saves what the user began, before the window closes.</summary>
+  /// <returns>False if that is not possible and the user does not know it yet. Then the section with it is selected.</returns>
+  public bool Finish()
+  {
+    foreach (var section in Sections)
+    {
+      if (!section.Finish())
+      {
+        Selected = section;
+        return false;
+      }
+    }
+
+    return true;
+  }
 
   /// <summary>Called when the user comes to the window.</summary>
   public void OnActivated()
@@ -86,5 +118,13 @@ internal sealed class SettingsModel : ObservableObject, IDisposable
     OnPropertyChanged(nameof(Language));
     OnPropertyChanged(nameof(SaveProblem));
     OnPropertyChanged(nameof(HasSaveProblem));
+    ShowUnsaved();
+  }
+
+  private void ShowUnsaved()
+  {
+    OnPropertyChanged(nameof(Unsaved));
+    OnPropertyChanged(nameof(HasUnsaved));
+    OnPropertyChanged(nameof(HasProblem));
   }
 }

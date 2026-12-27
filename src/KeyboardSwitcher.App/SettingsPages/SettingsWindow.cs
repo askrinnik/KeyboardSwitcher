@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Interop;
@@ -28,6 +29,7 @@ internal sealed class SettingsWindow : Window, ISettingsWindow
   private readonly SettingsView _view;
   private readonly Action<nint> _onActivated;
   private double _textScale = 1;
+  private bool _isProgramEnding;
 
   /// <summary>Creates the window without showing it.</summary>
   /// <param name="model">The content. The window disposes it.</param>
@@ -81,6 +83,13 @@ internal sealed class SettingsWindow : Window, ISettingsWindow
     _view.FocusSection();
   }
 
+  /// <summary>Closes the window in any case: the program ends, and nobody can come back to an input.</summary>
+  void ISettingsWindow.Close()
+  {
+    _isProgramEnding = true;
+    Close();
+  }
+
   /// <summary>Returns the size and the smallest size for a monitor.</summary>
   /// <param name="wanted">The size without larger texts.</param>
   /// <param name="textScale">The size of the texts.</param>
@@ -110,6 +119,30 @@ internal sealed class SettingsWindow : Window, ISettingsWindow
     base.OnActivated(e);
     _model.OnActivated();
     _onActivated(new WindowInteropHelper(this).Handle);
+  }
+
+  /// <summary>Stays open once if an input cannot be saved, so that it does not get lost without a word about it.</summary>
+  protected override void OnClosing(CancelEventArgs e)
+  {
+    base.OnClosing(e);
+    if (_model.Finish() || _isProgramEnding || e.Cancel)
+    {
+      return;
+    }
+
+    e.Cancel = true;
+
+    // The user can close a minimised window in the taskbar.
+    if (WindowState == WindowState.Minimized)
+    {
+      WindowState = WindowState.Normal;
+    }
+
+    Activate();
+
+    // The view of the section has to exist before it can get the keyboard.
+    UpdateLayout();
+    _model.Selected.FocusUnsaved();
   }
 
   protected override void OnClosed(EventArgs e)

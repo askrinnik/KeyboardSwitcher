@@ -89,8 +89,13 @@
             Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
             BorderBrush="{DynamicResource SystemFillColorCriticalBrush}"
             BorderThickness="0,1,0,0"
-            Visibility="{Binding HasSaveProblem, Converter={StaticResource ToVisibility}}">
-      <pages:MessageText Text="{Binding SaveProblem}" />
+            Visibility="{Binding HasProblem, Converter={StaticResource ToVisibility}}">
+      <StackPanel>
+        <pages:MessageText Text="{Binding SaveProblem}"
+                           Visibility="{Binding HasSaveProblem, Converter={StaticResource ToVisibility}}" />
+        <pages:MessageText Text="{Binding Unsaved}"
+                           Visibility="{Binding HasUnsaved, Converter={StaticResource ToVisibility}}" />
+      </StackPanel>
     </Border>
   </Grid>
 </UserControl>

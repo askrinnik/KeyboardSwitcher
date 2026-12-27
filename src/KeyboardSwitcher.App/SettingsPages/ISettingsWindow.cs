@@ -18,5 +18,6 @@ internal interface ISettingsWindow
   /// <param name="section">The class of the section.</param>
   public void ShowSection(Type section);
 
+  /// <summary>Closes the window because the program ends.</summary>
   public void Close();
 }

@@ -204,6 +204,127 @@ public sealed class RulesSectionTests
     Assert.Equal((Texts.RulesChangeLost("aaa"), "bbb"), (section.Message, section.Word));
   });
 
+  /// <summary>Each way to another draft saves a finished word, as if the user had left the field.</summary>
+  [Theory]
+  [InlineData("row")]
+  [InlineData("new")]
+  [InlineData("offer")]
+  [Trait("Requirement", "FR-50")]
+  [Trait("Requirement", "FR-84")]
+  public void Change_ValidWordAndOtherDraft_IsSaved(string way) => InterfaceThread.Run(() =>
+  {
+    var (section, desk) = Create(CreateRule("aaa"), CreateRule("bbb"));
+
+    section.Word = "ccc";
+    GoOn(section, way);
+    Save(desk);
+
+    Assert.Equal([CreateRule("ccc"), CreateRule("bbb")], desk.Saved.WordRules);
+    Assert.Equal((way == "new" ? null : "bbb", ""), (section.Selected?.Title, section.Message));
+  });
+
+  [Theory]
+  [InlineData("row", "bbb")]
+  [InlineData("new", "bbb")]
+  [InlineData("offer", "bbb")]
+  [InlineData("other", "bbb")]
+  [InlineData("row", "two words")]
+  [InlineData("new", "two words")]
+  [InlineData("offer", "МЫ")]
+  [Trait("Requirement", "FR-50")]
+  [Trait("Requirement", "FR-58")]
+  public void Change_RefusedWordAndOtherDraft_TellsThatItIsNotSaved(string way, string word) => InterfaceThread.Run(() =>
+  {
+    WordRule[] rules = [CreateRule("aaa"), CreateRule("bbb"), CreateRule("VS", WordRuleAction.AlwaysThisVariant)];
+    var (section, desk) = Create(rules);
+
+    section.Word = word;
+    section.FinishWord();
+    GoOn(section, way);
+    Save(desk);
+
+    Assert.Equal(rules, desk.Saved.WordRules);
+    Assert.Equal((way == "new" ? null : "bbb", way == "new"), (section.Selected?.Title, section.IsNew));
+    Assert.Equal((Texts.RulesChangeLost("aaa"), true), (section.Message, section.IsError));
+    Assert.Contains(RulePart.Message, _focus);
+  });
+
+  [Theory]
+  [InlineData("row")]
+  [InlineData("new")]
+  [InlineData("offer")]
+  [Trait("Requirement", "FR-50")]
+  public void New_WordAndOtherDraft_TellsThatItIsNotAdded(string way) => InterfaceThread.Run(() =>
+  {
+    var (section, desk) = Create(CreateRule("aaa"), CreateRule("bbb"));
+
+    section.New.Execute(null);
+    section.Word = " ccc ";
+    GoOn(section, way);
+    Save(desk);
+
+    Assert.Equal((Texts.RulesNewLost("ccc"), true), (section.Message, section.IsError));
+    Assert.Equal(way == "new" ? "" : "bbb", section.Word);
+    Assert.Equal(2, desk.Saved.WordRules.Length);
+
+    // Without a word there is nothing to lose.
+    section.New.Execute(null);
+    GoOn(section, way);
+    Assert.Equal("", section.Message);
+  });
+
+  /// <summary>The rule stays in the editor, although the list does not show it.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-50")]
+  [Trait("Requirement", "FR-80")]
+  public void Search_ChangeNotSaved_KeepsTheRuleUntilTheChangeIsUndone() => InterfaceThread.Run(() =>
+  {
+    var (section, _) = Create(CreateRule("aaa"), CreateRule("bbb"));
+    section.Word = "bbb";
+    section.FinishWord();
+    var message = section.Message;
+
+    section.Search = "bb";
+    Assert.Equal(["bbb"], section.Entries.Select(entry => entry.Title));
+    Assert.Equal(("aaa", "bbb", message, true), (section.Selected?.Title, section.Word, section.Message, section.IsError));
+
+    section.Discard.Execute(null);
+    Assert.Equal(("", "aaa", "aaa", ""), (section.Search, section.Selected?.Title, section.Word, section.Message));
+  });
+
+  [Fact]
+  [Trait("Requirement", "FR-58")]
+  public void ShowRule_RuleWithAChange_KeepsTheChange() => InterfaceThread.Run(() =>
+  {
+    var (section, _) = Create(CreateRule("aaa"), CreateRule("bbb"));
+    section.Word = "bbb";
+
+    section.ShowRule(CreateRule("aaa"));
+
+    Assert.Equal(("aaa", "bbb", true), (section.Selected?.Title, section.Word, section.CanDiscard));
+  });
+
+  [Fact]
+  [Trait("Requirement", "FR-50")]
+  [Trait("Requirement", "FR-84")]
+  public void Finish_RefusedWord_TellsItOnce() => InterfaceThread.Run(() =>
+  {
+    var (section, _) = Create(CreateRule("aaa"), CreateRule("bbb"));
+    Assert.Equal((true, ""), (section.Finish(), section.Unsaved));
+
+    section.Word = "bbb";
+    Assert.False(section.Finish());
+    Assert.True(section.Finish());
+    Assert.Equal($"{Texts.RulesChangeLost("aaa")} {Texts.RulesFinishLater}", section.Unsaved);
+
+    // Another word is another change.
+    section.Word = "two words";
+    Assert.False(section.Finish());
+
+    section.Word = "ccc";
+    Assert.Equal((true, ""), (section.Finish(), section.Unsaved));
+  });
+
   /// <summary>A settings file that was changed by hand. The program uses only the earlier rule.</summary>
   [Fact]
   [Trait("Requirement", "FR-58")]
@@ -297,6 +418,26 @@ public sealed class RulesSectionTests
   {
     Assert.True(WordRule.TryCreate(text, action, out var rule, out _, match, isCaseSensitive));
     return rule;
+  }
+
+  /// <summary>Leaves the draft: to the rule "bbb", or to a new one.</summary>
+  private static void GoOn(RulesSection section, string way)
+  {
+    switch (way)
+    {
+      case "row":
+        section.Selected = section.Entries.Single(entry => entry.Title == "bbb");
+        break;
+      case "new":
+        section.New.Execute(null);
+        break;
+      case "other":
+        section.ShowOther.Execute(null);
+        break;
+      default:
+        section.ShowRule(CreateRule("bbb"));
+        break;
+    }
   }
 
   private static void Save(SettingsDesk desk) => ViewPicture.WaitFor(desk.Changes.LastChange);

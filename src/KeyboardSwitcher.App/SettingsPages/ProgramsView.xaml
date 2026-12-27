@@ -1,11 +1,11 @@
-<UserControl x:Class="KeyboardSwitcher.App.SettingsPages.ProgramsView"
-             x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:pages="clr-namespace:KeyboardSwitcher.App.SettingsPages">
-  <UserControl.Resources>
+<pages:ListWithDetailsView x:Class="KeyboardSwitcher.App.SettingsPages.ProgramsView"
+                           x:ClassModifier="internal"
+                           xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                           xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                           xmlns:pages="clr-namespace:KeyboardSwitcher.App.SettingsPages">
+  <pages:ListWithDetailsView.Resources>
     <ResourceDictionary Source="SettingsStyles.xaml" />
-  </UserControl.Resources>
+  </pages:ListWithDetailsView.Resources>
   <pages:ListWithDetails>
     <GroupBox Header="{Binding Texts.ProgramsAdd}" Style="{StaticResource Card}">
       <StackPanel>
@@ -78,7 +78,7 @@
                    PreviewMouseWheel="OnListMouseWheel"
                    ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                    SelectedItem="{Binding Selected}"
-                   SelectionChanged="OnProgramChanged"
+                   SelectionChanged="OnRowChanged"
                    TextSearch.TextPath="Title"
                    VirtualizingPanel.ScrollUnit="Pixel">
             <ListBox.InputBindings>
@@ -168,4 +168,4 @@
       </StackPanel>
     </ScrollViewer>
   </pages:ListWithDetails>
-</UserControl>
+</pages:ListWithDetailsView>

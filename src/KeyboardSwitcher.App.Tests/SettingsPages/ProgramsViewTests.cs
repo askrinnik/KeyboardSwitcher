@@ -9,10 +9,10 @@ using System.Windows.Input;
 using System.Windows.Media;
 using KeyboardSwitcher.App.SettingsPages;
 using KeyboardSwitcher.App.Tests.Views;
-using KeyboardSwitcher.App.Texts;
 using KeyboardSwitcher.Core.Rules;
 using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.Windows.Shell;
+using static KeyboardSwitcher.App.Tests.SettingsPages.SettingsParts;
 
 namespace KeyboardSwitcher.App.Tests.SettingsPages;
 
@@ -447,17 +447,7 @@ public sealed class ProgramsViewTests
         texts.ProgramsLayout, texts.ProgramsRemove,
       ],
       controls.Select(GetName));
-    Assert.Equal(KeyboardNavigationMode.Once, KeyboardNavigation.GetTabNavigation(controls[0]));
-    Assert.All(controls, control =>
-    {
-      // In a list the rows get the keyboard.
-      Assert.True(control is { IsEnabled: true, Focusable: true } && control.IsTabStop == control is not ListBox);
-      for (DependencyObject? part = control; part is not null; part = VisualTreeHelper.GetParent(part))
-      {
-        Assert.Equal(int.MaxValue, KeyboardNavigation.GetTabIndex(part));
-        Assert.True(part == control || KeyboardNavigation.GetTabNavigation(part) == KeyboardNavigationMode.Continue);
-      }
-    });
+    AssertTabFollowsTheOrder(controls);
   });
 
   [Theory]
@@ -479,9 +469,6 @@ public sealed class ProgramsViewTests
 
     Assert.DoesNotContain(-1, places);
     Assert.Equal(places.Order(), places);
-
-    static IEnumerable<string> ReadNames(AutomationPeer peer) =>
-      (peer.GetChildren() ?? []).SelectMany(ReadNames).Prepend(peer.GetName());
   });
 
   /// <summary>4.5 is the limit of WCAG 2 for text. The high contrast has the colours of this computer.</summary>
@@ -616,21 +603,8 @@ public sealed class ProgramsViewTests
   [InlineData(InterfaceLanguage.Russian, "ниже|выше|слева|справа|снизу|сверху")]
   [Trait("Requirement", "FR-80")]
   [Trait("Requirement", "FR-81")]
-  public void Texts_BothLayouts_NameNoPlace(InterfaceLanguage language, string places)
-  {
-    var texts = InterfaceTexts.For(language);
-    string[] all =
-    [
-      .. typeof(InterfaceTexts).GetProperties()
-        .Where(property => property.PropertyType == typeof(string) && property.Name.StartsWith("Programs", StringComparison.Ordinal))
-        .Select(property => (string)property.GetValue(texts)!),
-      texts.ProgramsAdded("a"),
-      texts.ProgramsNameTwice("a"),
-    ];
-
-    Assert.True(all.Length > 20);
-    Assert.All(all, text => Assert.DoesNotMatch($@"(?i)\b({places})\b", text));
-  }
+  public void Texts_BothLayouts_NameNoPlace(InterfaceLanguage language, string places) =>
+    AssertNoPlaces("Programs", language, places);
 
   private static (SettingsView View, ProgramsSection Section, SettingsDesk Desk) Create(
     InterfaceLanguage language = InterfaceLanguage.English,
@@ -669,15 +643,6 @@ public sealed class ProgramsViewTests
       .Where(control => control is TextBox or ComboBox or ListBox or CheckBox || control.GetType() == typeof(Button)),
   ];
 
-  private static ScrollViewer FindPage(DependencyObject view) =>
-    ViewPicture.FindVisible<ScrollViewer>(view).Single(viewer => viewer.Name == "PageScroll");
-
-  private static ScrollViewer FindDetails(DependencyObject view) =>
-    ViewPicture.FindVisible<ScrollViewer>(view).Single(viewer => viewer.Name == "DetailsScroll");
-
-  /// <summary>Returns the groups: the new program, the list and the two of the settings.</summary>
-  private static GroupBox[] FindGroups(DependencyObject view) => [.. ViewPicture.FindVisible<GroupBox>(view)];
-
   /// <summary>Returns the places of the parts in the page.</summary>
   private static (Rect Above, Rect List, Rect Details) FindColumns(DependencyObject view)
   {
@@ -686,25 +651,8 @@ public sealed class ProgramsViewTests
     return (GetPlace(groups[0], page), GetPlace(groups[1], page), GetPlace(FindDetails(view), page));
   }
 
-  private static Rect GetPlace(FrameworkElement element, Visual parent) =>
-    element.TransformToAncestor(parent).TransformBounds(new(element.RenderSize));
-
   private static ListBoxItem FindFirstRow(DependencyObject view) =>
     ViewPicture.FindVisible<ListBoxItem>(FindList(view)).First();
-
-  /// <summary>Turns the wheel down by one step. Windows sends both events, first the one with the preview.</summary>
-  private static void TurnWheel(UIElement element)
-  {
-    foreach (var step in new[] { UIElement.PreviewMouseWheelEvent, UIElement.MouseWheelEvent })
-    {
-      var turn = new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, -120) { RoutedEvent = step };
-      element.RaiseEvent(turn);
-      if (turn.Handled)
-      {
-        return;
-      }
-    }
-  }
 
   private static ListBox FindList(DependencyObject view) =>
     ViewPicture.FindVisible<ListBox>(view).Single(list => list.Name == "ProgramList");
@@ -714,6 +662,4 @@ public sealed class ProgramsViewTests
 
   private static ICommand FindCommand(UIElement element, Key key) =>
     element.InputBindings.OfType<KeyBinding>().Single(binding => binding.Key == key).Command;
-
-  private static string GetName(UIElement element) => UIElementAutomationPeer.CreatePeerForElement(element).GetName();
 }

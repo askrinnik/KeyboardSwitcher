@@ -233,7 +233,13 @@ internal sealed class InterfaceTexts
 
   public string RulesEmpty => Get();
 
+  public string RulesEmptyHint => Get();
+
   public string RulesNothingFound => Get();
+
+  public string RulesNothingFoundHint => Get();
+
+  public string RulesNoneSelected => Get();
 
   public string RulesWord => Get();
 
@@ -288,6 +294,8 @@ internal sealed class InterfaceTexts
   public string RulesSameKeys => Get();
 
   public string RulesOldStays => Get();
+
+  public string RulesFinishLater => Get();
 
   public string RulesWordEmpty => Get();
 
@@ -507,6 +515,8 @@ internal sealed class InterfaceTexts
   public string RulesContradiction(string word, string other) => string.Format(Culture, Get(), word, other);
 
   public string RulesChangeLost(string word) => string.Format(Culture, Get(), word);
+
+  public string RulesNewLost(string word) => string.Format(Culture, Get(), word);
 
   public string RulesWordLong(int length) => string.Format(Culture, Get(), length);
 
