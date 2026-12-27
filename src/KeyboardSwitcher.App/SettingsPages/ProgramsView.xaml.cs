@@ -16,7 +16,7 @@ internal sealed partial class ProgramsView : ListWithDetailsView
     var row = ShowSelectedRow(ProgramList);
     UIElement? target = part switch
     {
-      ProgramPart.NewName => NewNameBox,
+      ProgramPart.NewName => NewNameField.NameBox,
       ProgramPart.Mode => ModeBox,
       _ => row,
     };
@@ -25,7 +25,7 @@ internal sealed partial class ProgramsView : ListWithDetailsView
     {
       // In a small window the page has scrolled to the row, and a field that already has the keyboard does not come back.
       NewNameMessage.BringIntoView();
-      NewNameBox.BringIntoView();
+      NewNameField.BringIntoView();
     }
   }
 }

@@ -206,8 +206,17 @@ In programs with the mark "This is a terminal", the hotkey for the selected text
 
 - Enter the name of its file, for example `notepad`, or paste the path of the file. `.exe` and the letter case do not
   matter. The application keeps only the name, not the path.
-- Choose it from the running programs. The application reads this list only when you open it. It shows the names of the
-  programs, never the titles of their windows. A program about which Windows tells nothing is missing; enter its name.
+- Choose it from the running programs. The arrow in the field, the `Down` key or the first letter that you type opens
+  the list. Click a program, or select it with the arrow keys and press `Enter`: this adds it at once.
+
+The letters that you type filter the list by the name of the program and by the name of its file. For example,
+`studio` and `dev` both find Visual Studio, whose file is `devenv`. Names that begin with your text come first. If you
+select nothing, `Enter` adds the name that you typed, also when no running program fits. `Esc`, `Tab` or a click
+elsewhere closes the list. After `Esc`, more letters do not open it again until you empty the field; the arrow and the
+`Down` key always do.
+
+The application reads the running programs only when the list opens. It shows the names of the programs, never the
+titles of their windows. A program about which Windows tells nothing is missing; enter its name.
 
 A new program has the normal mode until you choose another one. The settings belong to the name, so all programs with the
 same file name share them.

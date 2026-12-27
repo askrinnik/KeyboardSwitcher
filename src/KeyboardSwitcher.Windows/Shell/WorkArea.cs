@@ -28,16 +28,26 @@ public readonly record struct WorkArea(int Left, int Top, int Width, int Height,
     return taskbar == 0 ? Enter(window) : Enter(window, User32.MonitorFromWindow(taskbar, User32.NearestMonitor));
   }
 
-  private static WorkArea? Enter(nint window, nint monitor)
+  /// <summary>Returns the upper and the lower border of the area at a point of the screen, all in pixels.</summary>
+  public static (int Top, int Bottom)? FindRows(int x, int y) =>
+    FindArea(User32.MonitorFromPoint(new() { X = x, Y = y }, User32.NearestMonitor)) is { } area
+      ? (area.Top, area.Bottom)
+      : null;
+
+  private static User32.Area? FindArea(nint monitor)
   {
     var info = new User32.MonitorInfo { Size = (uint)Unsafe.SizeOf<User32.MonitorInfo>() };
-    if (!User32.GetMonitorInfo(monitor, ref info))
+    return User32.GetMonitorInfo(monitor, ref info) ? info.Work : null;
+  }
+
+  private static WorkArea? Enter(nint window, nint monitor)
+  {
+    if (FindArea(monitor) is not { } area)
     {
       return null;
     }
 
     // The window gets the scaling of the monitor by the move.
-    var area = info.Work;
     User32.SetWindowPos(
       window, 0, area.Left, area.Top, 0, 0, User32.KeepSize | User32.KeepOrder | User32.KeepInactive);
     return new(

@@ -211,16 +211,22 @@
     <value>Add a program</value>
   </data>
   <data name="ProgramsAddHint" xml:space="preserve">
-    <value>The name of its file, for example notepad. You can also paste the path of the file.</value>
+    <value>The name of its file, for example notepad, or the path of the file. The arrow or the Down key shows the running programs.</value>
   </data>
   <data name="ProgramsAddButton" xml:space="preserve">
     <value>Add</value>
   </data>
   <data name="ProgramsShowRunning" xml:space="preserve">
-    <value>Choose from the running programs</value>
+    <value>Show the running programs</value>
   </data>
-  <data name="ProgramsHideRunning" xml:space="preserve">
-    <value>Hide the running programs</value>
+  <data name="ProgramsReading" xml:space="preserve">
+    <value>Reading the running programs…</value>
+  </data>
+  <data name="ProgramsNoHit" xml:space="preserve">
+    <value>No running program fits. Press Enter to add what you entered.</value>
+  </data>
+  <data name="ProgramsFound" xml:space="preserve">
+    <value>Running programs found: {0}</value>
   </data>
   <data name="ProgramsRunning" xml:space="preserve">
     <value>Running programs</value>

@@ -1,0 +1,122 @@
+<UserControl x:Class="KeyboardSwitcher.App.SettingsPages.RunningProgramField"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="clr-namespace:KeyboardSwitcher.App.SettingsPages">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="SettingsStyles.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <!-- The field of the theme with room for the arrow, where the theme shows a button that clears the field. -->
+      <ControlTemplate x:Key="FieldWithArrow" TargetType="TextBox">
+        <Border x:Name="Frame"
+                MinHeight="{TemplateBinding MinHeight}"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{DynamicResource ControlCornerRadius}">
+          <ScrollViewer x:Name="PART_ContentHost"
+                        Margin="0,0,32,0"
+                        Padding="{TemplateBinding Padding}"
+                        Focusable="False"
+                        HorizontalScrollBarVisibility="Hidden"
+                        VerticalScrollBarVisibility="Hidden" />
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True">
+            <Setter TargetName="Frame" Property="Background" Value="{DynamicResource TextControlBackgroundPointerOver}" />
+            <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource TextControlBorderBrushPointerOver}" />
+          </Trigger>
+          <Trigger Property="IsFocused" Value="True">
+            <Setter TargetName="Frame" Property="Background" Value="{DynamicResource TextControlBackgroundFocused}" />
+            <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource TextControlBorderBrushFocused}" />
+            <Setter TargetName="Frame" Property="BorderThickness" Value="{DynamicResource TextControlBorderThemeThicknessFocused}" />
+          </Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate>
+      <ControlTemplate x:Key="Arrow" TargetType="Button">
+        <Border x:Name="Area" Background="Transparent" CornerRadius="4">
+          <Path HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Data="M 0,0 L 5,5 L 10,0"
+                Stroke="{DynamicResource TextFillColorPrimaryBrush}"
+                StrokeThickness="1.2" />
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True">
+            <Setter TargetName="Area" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+          </Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate>
+      <!-- The keyboard stays in the field, so a row must not take it. -->
+      <Style x:Key="RunningRow" BasedOn="{StaticResource Row}" TargetType="ListBoxItem">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Padding" Value="8,6" />
+        <EventSetter Event="MouseLeftButtonUp" Handler="OnRowClick" />
+      </Style>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <Grid>
+    <pages:RunningProgramBox x:Name="NameBox"
+                             AutomationProperties.HelpText="{Binding Texts.ProgramsAddHint}"
+                             AutomationProperties.Name="{Binding Texts.ProgramsAdd}"
+                             Template="{StaticResource FieldWithArrow}"
+                             Text="{Binding TypedName, UpdateSourceTrigger=PropertyChanged}">
+      <pages:RunningProgramBox.InputBindings>
+        <KeyBinding Key="Enter" Command="{Binding Add}" />
+      </pages:RunningProgramBox.InputBindings>
+    </pages:RunningProgramBox>
+    <!-- Not for the keyboard, which has the arrow keys in the field. -->
+    <Button x:Name="ArrowButton"
+            Width="28"
+            Margin="0,2,2,3"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Stretch"
+            AutomationProperties.Name="{Binding Texts.ProgramsShowRunning}"
+            Click="OnArrowClick"
+            Cursor="Arrow"
+            Focusable="False"
+            Template="{StaticResource Arrow}"
+            ToolTip="{Binding Texts.ProgramsShowRunning}" />
+    <!--
+      A window of its own, so it covers the content below. The code behind opens and closes it: the mouse belongs to a
+      popup that closes itself, and a click into the field would close it too.
+    -->
+    <Popup x:Name="RunningPopup" AllowsTransparency="True" Focusable="False">
+      <Border x:Name="RunningPanel"
+              Padding="4"
+              Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+              BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}"
+              BorderThickness="1"
+              CornerRadius="4"
+              SnapsToDevicePixels="True">
+        <Grid>
+          <ListBox x:Name="RunningList"
+                   Padding="0"
+                   AutomationProperties.Name="{Binding Texts.ProgramsRunning}"
+                   Background="Transparent"
+                   BorderThickness="0"
+                   Focusable="False"
+                   ItemContainerStyle="{StaticResource RunningRow}"
+                   ItemsSource="{Binding Running}"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   SelectedItem="{Binding SelectedRunning}"
+                   SelectionChanged="OnRowSelected"
+                   Visibility="{Binding HasRunning, Converter={StaticResource ToVisibility}}"
+                   VirtualizingPanel.ScrollUnit="Pixel">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Title, Mode=OneTime}" TextWrapping="Wrap" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock Margin="8,6"
+                     Text="{Binding RunningMessage}"
+                     TextWrapping="Wrap"
+                     Visibility="{Binding HasRunningMessage, Converter={StaticResource ToVisibility}}" />
+        </Grid>
+      </Border>
+    </Popup>
+  </Grid>
+</UserControl>

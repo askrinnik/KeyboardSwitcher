@@ -41,8 +41,8 @@ public sealed class ProgramsViewTests
     var pictures = new List<ViewPicture>();
 
     Add(english, "Light", WholeSection, _ => { });
-    Add(russian, "Light", WholeSection, ShowRunning);
-    Add(english, "Dark", WholeSection, ShowRunning, running: []);
+    Add(russian, "Light", WholeSection, _ => { });
+    Add(english, "Dark", WholeSection, _ => { });
     Add(russian, "Dark", WholeSection, section =>
     {
       section.NewName = "a*b";
@@ -60,9 +60,9 @@ public sealed class ProgramsViewTests
     Add(russian, "HC", SettingsWindow.SmallestSize, _ => { });
     Add(russian, "HC", SettingsWindow.NormalSize, _ => { });
     Add(russian, "Light", new(NarrowWindow.Width, 1500), _ => { });
-    Add(english, "Dark", SettingsWindow.NormalSize, ShowRunning);
-    Add(russian, "Dark", SmallMonitor, ShowRunning, 2);
-    Add(english, "Light", SmallMonitor, ShowRunning, 2, 2.25);
+    Add(english, "Dark", SettingsWindow.NormalSize, _ => { });
+    Add(russian, "Dark", SmallMonitor, _ => { }, 2);
+    Add(english, "Light", SmallMonitor, _ => { }, 2, 2.25);
 
     ViewPicture.Save("settings-programs", pictures[..9], columns: 3);
     ViewPicture.Save("settings-programs-200", pictures[9..], columns: 2);
@@ -73,10 +73,9 @@ public sealed class ProgramsViewTests
       Size size,
       Action<ProgramsSection> change,
       double scale = 1,
-      double textScale = 1,
-      IReadOnlyList<RunningProgram>? running = null)
+      double textScale = 1)
     {
-      var (view, section, _) = Create(language, null, running, theme, size, textScale);
+      var (view, section, _) = Create(language, null, null, theme, size, textScale);
       change(section);
       ViewPicture.Update(view);
       var picture = ViewPicture.Draw(view, scale);
@@ -93,19 +92,16 @@ public sealed class ProgramsViewTests
   [Theory]
   [InlineData(
     InterfaceLanguage.English,
-    new[] { "Add a program", "Add", "Hide the running programs", "Running programs", "Programs with their own settings", "Mode" })]
+    new[] { "Add a program", "Add", "Programs with their own settings", "Mode" })]
   [InlineData(
     InterfaceLanguage.Russian,
-    new[] { "Добавить программу", "Добавить", "Скрыть запущенные", "Запущенные программы", "Программы с отдельными настройками", "Режим" })]
+    new[] { "Добавить программу", "Добавить", "Программы с отдельными настройками", "Режим" })]
   [Trait("Requirement", "FR-80")]
   [Trait("Requirement", "FR-81")]
   public void Controls_Language_AreNamedAndInTheOrderOfTheTabKey(
     InterfaceLanguage language, string[] names) => InterfaceThread.Run(() =>
   {
     var (view, section, _) = Create(language);
-    ShowRunning(section);
-    ViewPicture.Update(view);
-
     var controls = FindControls(view);
     Assert.Equal(names, controls.Take(names.Length).Select(GetName));
     Assert.Equal(names.Length + 5, controls.Length);
@@ -115,7 +111,7 @@ public sealed class ProgramsViewTests
     var terminal = Assert.IsType<SettingCheckBox>(controls[names.Length]);
     Assert.Equal(
       (section.Texts.ProgramsTerminal, section.TerminalHint), (GetName(terminal), AutomationProperties.GetHelpText(terminal)));
-    var row = new ListBoxAutomationPeer((ListBox)controls[4]).GetChildren().OfType<ListBoxItemAutomationPeer>().First();
+    var row = new ListBoxAutomationPeer((ListBox)controls[2]).GetChildren().OfType<ListBoxItemAutomationPeer>().First();
     Assert.Equal(section.Entries[0].ToString(), row.GetName());
   });
 
@@ -230,20 +226,13 @@ public sealed class ProgramsViewTests
 
   [Fact]
   [Trait("Requirement", "FR-80")]
-  public void Lists_ManyPrograms_CreateOnlyTheVisibleRows() => InterfaceThread.Run(() =>
+  public void List_ManyPrograms_CreatesOnlyTheVisibleRows() => InterfaceThread.Run(() =>
   {
     var many = Enumerable.Range(0, 1000).Select(index => $"program{index:D4}").ToArray();
-    var (view, section, _) = Create(
-      programs: ApplicationProfiles.Create(many.Select(CreateProfile), []),
-      running: [.. many.Select(name => new RunningProgram(name, null))]);
-    ShowRunning(section);
-    ViewPicture.Update(view);
-
-    foreach (var list in ViewPicture.FindVisible<ListBox>(view).Where(list => list.Name != "SectionList"))
-    {
-      Assert.InRange(list.Items.Count, 1000, 1100);
-      Assert.InRange(ViewPicture.FindVisible<ListBoxItem>(list).Count(), 1, 40);
-    }
+    var (view, section, _) = Create(programs: ApplicationProfiles.Create(many.Select(CreateProfile), []));
+    var list = FindList(view);
+    Assert.InRange(list.Items.Count, 1000, 1100);
+    Assert.InRange(ViewPicture.FindVisible<ListBoxItem>(list).Count(), 1, 40);
 
     section.NewName = "program0999";
     section.Add.Execute(null);
@@ -625,9 +614,9 @@ public sealed class ProgramsViewTests
 
   private static void ShowRunning(ProgramsSection section)
   {
-    section.ToggleRunning.Execute(null);
+    section.OpenRunning();
     ViewPicture.WaitFor(section.LastReading);
-    section.SelectedRunning = section.Running!.Count > 0 ? section.Running[0] : null;
+    section.SelectedRunning = section.Running[0];
   }
 
   private static ApplicationProfile CreateProfile(string name)
@@ -636,11 +625,11 @@ public sealed class ProgramsViewTests
     return new(process, new() { Mode = ApplicationMode.ManualOnly });
   }
 
-  /// <summary>Returns the controls of the section in their order in the window.</summary>
+  /// <summary>Returns the controls of the section in their order in the window. The arrow is not for the keyboard.</summary>
   private static Control[] FindControls(DependencyObject view) =>
   [
     .. ViewPicture.FindVisible<Control>(ViewPicture.FindVisible<ProgramsView>(view).Single())
-      .Where(control => control is TextBox or ComboBox or ListBox or CheckBox || control.GetType() == typeof(Button)),
+      .Where(control => control is TextBox or ComboBox or ListBox or CheckBox || (control.GetType() == typeof(Button) && control.Name != "ArrowButton")),
   ];
 
   /// <summary>Returns the places of the parts in the page.</summary>

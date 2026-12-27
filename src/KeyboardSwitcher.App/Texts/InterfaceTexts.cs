@@ -141,7 +141,9 @@ internal sealed class InterfaceTexts
 
   public string ProgramsShowRunning => Get();
 
-  public string ProgramsHideRunning => Get();
+  public string ProgramsReading => Get();
+
+  public string ProgramsNoHit => Get();
 
   public string ProgramsRunning => Get();
 
@@ -495,6 +497,8 @@ internal sealed class InterfaceTexts
   public string HotkeysUsedTwice(string hotkey) => string.Format(Culture, Get(), hotkey);
 
   public string HotkeysUsedByPrograms(string hotkey) => string.Format(Culture, Get(), hotkey);
+
+  public string ProgramsFound(int count) => string.Format(Culture, Get(), count);
 
   public string ProgramsNameTwice(string name) => string.Format(Culture, Get(), name);
 

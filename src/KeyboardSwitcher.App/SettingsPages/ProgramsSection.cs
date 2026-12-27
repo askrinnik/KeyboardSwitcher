@@ -11,13 +11,17 @@ namespace KeyboardSwitcher.App.SettingsPages;
 /// <summary>The section "Programs": the mode and the methods of each program (FR-40 to FR-43).</summary>
 /// <remarks>
 /// <code>
-/// name or path, or a running program --> Add --> a row in Entries, selected
+/// name or path --> Add --> a row in Entries, selected
+/// arrow, Down or a letter --> Running (the running programs that fit) --> a click or Enter --> Add
 /// Entries (built-in and own ones) --> Selected --> Mode, IsTerminal, TextInput, LayoutSwitch, Delay --> at once saved
 /// </code>
 /// </remarks>
 internal sealed class ProgramsSection : SettingsSection
 {
   private const string ShortcutExtension = ".lnk";
+
+  /// <summary>A reading that takes longer is shown as a message. Before that, the message would only flicker.</summary>
+  private static readonly TimeSpan UnnoticedTime = TimeSpan.FromMilliseconds(300);
 
   /// <summary>Longer steps at the end, because there the difference matters less.</summary>
   private static readonly int[] Delays = [0, 10, 20, 30, 50, 100, 150, ApplicationBehavior.MaxTextDelayMilliseconds];
@@ -29,7 +33,14 @@ internal sealed class ProgramsSection : SettingsSection
   // As a function, so that the message follows the language.
   private Func<InterfaceTexts, string>? _message;
   private ProgramEntry? _selected;
-  private bool _isReading;
+
+  // The current opening of the list of the running programs, or null while it is closed. A result for another one is late.
+  private object? _opening;
+  private RunningChoice[]? _running;
+  private bool _isReadingSlow;
+
+  // The user closed the list for this text, or the programs cannot be read. The next letter must not open it again.
+  private bool _isUnwanted;
 
   /// <summary>Creates the section.</summary>
   /// <param name="changes">The settings.</param>
@@ -47,7 +58,6 @@ internal sealed class ProgramsSection : SettingsSection
     _readRunning = readRunning;
     _onError = onError;
     Add = new RelayCommand(AddProgram);
-    ToggleRunning = new RelayCommand(() => LastReading = ToggleRunningAsync());
     Remove = new RelayCommand(RemoveSelected, () => CanRemove);
     Reset = new RelayCommand(ResetSelected, () => Selected is { IsChanged: true });
     DelayChoices = FindDelays(0);
@@ -168,10 +178,26 @@ internal sealed class ProgramsSection : SettingsSection
       if (field != value)
       {
         field = value;
+        _isUnwanted &= !string.IsNullOrWhiteSpace(value);
         ShowMessage(null);
+        ShowRunning();
       }
     }
   } = "";
+
+  /// <summary>The same for the field in the window. A letter of the user also opens the list of the running programs.</summary>
+  public string TypedName
+  {
+    get => NewName;
+    set
+    {
+      NewName = value;
+      if (!IsRunningOpen && !_isUnwanted && !string.IsNullOrWhiteSpace(value))
+      {
+        OpenRunning();
+      }
+    }
+  }
 
   public IRelayCommand Add { get; }
 
@@ -182,36 +208,48 @@ internal sealed class ProgramsSection : SettingsSection
 
   public bool IsError { get; private set; }
 
-  /// <summary>Reads the running programs again each time it shows them.</summary>
-  public IRelayCommand ToggleRunning { get; }
+  /// <summary>Whether the user opened the list of the running programs.</summary>
+  public bool IsRunningOpen => _opening is not null;
 
-  public string ToggleRunningName => IsRunningShown ? Texts.ProgramsHideRunning : Texts.ProgramsShowRunning;
+  /// <summary>Whether the open list has something to show: programs or a message.</summary>
+  public bool IsRunningShown => IsRunningOpen && (_running is not null || _isReadingSlow);
 
-  /// <summary>The running programs, or null if the user has not asked for them.</summary>
-  public IReadOnlyList<RunningChoice>? Running { get; private set; }
+  /// <summary>The running programs that fit to <see cref="NewName"/>, the best ones first. Empty while the list is closed.</summary>
+  public IReadOnlyList<RunningChoice> Running { get; private set; } = [];
 
-  public bool IsRunningShown => Running is not null;
+  public bool HasRunning => Running.Count > 0;
 
-  public bool HasRunning => Running is { Count: > 0 };
+  /// <summary>Why the open list has no program, or an empty text.</summary>
+  public string RunningMessage =>
+    !IsRunningShown || HasRunning ? ""
+    : _running is null ? Texts.ProgramsReading
+    : _running is [] ? Texts.ProgramsNoRunning
+    : Texts.ProgramsNoHit;
 
-  public bool HasNoRunning => Running is { Count: 0 };
+  public bool HasRunningMessage => RunningMessage.Length > 0;
 
-  /// <summary>Puts the name into <see cref="NewName"/>, so that both ways to add a program end in the same way.</summary>
+  /// <summary>What a screen reader has to say about the open list, because the keyboard is not in it.</summary>
+  public string RunningStatus => HasRunning ? Texts.ProgramsFound(Running.Count) : RunningMessage;
+
+  /// <summary>The program that <see cref="Add"/> takes instead of the typed name. None is selected at the beginning.</summary>
   public RunningChoice? SelectedRunning
   {
     get;
     set
     {
-      field = value;
-      if (value is not null)
+      if (field != value)
       {
-        NewName = value.ProcessName;
+        field = value;
+        OnPropertyChanged(nameof(SelectedRunning));
       }
     }
   }
 
   /// <summary>Moves the keyboard after an action whose control or row can be gone. The view sets it.</summary>
   internal Action<ProgramPart>? FocusWanted { get; set; }
+
+  /// <summary>Called when the list of the running programs opens, closes or gets other programs. The view sets it.</summary>
+  internal Action? RunningChanged { get; set; }
 
   /// <summary>The last reading of the running programs. It never fails.</summary>
   internal Task LastReading { get; private set; } = Task.CompletedTask;
@@ -220,6 +258,49 @@ internal sealed class ProgramsSection : SettingsSection
   {
     ShowEntries();
     ShowSelected();
+  }
+
+  public override bool Finish()
+  {
+    CloseRunning();
+    return true;
+  }
+
+  /// <summary>Reads the running programs and shows them. They are read again each time the list opens.</summary>
+  public void OpenRunning() => LastReading = OpenRunningAsync();
+
+  public void CloseRunning()
+  {
+    if (IsRunningOpen)
+    {
+      _opening = null;
+      _running = null;
+      _isReadingSlow = false;
+      ShowRunning();
+    }
+  }
+
+  /// <summary>Closes the list. It stays closed while the user goes on with this name.</summary>
+  public void DismissRunning()
+  {
+    CloseRunning();
+    _isUnwanted = !string.IsNullOrWhiteSpace(NewName);
+  }
+
+  /// <summary>Moves the selection. In front of the first program none is selected, and the typed name counts again.</summary>
+  /// <param name="step">How far, down if it is positive.</param>
+  public void MoveRunning(int step)
+  {
+    var current = Running.Index().Where(program => program.Item == SelectedRunning).Select(program => program.Index);
+    var index = Math.Clamp(current.FirstOrDefault(-1) + step, -1, Running.Count - 1);
+    SelectedRunning = index < 0 ? null : Running[index];
+  }
+
+  /// <summary>Adds a program of the list.</summary>
+  public void TakeRunning(RunningChoice program)
+  {
+    SelectedRunning = program;
+    AddProgram();
   }
 
   private static SettingChoice<ApplicationMode> CreateMode(ApplicationMode mode, Func<InterfaceTexts, string> getHint) =>
@@ -280,6 +361,11 @@ internal sealed class ProgramsSection : SettingsSection
 
   private void AddProgram()
   {
+    var running = SelectedRunning;
+    CloseRunning();
+
+    // In the field too, so that both ways to add a program end in the same way.
+    NewName = running?.ProcessName ?? NewName;
     if (!ProcessName.TryCreateFromInput(NewName, out var process))
     {
       Refuse(string.IsNullOrWhiteSpace(NewName) ? texts => texts.ProgramsNameEmpty : texts => texts.ProgramsNameInvalid);
@@ -312,8 +398,6 @@ internal sealed class ProgramsSection : SettingsSection
     var added = FindEntry(process);
     Selected = added;
     NewName = "";
-    Running = null;
-    SelectedRunning = null;
     ShowMessage(texts => texts.ProgramsAdded(added?.Title ?? process.Value));
     FocusWanted?.Invoke(ProgramPart.Mode);
   }
@@ -345,46 +429,62 @@ internal sealed class ProgramsSection : SettingsSection
     }
   }
 
-  private async Task ToggleRunningAsync()
+  private async Task OpenRunningAsync()
   {
-    if (_isReading)
-    {
-      return;
-    }
-
-    if (IsRunningShown)
-    {
-      Running = null;
-      SelectedRunning = null;
-      ShowSelected();
-      return;
-    }
-
-    _isReading = true;
+    var opening = new object();
+    _opening = opening;
+    _running = null;
+    _isReadingSlow = false;
+    _isUnwanted = false;
+    ShowMessage(null);
+    ShowRunning();
     try
     {
-      ShowMessage(null);
-      var programs = await Task.Run(_readRunning);
-      Running =
-      [
-        .. programs
-          .Where(program => !program.Name.Equals(GetOwnName(), StringComparison.OrdinalIgnoreCase))
-          .Select(program => new RunningChoice(
-            program.Name,
-            ProgramTitles.Combine(ProgramTitles.Find(program.Name, Texts) ?? program.Description, program.Name)))
-          .OrderBy(program => program.Title, CreateComparer()),
-      ];
-      ShowSelected();
+      var reading = Task.Run(_readRunning);
+      await ((Task)reading).WaitAsync(UnnoticedTime)
+        .ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+      if (!reading.IsCompleted && _opening == opening)
+      {
+        _isReadingSlow = true;
+        ShowRunning();
+      }
+
+      var programs = await reading;
+      if (_opening == opening)
+      {
+        _running =
+        [
+          .. programs
+            .Where(program => !program.Name.Equals(GetOwnName(), StringComparison.OrdinalIgnoreCase))
+            .Select(program => new RunningChoice(
+              program.Name, ProgramTitles.Find(program.Name, Texts) ?? program.Description ?? program.Name)),
+        ];
+        ShowRunning();
+      }
     }
     catch (Exception exception)
     {
       _onError(exception);
-      ShowMessage(texts => texts.ProgramsRunningFailed, isError: true);
+      if (_opening == opening)
+      {
+        DismissRunning();
+        ShowMessage(texts => texts.ProgramsRunningFailed, isError: true);
+      }
     }
-    finally
+  }
+
+  /// <summary>Looks for the programs that fit now.</summary>
+  private void ShowRunning()
+  {
+    var running = _running is null ? [] : RunningSearch.Find(_running, NewName, CreateComparer());
+    if (!running.SequenceEqual(Running))
     {
-      _isReading = false;
+      Running = running;
     }
+
+    SelectedRunning = null;
+    OnPropertyChanged("");
+    RunningChanged?.Invoke();
   }
 
   private string? GetOwnName() => ProcessName.TryCreate(_ownName, out var own) ? own.Value : null;

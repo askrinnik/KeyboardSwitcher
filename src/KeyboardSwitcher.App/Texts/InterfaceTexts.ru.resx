@@ -208,16 +208,22 @@
     <value>Добавить программу</value>
   </data>
   <data name="ProgramsAddHint" xml:space="preserve">
-    <value>Имя файла программы, например notepad. Можно вставить и путь к файлу.</value>
+    <value>Имя файла программы, например notepad, или путь к файлу. Стрелка или клавиша «Вниз» покажет запущенные.</value>
   </data>
   <data name="ProgramsAddButton" xml:space="preserve">
     <value>Добавить</value>
   </data>
   <data name="ProgramsShowRunning" xml:space="preserve">
-    <value>Выбрать из запущенных</value>
+    <value>Показать запущенные программы</value>
   </data>
-  <data name="ProgramsHideRunning" xml:space="preserve">
-    <value>Скрыть запущенные</value>
+  <data name="ProgramsReading" xml:space="preserve">
+    <value>Читаем список запущенных программ…</value>
+  </data>
+  <data name="ProgramsNoHit" xml:space="preserve">
+    <value>Среди запущенных такой программы нет. Клавиша Enter добавит то, что вы ввели.</value>
+  </data>
+  <data name="ProgramsFound" xml:space="preserve">
+    <value>Найдено запущенных программ: {0}</value>
   </data>
   <data name="ProgramsRunning" xml:space="preserve">
     <value>Запущенные программы</value>

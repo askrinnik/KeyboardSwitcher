@@ -172,19 +172,48 @@ public sealed class ClosedWindowTests : IDisposable
     _created = new(window);
     _settings.Open();
     _created = null;
-    Arrange(window, SettingsWindow.NormalSize);
+    if (Application.Current is null)
+    {
+      // Without a program, the theme has to be a part of the window.
+      ViewPicture.Arrange(window, "Light", SettingsWindow.NormalSize);
+    }
+
+    ViewPicture.ArrangeHidden(window, SettingsWindow.NormalSize);
     model.OnActivated();
     foreach (var section in model.Sections)
     {
       model.Selected = section;
       ViewPicture.Update(window);
+      if (section is ProgramsSection programs)
+      {
+        OpenRunning(programs, window, hasScreenReader);
+      }
+
       Read(window, hasScreenReader);
     }
 
+    // The list of the running programs is open when the window closes.
+    model.ShowSection(typeof(ProgramsSection));
+    ViewPicture.Update(window);
+    OpenRunning(model.Sections.OfType<ProgramsSection>().Single(), window, hasScreenReader);
     _settings.Close();
     Assert.False(_settings.IsOpen);
     closed.Add(new(window));
     closed.Add(new(model));
+  }
+
+  /// <summary>Opens the drop-down list without its popup, which would appear on the screen.</summary>
+  private static void OpenRunning(ProgramsSection section, Window window, bool hasScreenReader)
+  {
+    section.OpenRunning();
+    ViewPicture.WaitFor(section.LastReading);
+    Assert.Equal((true, true), (section.IsRunningShown, section.HasRunning));
+    var panel = ViewPicture.FindVisible<RunningProgramField>(window).Single().RunningPanel;
+    panel.Measure(new(400, 400));
+    panel.Arrange(new(panel.DesiredSize));
+    section.MoveRunning(1);
+    ViewPicture.Update(panel);
+    Read(ViewPicture.FindVisible<System.Windows.Controls.ListBox>(panel).Single(), hasScreenReader);
   }
 
   private static void Arrange(FrameworkElement view, Size? size)

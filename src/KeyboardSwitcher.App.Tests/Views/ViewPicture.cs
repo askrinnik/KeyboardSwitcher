@@ -63,6 +63,18 @@ internal sealed class ViewPicture
     },
   };
 
+  /// <summary>
+  /// Gives the content of a window its size. The window itself is collapsed until it appears, and WPF does not arrange it.
+  /// </summary>
+  public static void ArrangeHidden(Window window, Size size)
+  {
+    window.ApplyTemplate();
+    var content = (UIElement)VisualTreeHelper.GetChild(window, 0);
+    content.Measure(size);
+    content.Arrange(new(size));
+    Update(window);
+  }
+
   /// <summary>Lets the bindings and the layout finish.</summary>
   public static void Update(FrameworkElement view)
   {

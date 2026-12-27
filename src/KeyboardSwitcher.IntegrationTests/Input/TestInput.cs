@@ -18,6 +18,8 @@ internal static partial class TestInput
   public const ushort End = 0x23;
   public const ushort Escape = 0x1B;
   public const ushort Down = 0x28;
+  public const ushort Backspace = 0x08;
+  public const ushort Tab = 0x09;
   public const ushort F9 = 0x78;
 
   private const uint Keyboard = 1;

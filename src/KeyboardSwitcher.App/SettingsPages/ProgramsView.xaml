@@ -15,14 +15,7 @@
             <ColumnDefinition />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <TextBox x:Name="NewNameBox"
-                   AutomationProperties.HelpText="{Binding Texts.ProgramsAddHint}"
-                   AutomationProperties.Name="{Binding Texts.ProgramsAdd}"
-                   Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}">
-            <TextBox.InputBindings>
-              <KeyBinding Key="Enter" Command="{Binding Add}" />
-            </TextBox.InputBindings>
-          </TextBox>
+          <pages:RunningProgramField x:Name="NewNameField" />
           <Button Grid.Column="1"
                   Margin="8,0,0,0"
                   Command="{Binding Add}"
@@ -33,34 +26,6 @@
                            IsError="{Binding IsError}"
                            Text="{Binding Message}"
                            Visibility="{Binding HasMessage, Converter={StaticResource ToVisibility}}" />
-        <Button Margin="0,8,0,0"
-                Command="{Binding ToggleRunning}"
-                Content="{Binding ToggleRunningName}"
-                ContentTemplate="{StaticResource WrappedText}" />
-        <!-- The height is limited, because only then the list creates no more rows than it shows. -->
-        <ListBox MaxHeight="180"
-                 Margin="0,8,0,0"
-                 AutomationProperties.Name="{Binding Texts.ProgramsRunning}"
-                 ItemContainerStyle="{StaticResource Row}"
-                 ItemsSource="{Binding Running}"
-                 PreviewMouseWheel="OnListMouseWheel"
-                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                 SelectedItem="{Binding SelectedRunning}"
-                 TextSearch.TextPath="Title"
-                 Visibility="{Binding HasRunning, Converter={StaticResource ToVisibility}}"
-                 VirtualizingPanel.ScrollUnit="Pixel">
-          <ListBox.InputBindings>
-            <KeyBinding Key="Enter" Command="{Binding Add}" />
-          </ListBox.InputBindings>
-          <ListBox.ItemTemplate>
-            <DataTemplate>
-              <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-        <pages:MessageText Margin="0,8,0,0"
-                           Text="{Binding Texts.ProgramsNoRunning}"
-                           Visibility="{Binding HasNoRunning, Converter={StaticResource ToVisibility}}" />
       </StackPanel>
     </GroupBox>
     <GroupBox Header="{Binding Texts.ProgramsList}" Style="{StaticResource Card}">
