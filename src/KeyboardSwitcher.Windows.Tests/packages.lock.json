@@ -133,7 +133,7 @@
       "keyboardswitcher.windows": {
         "type": "Project",
         "dependencies": {
-          "KeyboardSwitcher.Core": "[1.0.0, )"
+          "KeyboardSwitcher.Core": "[0.0.0-dev, )"
         }
       }
     }

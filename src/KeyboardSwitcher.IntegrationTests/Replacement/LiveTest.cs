@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.IntegrationTests.Input;
+using KeyboardSwitcher.IntegrationTests.Running;
 using KeyboardSwitcher.Windows.Input;
 using KeyboardSwitcher.Windows.Tests.Layouts;
 
@@ -60,6 +61,34 @@ public abstract class LiveTest : IDisposable
   {
     var start = Stopwatch.GetTimestamp();
     SpinWait.SpinUntil(() => Stopwatch.GetElapsedTime(start).TotalMilliseconds >= milliseconds);
+  }
+
+  /// <summary>
+  /// Types the word again until it is corrected: nothing outside of the program tells when it knows the field, and before
+  /// that it rightly leaves the text alone.
+  /// </summary>
+  /// <param name="folder">The program.</param>
+  /// <param name="pressHotkey">Presses the hotkey for the last word, or null if the program corrects by itself.</param>
+  private protected void TypeUntilCorrected(ProgramFolder folder, Action? pressHotkey = null)
+  {
+    var expected = pressHotkey is null ? "привет " : "привет";
+    var start = Stopwatch.GetTimestamp();
+    while (Stopwatch.GetElapsedTime(start) < TimeSpan.FromSeconds(20))
+    {
+      Desktop.Layout = English;
+      Desktop.Tell("clear");
+
+      // The program forgets the keys of the attempt before (FR-61).
+      TestInput.Press(TestInput.End);
+      TestInput.Type(pressHotkey is null ? "ghbdtn " : "ghbdtn");
+      pressHotkey?.Invoke();
+      if (SpinWait.SpinUntil(() => Desktop.Text == expected, TimeSpan.FromSeconds(2)))
+      {
+        return;
+      }
+    }
+
+    Assert.Fail($"The program corrects nothing. Got \"{Desktop.Text}\". Log: {folder.ReadLog()}");
   }
 
   private protected LiveProgram Start(
