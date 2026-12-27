@@ -301,7 +301,7 @@
     <value>Это терминал</value>
   </data>
   <data name="ProgramsTerminalHint" xml:space="preserve">
-    <value>Enter не исправляет слово перед запуском команды. {0} получает сама программа.</value>
+    <value>Enter не исправляет слово перед запуском команды. В обычном режиме явная ошибка исправляется ещё при наборе, для терминала выберите осторожный. {0} получает сама программа.</value>
   </data>
   <data name="ProgramsProblems" xml:space="preserve">
     <value>Если исправление работает плохо</value>
