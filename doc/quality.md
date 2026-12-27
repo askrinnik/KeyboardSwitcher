@@ -172,39 +172,46 @@ The second run also shows the threads. Windows counts this time in steps of abou
 
 ## Interface
 
-The input tests measure the interface on the same runners. Only the icon has a limit in the PRD: 300 ms (FR-73). For the
-rest the PRD has no targets, so the tests only show it. The numbers are from three
-CI runs of the same commit on 2026-12-26, written as "first / second / third". The runners differ in speed.
+The input tests measure the interface on the same runners. Two values have a limit: 300 ms for the icon (FR-73) and, in
+the test, 100 ms for the first menu. For the rest the PRD has no targets, so the tests only show it. The numbers are from
+three CI runs of the same commit on 2026-12-27, written as "first / second / third". The runners differ in speed.
 
 | Time from a change to the new tray icon (30 rounds) | Median | 95th percentile | Maximum |
 |---|---|---|---|
-| Layout changed without a key | 103.8 / 103.1 / 115.7 ms | 200.2 / 204.7 / 207.8 ms | 202.4 / 206.0 / 208.1 ms |
-| Another field | 1.3 / 2.2 / 2.4 ms | 2.5 / 3.8 / 9.7 ms | 8.8 / 4.0 / 47.2 ms |
-| A setting | 0.2 / 0.4 / 0.5 ms | 0.4 / 0.9 / 1.6 ms | 1.1 / 1.6 / 2.0 ms |
+| Layout changed without a key | 103.7 / 105.6 / 119.7 ms | 201.3 / 200.7 / 203.1 ms | 201.4 / 207.5 / 203.2 ms |
+| Another field | 2.2 / 1.6 / 1.9 ms | 2.8 / 1.9 / 2.5 ms | 3.4 / 2.7 / 3.1 ms |
+| A setting | 0.4 / 0.3 / 0.3 ms | 0.6 / 0.6 / 0.4 ms | 2.0 / 1.5 / 1.7 ms |
 
 All are below 300 ms. The program asks Windows for the layout five times a second, so a change without a key takes up to
 200 ms.
 
 | Start | Result |
 |---|---|
-| Start of the process to the working hook (one start) | 257 / 413 / 437 ms |
-| Start of the process to the tray icon (5 starts) | 244 / 384 / 404 ms |
-| Start of the process to the working hook (5 starts) | 255 / 405 / 426 ms |
+| Start of the process to the working hook (one start) | 361 / 333 / 339 ms |
+| Start of the process to the tray icon (5 starts) | 407 / 365 / 372 ms |
+| Start of the process to the working hook (5 starts) | 401 / 355 / 364 ms |
+| Start of the process to the prepared menu (one start) | 759 / 646 / 692 ms |
 
 | Opening | First time | Later (4 times), median and maximum |
 |---|---|---|
-| Menu | 201 / 332 / 385 ms | 42 / 43 / 52 ms, at most 71 ms |
-| Settings window | 91 / 149 / 201 ms | 46 / 73 / 71 ms, at most 93 ms |
+| Menu | 83 / 68 / 73 ms | 39 / 42 / 34 ms, at most 66 ms |
+| Settings window | 175 / 147 / 158 ms | 57 / 55 / 43 ms, at most 85 ms |
 
-The first menu loads WPF and its theme, so it takes much longer than the later ones.
+The program loads WPF and its theme when it is idle after the start, so the first menu does not wait for them. Before
+this change the first menu needed 201 to 385 ms. All windows are drawn by software, because WPF took the graphics card
+again for each menu. In 195 readings during the opening of menus the cursor was never busy. The runners have no graphics
+card like the one of a normal computer, so they do not show what software drawing saves there.
+
+The log has the time of each opening and its steps. A garbage collection can fall into an opening: it took 30 ms of the
+slowest later one in the second run, and 38 ms of one with 92 ms in an earlier run.
 
 | Memory of the program with the interface | Working set | Private memory |
 |---|---|---|
-| After the start | 87 / 86 / 87 MB | 31 / 30 / 30 MB |
-| After the first menu | 141 / 140 / 141 MB | 62 / 62 / 61 MB |
-| After the first settings window, still open | 158 / 159 / 159 MB | 69 / 70 / 69 MB |
-| After closing it | 154 / 154 / 154 MB | 67 / 67 / 67 MB |
-| After 5 menus and settings windows | 171 / 169 / 170 MB | 78 / 77 / 79 MB |
+| After the start, with the prepared menu | 109 / 108 / 108 MB | 38 / 37 / 37 MB |
+| After the first menu | 123 / 123 / 123 MB | 44 / 43 / 43 MB |
+| After the first settings window, still open | 153 / 153 / 153 MB | 64 / 63 / 63 MB |
+| After closing it | 151 / 151 / 151 MB | 64 / 63 / 63 MB |
+| After 5 menus and settings windows | 171 / 163 / 171 MB | 79 / 70 / 78 MB |
 
 The test chooses "Settings" in the menu by UI Automation, like a screen reader, and did not release the parts of the
 menu that it had read. The growth of 2 to 3 MB with each further opening belongs to this measurement: it
@@ -218,7 +225,7 @@ memory either. The growth that an earlier measurement showed came from the measu
 ### The real program
 
 An input test opens the windows on a GitHub-hosted runner and reads the values from outside. One CI run of 2026-12-26,
-after 1 / 10 / 50 / 100 rounds:
+after 1 / 10 / 50 / 100 rounds. It was before the prepared menu and the software drawing:
 
 | Round | Managed memory | Private memory | Handles |
 |---|---|---|---|
@@ -226,8 +233,10 @@ after 1 / 10 / 50 / 100 rounds:
 | Settings, by a second start | 11.64 / 11.93 / 11.97 / 11.93 MB | 69 / 71 / 79 / 70 MB | 622 / 630 / 634 / 634 |
 | Menu and settings by UI Automation | 12.10 / 12.32 / 12.43 / 12.26 MB | 73 / 72 / 80 / 73 MB | 662 / 649 / 652 / 649 |
 
-- The private memory goes up and down between 60 and 88 MB without a trend. Before the first window it is 31 MB.
+- The private memory goes up and down between 60 and 88 MB without a trend. Before the first window it was 31 MB.
 - The program has at most 36 GDI and 59 USER objects.
+- With the prepared menu and software drawing the private memory is 36 to 38 MB before the first window and 46 to
+  79 MB after 10 rounds, in three CI runs of 2026-12-27. The 100 rounds were not repeated.
 - The managed memory was read after full collections with a temporary tool over the diagnostic port of .NET. The tool
   is not in the repository, so the input tests show only the other values.
 - WPF keeps a whole menu as long as another program holds a part of it. In a run where the test did not release these
@@ -246,7 +255,7 @@ offer were measured only in this way, never on a screen.
 - **Handles with a graphics card:** each settings window leaves two handles, each other window about one. From the
   100th to the 1,000th settings window the process got 1,799 handles and 51 MB of private memory more.
 - **Handles when software draws:** no growth. From the 100th to the 1,000th settings window it was 1 handle and no
-  memory.
+  memory. The program draws all its windows in this way now.
 - **Cause of the handles:** not the code of the program, because an empty window of WPF leaves them too. The driver of
   the graphics card is an assumption, not proved. The runner in the table above has no such graphics card, so the real
   program was not measured with one.
