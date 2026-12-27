@@ -28,6 +28,20 @@ public class AutomationFieldReaderTests
 
   [Fact]
   [Trait("Requirement", "FR-64")]
+  public void Read_ComboBox_IsAFieldWithSuggestions()
+  {
+    using var window = new TestThreadWindow("ComboBox");
+    using var reader = new AutomationFieldReader();
+
+    FieldAnswer answer = default;
+    Guard.WaitFor(() =>
+      (answer = reader.Read(window.Handle, isFocused: false)).Kind == FieldAnswerKind.Field);
+
+    Assert.Equal(new(FieldAnswerKind.Field, 0, IsPassword: false, FieldRole.FieldWithSuggestions), answer);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-64")]
   public void Read_ElementOfAnotherWindow_HasAStableIdentity()
   {
     using var first = new TestThreadWindow("Edit");

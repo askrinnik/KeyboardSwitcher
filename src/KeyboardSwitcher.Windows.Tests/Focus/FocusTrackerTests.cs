@@ -686,6 +686,286 @@ public class FocusTrackerTests
     Assert.Equal(before, Last);
   }
 
+  /// <summary>Chrome reports another suggestion after almost every letter, and the field if there are none.</summary>
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  [Trait("Requirement", "FR-64")]
+  [Trait("Requirement", "FR-13")]
+  public void Receive_SuggestionsOfTheField_KeepTheField(bool isByEvent)
+  {
+    FocusSearchField();
+
+    foreach (var suggestion in new long[] { 20, 21, 22 })
+    {
+      Move(isByEvent);
+      Answer(suggestion, role: FieldRole.Suggestion);
+    }
+
+    Move(isByEvent);
+    Answer(element: 7, role: FieldRole.FieldWithSuggestions);
+
+    Assert.Empty(_recorder.Changes);
+    Assert.Equal((new FieldIdentity(Browser, 7), FieldState.Text), (_tracker.Current.Field, _tracker.Current.State));
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-64")]
+  public void Receive_SuggestionInAPlainField_GivesItSuggestions()
+  {
+    FocusText(element: 7);
+    Pass(FocusTracker.SlowInterval);
+    Answer(element: 20, role: FieldRole.Suggestion);
+    Pass(FocusTracker.SlowInterval);
+    Answer(element: 7);
+
+    Move(isByEvent: true);
+    Answer(element: 21, role: FieldRole.Suggestion);
+
+    Assert.Empty(_recorder.Changes);
+  }
+
+  [Theory]
+  [InlineData(8, true, FieldRole.Other, FieldState.Password)]
+  [InlineData(20, true, FieldRole.Suggestion, FieldState.Password)]
+  [InlineData(7, true, FieldRole.FieldWithSuggestions, FieldState.Password)]
+  [InlineData(8, false, FieldRole.Other, FieldState.Text)]
+  [InlineData(8, false, FieldRole.FieldWithSuggestions, FieldState.Text)]
+  [Trait("Requirement", "SEC-4")]
+  [Trait("Requirement", "FR-64")]
+  public void HandleEvent_AnotherFieldAfterSuggestions_IsReportedWithTheAnswer(
+    long element, bool isPassword, object role, FieldState expected)
+  {
+    FocusSearchField();
+    var asked = _questions.Count;
+
+    _tracker.HandleEvent(Browser, isWindowItself: false);
+    Assert.Equal(asked + 1, _questions.Count);
+    Assert.Empty(_recorder.Changes);
+    Answer(element, isPassword, (FieldRole)role);
+
+    var change = Assert.Single(_recorder.Changes);
+    Assert.Equal((new(Browser, element), expected), (change.Field, change.State));
+  }
+
+  [Fact]
+  [Trait("Requirement", "SEC-4")]
+  public void HandleEvent_AnswerFromBeforeTheMove_IsAskedAgain()
+  {
+    FocusSearchField();
+    _tracker.HandleEvent(Browser, isWindowItself: false);
+    Answer(element: 7, role: FieldRole.FieldWithSuggestions);
+    var asked = _questions.Count;
+
+    Pass(FocusTracker.CheckInterval);
+    Assert.Equal(asked + 1, _questions.Count);
+    Answer(element: 8, isPassword: true);
+
+    Assert.Equal([FieldState.Password], _recorder.TakeStates());
+  }
+
+  [Fact]
+  [Trait("Requirement", "SEC-4")]
+  public void HandleEvent_RepeatedDuringAQuestion_KeepsTheQuestionAndAsksAgainAfterIt()
+  {
+    FocusSearchField();
+    _tracker.HandleEvent(Browser, isWindowItself: false);
+    var (question, asked) = (_questions.Last, _questions.Count);
+
+    for (var i = 0; i < 20; i++)
+    {
+      _tracker.HandleEvent(Browser, isWindowItself: false);
+    }
+
+    Assert.Equal(asked, _questions.Count);
+    _tracker.Receive(question, new(FieldAnswerKind.Field, 20, Role: FieldRole.Suggestion));
+    Assert.Equal(asked + 1, _questions.Count);
+    Assert.Empty(_recorder.Changes);
+
+    Answer(element: 8, isPassword: true);
+    Assert.Equal([FieldState.Password], _recorder.TakeStates());
+  }
+
+  [Fact]
+  [Trait("Requirement", "SEC-4")]
+  public void Receive_AnotherFieldFromBeforeTheLastMove_IsUnknownUntilTheNextAnswer()
+  {
+    FocusSearchField();
+    _tracker.HandleEvent(Browser, isWindowItself: false);
+    _tracker.HandleEvent(Browser, isWindowItself: false);
+
+    Answer(element: 8);
+    Answer(element: 9, isPassword: true);
+
+    Assert.Equal([FieldState.Unknown, FieldState.Password], _recorder.TakeStates());
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  [Trait("Requirement", "SEC-4")]
+  public void RunDue_NoUsefulAnswerAfterAMoveInSuggestions_IsUnknownAfterTheTime(bool isHanging)
+  {
+    FocusSearchField();
+
+    _tracker.HandleEvent(Browser, isWindowItself: false);
+    Answer(isHanging ? FieldAnswerKind.Hanging : FieldAnswerKind.Nothing);
+    Pass(FocusTracker.CheckInterval);
+    Assert.Empty(_recorder.Changes);
+
+    // Further events do not make the time longer.
+    _tracker.HandleEvent(Browser, isWindowItself: false);
+    Pass(FocusTracker.AnswerPatience - FocusTracker.CheckInterval);
+
+    Assert.Equal([FieldState.Unknown], _recorder.TakeStates());
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-64")]
+  public void RunDue_FastEventsWithAnswers_KeepTheFieldKnown()
+  {
+    FocusSearchField();
+
+    for (var i = 0; i < 60; i++)
+    {
+      // The second event always comes while the question of the first one is open.
+      _tracker.HandleEvent(Browser, isWindowItself: false);
+      Pass(TimeSpan.FromMilliseconds(25));
+      _tracker.HandleEvent(Browser, isWindowItself: false);
+      Pass(TimeSpan.FromMilliseconds(25));
+      Answer(element: 20 + i, role: FieldRole.Suggestion);
+    }
+
+    Assert.Empty(_recorder.Changes);
+  }
+
+  [Fact]
+  [Trait("Requirement", "SEC-4")]
+  public void Receive_ChromiumNamesOnlyTheWindowAfterAMove_WaitsForTheField()
+  {
+    _system.Focus(Browser, new() { FocusedClass = "Chrome_WidgetWin_1" });
+    _tracker.HandleEvent(Browser, isWindowItself: true);
+    Answer(element: 7, role: FieldRole.FieldWithSuggestions);
+    _recorder.Changes.Clear();
+
+    _tracker.HandleEvent(Browser, isWindowItself: false);
+    Answer(element: 0);
+    Pass(FocusTracker.CheckInterval);
+    Answer(element: 8, isPassword: true);
+
+    Assert.Equal([FieldState.Unknown, FieldState.Password], _recorder.TakeStates());
+  }
+
+  [Fact]
+  [Trait("Requirement", "SEC-4")]
+  [Trait("Requirement", "FR-64")]
+  public void ExpectChange_FieldWithSuggestions_IsUnknownAndTheNextSuggestionIsAnotherField()
+  {
+    FocusSearchField();
+
+    _tracker.ExpectChange();
+    _tracker.HandleEvent(Browser, isWindowItself: false);
+    Assert.Equal([FieldState.Unknown], _recorder.TakeStates());
+
+    Answer(element: 20, role: FieldRole.Suggestion);
+    Assert.Equal((new(Browser, 20), FieldState.Text), (Last.Field, Last.State));
+    _recorder.Changes.Clear();
+
+    // From now on the list keeps this identity.
+    Move(isByEvent: true);
+    Answer(element: 21, role: FieldRole.Suggestion);
+    Assert.Empty(_recorder.Changes);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-64")]
+  public void HandleEvent_AnotherWindowAfterSuggestions_IsAnotherField()
+  {
+    FocusSearchField();
+
+    _system.Focus(Other);
+    _tracker.HandleEvent(Other, isWindowItself: true);
+    Assert.Equal((new(Other), FieldState.Unknown), (Last.Field, Last.State));
+    Answer(element: 20, role: FieldRole.Suggestion);
+
+    Assert.Equal((new(Other, 20), FieldState.Text), (Last.Field, Last.State));
+  }
+
+  /// <summary>Such a window counts as text after a time, but nothing is known about its field.</summary>
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  [Trait("Requirement", "SEC-4")]
+  [Trait("Requirement", "FR-64")]
+  public void Look_WindowWithoutAnswersAfterSuggestions_HasNoSuggestions(bool isByEvent)
+  {
+    FocusSearchField();
+    _system.Focus(Other);
+    _tracker.HandleEvent(Other, isWindowItself: true);
+    Answer(FieldAnswerKind.Nothing);
+    Pass(FocusTracker.AnswerPatience);
+    Answer(FieldAnswerKind.Nothing);
+    Assert.Equal([FieldState.Unknown, FieldState.Text], _recorder.TakeStates());
+
+    if (isByEvent)
+    {
+      _tracker.HandleEvent(Other, isWindowItself: false);
+      Assert.Equal([FieldState.Unknown], _recorder.TakeStates());
+    }
+    else
+    {
+      Pass(FocusTracker.SlowInterval);
+      Answer(element: 20, role: FieldRole.Suggestion);
+      Assert.Equal(new(Other, 20), Assert.Single(_recorder.Changes).Field);
+    }
+  }
+
+  [Fact]
+  [Trait("Requirement", "SEC-4")]
+  public void HandleEvent_AnotherWindowOfTheProgramItself_IsUnknown()
+  {
+    FocusSearchField();
+
+    _tracker.HandleEvent(Browser + 1000, isWindowItself: true);
+
+    Assert.Equal([FieldState.Unknown], _recorder.TakeStates());
+  }
+
+  /// <summary>Tab in such a window is not reported, so a list must not be taken for the field before it.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-64")]
+  public void Receive_SuggestionInAFieldThatIsTheWindow_IsAnotherField()
+  {
+    FocusText(element: 0);
+    Pass(FocusTracker.SlowInterval);
+
+    Answer(element: 20, role: FieldRole.Suggestion);
+
+    Assert.Equal(new(Browser, 20), Assert.Single(_recorder.Changes).Field);
+  }
+
+  private void FocusSearchField()
+  {
+    FocusText(element: 7);
+    Pass(FocusTracker.SlowInterval);
+    Answer(element: 7, role: FieldRole.FieldWithSuggestions);
+    Assert.Empty(_recorder.Changes);
+  }
+
+  /// <summary>The focus moves inside of the window, with an event or without one.</summary>
+  private void Move(bool isByEvent)
+  {
+    if (isByEvent)
+    {
+      _tracker.HandleEvent(Browser, isWindowItself: false);
+      Assert.Equal(FieldState.Text, _tracker.Current.State);
+    }
+    else
+    {
+      Pass(FocusTracker.SlowInterval);
+    }
+  }
+
   private void FocusCell(nint window, string focusedClass, string? process = "EXCEL")
   {
     _system.Focus(window, new() { ProcessName = process, TopClass = "XLMAIN", FocusedClass = focusedClass }, Workbook);
@@ -728,8 +1008,8 @@ public class FocusTrackerTests
     _tracker.RunDue();
   }
 
-  private void Answer(long element, bool isPassword = false) =>
-    _tracker.Receive(_questions.Last, new(FieldAnswerKind.Field, element, isPassword));
+  private void Answer(long element, bool isPassword = false, FieldRole role = FieldRole.Other) =>
+    _tracker.Receive(_questions.Last, new(FieldAnswerKind.Field, element, isPassword, role));
 
   private void Answer(FieldAnswerKind kind) => _tracker.Receive(_questions.Last, new(kind));
 

@@ -83,6 +83,7 @@ cancels a correction, because Backspace would have another meaning.
 | Own input | Marker in `dwExtraInfo` | Input of other tools and of tests is still handled | - |
 | Password fields | Window style first, UI Automation second, on the focus thread; no correction until the answer or a short timeout | UI Automation can be slow | Some programs do not mark the field |
 | Cells of Excel | The grid and the cell editor, two windows, count as one place for the text (FR-68); both are known by their class and are not asked | The focus moves after the first letter, and an answer would come after the next ones | The window classes are not documented |
+| Fields with suggestions | In a combo box, the entry of a list that UI Automation names as the focused element counts as the same field (FR-64); an event there asks again without the state "unknown" | A page moves this focus after almost every letter, but the text cursor stays in the field | If a script moves the focus without Tab, Enter or a click, the old field stays known until the answer, at most about one second |
 | Selected text | Copy, convert, paste, restore the clipboard; own content is excluded from the clipboard history | Works in most programs | Complex formats may be lost |
 | Tray icon | `NotifyIcon` of Windows Forms with a WPF menu | Part of the Desktop Runtime | - |
 | Interface | WPF with the built-in Fluent theme, `CommunityToolkit.Mvvm` (MIT) | Windows 11 look without a large library | The theme API may still be marked experimental |
