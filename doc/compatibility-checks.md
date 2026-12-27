@@ -141,8 +141,11 @@ If G2 or G3 has a problem, try the settings of the table "If the correction does
 | S5 | Task Manager: restart "Windows Explorer" | The icon comes back. B1 works | FR-70 |
 | S6 | Turn on "Start with Windows", sign out and in again | The application runs. No window opens. B1 works | FR-83 |
 | S7 | Start Narrator with `Win+Ctrl+Enter`. Press `Win+B`, go to the icon, open the menu and the settings | Narrator reads the icon, each item and each setting. The same keys end it | FR-75, FR-80 |
+| S8 | Add another layout in the settings of Windows, for example German, and turn it on in Notepad. Type `ghbdtn` and a space, look at the icon, then press `Pause` | No correction. Grey icon with the letters of the layout, for example `De`, and its tooltip gives the reason. `Pause` gives `привет ` and the Russian layout, and the icon is coloured | FR-5, FR-70 to FR-72 |
+| S9 | Set the mode "Manual only" for Notepad in the section "Programs". Do B1 in Notepad, go to another program and back, look at the icon each time | No correction in Notepad. The icon is grey there and coloured in the other program | FR-40, FR-71, FR-72 |
 
-Before S6, note whether autostart was on, and set it back afterwards.
+Before S6, note whether autostart was on, and set it back afterwards. After S8, remove the added layout. After S9, set the
+mode of Notepad back. S8 and S9 belong to the acceptance criteria 4 and 6 of the PRD.
 
 ## Results
 
@@ -200,6 +203,6 @@ step of the section was done.
 |---|---|
 | B6, B7 | A cell of Excel in the edit mode (`F2`) |
 | D1, D2, D4, D6, D8, D9 | Done only as a part of general use, not step by step |
-| S1, S2, S5, S6 | Not done yet. S6 needs a released version |
+| S1, S2, S5, S6, S8, S9 | Not done yet. S6 needs a released version |
 | S7 | Not planned. The unit tests check the names that a screen reader gets, not its speech |
 | G1 to G5 | Not possible yet |

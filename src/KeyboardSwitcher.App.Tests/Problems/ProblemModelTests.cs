@@ -125,7 +125,7 @@ public sealed class ProblemModelTests : IDisposable
   }
 
   [Fact]
-  [Trait("Requirement", "FR-71")]
+  [Trait("Requirement", "CFG-2")]
   public void Report_FullScreenProgram_WaitsForItsEnd()
   {
     _isScreenFree = false;

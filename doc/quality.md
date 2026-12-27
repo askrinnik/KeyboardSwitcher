@@ -282,8 +282,9 @@ dotnet build src/KeyboardSwitcher.slnx -c Release
 dotnet run --project src/KeyboardSwitcher.QualityTests -c Release --no-build -- -showliveoutput
 ```
 
-The input tests take the keyboard; the [README](../README.md#build) has their command. For the latency of the core on a
-quiet machine add `-class "*LatencyTests"`. In GitHub Actions the reports are on the summary page of the run.
+The input tests take the keyboard; the [developer guide](development.md#input-tests) has their command. For the
+latency of the core on a quiet machine add `-class "*LatencyTests"`. In GitHub Actions the reports are on the summary
+page of the run.
 
 The memory after many windows and many keys, one case for each process, in the folder of the built
 `KeyboardSwitcher.App.Tests`:

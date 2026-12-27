@@ -13,7 +13,7 @@ public sealed class RulesSectionTests
   private readonly List<RulePart> _focus = [];
 
   [Fact]
-  [Trait("Requirement", "FR-55")]
+  [Trait("Requirement", "FR-59")]
   [Trait("Requirement", "FR-50")]
   public void Entries_NewInstallation_HaveVsAsAnOrdinaryRule() => InterfaceThread.Run(() =>
   {
@@ -400,7 +400,7 @@ public sealed class RulesSectionTests
   });
 
   [Fact]
-  [Trait("Requirement", "SEC-2")]
+  [Trait("Requirement", "FR-58")]
   public void ShowRule_UnknownRule_ChangesNothing() => InterfaceThread.Run(() =>
   {
     var (section, _) = Create();

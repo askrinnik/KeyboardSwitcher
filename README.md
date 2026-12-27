@@ -39,6 +39,9 @@ Diagnostic telemetry is off by default and can send data only to your own comput
 - [Product requirements (in Russian)](doc/PRD.md)
 - [Quality and latency measurements](doc/quality.md)
 - [Checks in real applications](doc/compatibility-checks.md)
+- [Developer guide](doc/development.md)
+- [Test cases for each requirement](doc/test-cases.md)
+- [How to make a release](doc/release.md)
 
 ## Build
 
@@ -49,25 +52,8 @@ dotnet build src/KeyboardSwitcher.slnx
 dotnet test --solution src/KeyboardSwitcher.slnx --no-build
 ```
 
-This does not run the input tests, because they take the keyboard, the mouse and the clipboard. They run in GitHub
-Actions. To run them on your computer, unlock the desktop, end KeyboardSwitcher and do not use the computer for some
-minutes. The layouts English (United States) and Russian must be installed; the tests with an exact list of layouts fail
-if there are others.
-
-```powershell
-$env:KEYBOARDSWITCHER_INPUT_TESTS = 'true'
-dotnet test --project src/KeyboardSwitcher.IntegrationTests --no-build
-Remove-Item Env:KEYBOARDSWITCHER_INPUT_TESTS
-```
-
-This runs all input tests. GitHub Actions runs them on three computers, one part on each. To run only one part, use this
-test command instead, with the same variable:
-
-```powershell
-dotnet test --project src/KeyboardSwitcher.IntegrationTests --no-build --filter-trait "Part=1"
-```
-
-The parts are 1, 2 and 3 and take about the same time. Each input test has the trait `Part` on its method or its class.
+This does not run the input tests, because they take the keyboard, the mouse and the clipboard. The
+[developer guide](doc/development.md) tells how to run them, how to measure the quality and how to change the data.
 
 To end a running program, right-click its tray icon and choose "Exit".
 
