@@ -19,6 +19,7 @@ namespace KeyboardSwitcher.TestWindow;
 /// clear                  empties all fields, moves the focus into the large one and ends every special behavior
 /// fill one |two          sets the text of the large field and puts the cursor at "|"
 /// counts                 how many key events came since then, and what became of the last Ctrl+C and Ctrl+V
+/// shortcuts              which of Ctrl+C, Ctrl+V and Ctrl+Pause came since then, each with the modifiers that were down
 /// focus password         moves the focus into a password control, which has a window of its own
 /// focus drawn            moves the focus into a text field of WPF
 /// focus drawn-password   moves the focus into a password field of WPF, in the same window as the one before
@@ -173,6 +174,7 @@ internal static partial class Program
           "exit code" => _started is { HasExited: true } ? $"{_started.ExitCode}" : "",
           "counts" => $"{_presses} presses, {_releases} releases, {_characters} characters, focus {field.Focused}, "
             + field.Describe(),
+          "shortcuts" => string.Join(", ", field.Shortcuts),
           "cursor" => field.Text.Insert(field.SelectionStart + field.SelectionLength, "|"),
           "passwords" => readPasswords(),
           _ => field.Text,
@@ -242,7 +244,9 @@ internal static partial class Program
   private sealed class StubbornTextBox : TextBox
   {
     private const int LayoutRequest = 0x0050;
+    private const int KeyDownMessage = 0x0100;
     private const int Character = 0x0102;
+    private const int Cancel = 0x03;
     private const int ControlC = 0x03;
     private const int ControlV = 0x16;
     private static readonly TimeSpan BusyTime = TimeSpan.FromMilliseconds(700);
@@ -259,8 +263,13 @@ internal static partial class Program
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool IsNextRequestIgnored { get; set; }
 
+    /// <summary>The character of Ctrl+Shift+C is the same as of Ctrl+C, so only the modifiers show the difference.</summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public List<string> Shortcuts { get; } = [];
+
     public void Reset()
     {
+      Shortcuts.Clear();
       IsNextPasteLate = IsNextRequestIgnored = false;
       _copies = _pastes = 0;
     }
@@ -278,6 +287,18 @@ internal static partial class Program
 
     protected override void WndProc(ref Message m)
     {
+      var shortcut = (m.Msg, m.WParam) switch
+      {
+        (KeyDownMessage, Cancel) => "Pause",
+        (Character, ControlC) => "C",
+        (Character, ControlV) => "V",
+        _ => null,
+      };
+      if (shortcut is not null)
+      {
+        Shortcuts.Add($"{shortcut}: {ModifierKeys}");
+      }
+
       if (m.Msg == Character && m.WParam == ControlC)
       {
         Copy(ref m);

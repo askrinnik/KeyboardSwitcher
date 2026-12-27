@@ -8,6 +8,7 @@ var dataFolder = "data";
 var cacheFolder = Path.Combine(Path.GetTempPath(), "KeyboardSwitcher.DictionaryBuilder");
 var (russianExport, englishExport) = ("", "");
 var isForSounds = false;
+var isForIcon = false;
 for (var i = 0; i < args.Length;)
 {
   switch (args.AsSpan(i))
@@ -32,12 +33,18 @@ for (var i = 0; i < args.Length;)
       i++;
       break;
 
+    case ["--icon", ..]:
+      isForIcon = true;
+      i++;
+      break;
+
     default:
       Console.Error.WriteLine(
         """
         Usage: KeyboardSwitcher.DictionaryBuilder [--data <folder>] [--cache <folder>]
                KeyboardSwitcher.DictionaryBuilder --samples <Russian export> <English export> [--data <folder>]
                KeyboardSwitcher.DictionaryBuilder --sounds [--data <folder>]
+               KeyboardSwitcher.DictionaryBuilder --icon [--data <folder>]
         """);
       return 1;
   }
@@ -52,6 +59,13 @@ if (isForSounds)
     File.WriteAllBytes(Path.Combine(folder, name), content);
   }
 
+  return 0;
+}
+
+if (isForIcon)
+{
+  var folder = Directory.CreateDirectory(Path.Combine(dataFolder, "icons")).FullName;
+  File.WriteAllBytes(Path.Combine(folder, AppIcon.FileName), IconFile.Create(AppIcon.Sizes.Select(AppIcon.Draw)));
   return 0;
 }
 

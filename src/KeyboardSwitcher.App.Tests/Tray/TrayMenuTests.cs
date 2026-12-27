@@ -2,10 +2,13 @@ using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.App.Tests.Views;
 using KeyboardSwitcher.App.Tray;
 using KeyboardSwitcher.Core.Settings;
+using KeyboardSwitcher.Windows.Shell;
 
 namespace KeyboardSwitcher.App.Tests.Tray;
 
@@ -60,6 +63,7 @@ public sealed class TrayMenuTests
     InterfaceTheme.Load(application);
     InterfaceTheme.Load(application);
 
+    Assert.Equal(RenderMode.SoftwareOnly, RenderOptions.ProcessRenderMode);
     var theme = Assert.Single(application.Resources.MergedDictionaries);
     Assert.True(application.Resources.Contains(typeof(ContextMenu)));
 
@@ -67,6 +71,26 @@ public sealed class TrayMenuTests
     Assert.Matches(@"/(Light|Dark|HC)\.xaml$", theme.MergedDictionaries[0].Source.ToString());
     var menu = new TrayMenu(CreateModel(CreateChanges(InterfaceLanguage.English)));
     Assert.Same(application.FindResource("ContextMenuBackground"), menu.Background);
+  });
+
+  [Fact]
+  [Trait("Requirement", "FR-75")]
+  public void Prepare_NoClick_CreatesTheMenuAndOpensNothing() => InterfaceThread.Run(() =>
+  {
+    var (positions, openings) = (0, 0);
+    using var foreground = new ForegroundWindow();
+    using var window = new TrayMenuWindow(
+      CreateModel(CreateChanges(InterfaceLanguage.English)),
+      foreground,
+      () => (positions++, 0),
+      _ => openings++);
+
+    var menu = window.Prepare();
+
+    Assert.False(menu.IsOpen);
+    Assert.Null(PresentationSource.FromVisual(menu.PlacementTarget));
+    Assert.Null(window.Menu);
+    Assert.Equal((1, 0), (positions, openings));
   });
 
   [Fact]

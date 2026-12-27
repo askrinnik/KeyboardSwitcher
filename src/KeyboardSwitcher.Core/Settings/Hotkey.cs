@@ -41,8 +41,8 @@ public sealed record Hotkey
   /// <summary>Pause: the last word (FR-30).</summary>
   internal static Hotkey Pause { get; } = new(HotkeyKey.Pause, HotkeyModifiers.None);
 
-  /// <summary>Ctrl+Pause: the selected text (FR-33).</summary>
-  internal static Hotkey CtrlPause { get; } = new(HotkeyKey.Pause, HotkeyModifiers.Ctrl);
+  /// <summary>Shift+Pause: the selected text (FR-33).</summary>
+  internal static Hotkey ShiftPause { get; } = new(HotkeyKey.Pause, HotkeyModifiers.Shift);
 
   /// <summary>Creates a hotkey, or tells why the combination is not usable.</summary>
   public static bool TryCreate(
@@ -84,7 +84,7 @@ public sealed record Hotkey
     return TryCreate(key, modifiers, out hotkey, out error);
   }
 
-  /// <summary>Returns the readable form for the settings file and the settings window, for example <c>Ctrl+Pause</c>.</summary>
+  /// <summary>Returns the readable form for the settings file and the settings window, for example <c>Shift+Pause</c>.</summary>
   public string ToText() =>
     string.Join('+', SingleModifiers.Where(single => Modifiers.HasFlag(single)).Select(single => single.ToString()).Append(Key.ToString()));
 

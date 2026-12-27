@@ -1,7 +1,8 @@
 # Data files
 
-Data for the language detection and the sounds of KeyboardSwitcher. The MIT licence of the repository covers the code, our own term
-lists, our own technical text and our own sounds. All other files here have their own licences.
+Data for the language detection, the sounds and the icon of KeyboardSwitcher. The MIT licence of the repository covers
+the code, our own term lists, our own technical text, our own sounds and our own icon. All other files here have their
+own licences.
 
 | File | Content | Licence |
 |---|---|---|
@@ -10,6 +11,7 @@ lists, our own technical text and our own sounds. All other files here have thei
 | `technical-terms.ru.txt`, `technical-terms.en.txt` | Our own list of technical terms and abbreviations | MIT, see [LICENSE](../LICENSE) |
 | `technical-text.tsv` | Our own technical text for the quality tests, not part of the application. Each line has the part (`tuning` or `final`), the kind and the text, divided by tabs. Names and addresses are invented | MIT, see [LICENSE](../LICENSE) |
 | `sounds/auto-correction.wav`, `sounds/hotkey.wav` | Our own sounds, computed by `SoundSynthesizer`, no recording and no foreign sound | MIT, see [LICENSE](../LICENSE) |
+| `icons/KeyboardSwitcher.ico` | Our own icon of the program, drawn by `AppIcon`, no foreign picture | MIT, see [LICENSE](../LICENSE) |
 | `sentences.ru.*.tsv`, `sentences.en.*.tsv` | Sentences for the quality tests, not part of the application | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
 | `licenses/hunspell-ru.txt`, `licenses/hunspell-en_US.txt` | Unchanged notices of the Hunspell dictionaries | - |
 
@@ -31,13 +33,25 @@ are WAV with 48 kHz, 16 bits and one channel. A test checks that the source give
 
 | File | Event | Melody | Length | Peak |
 |---|---|---|---|---|
-| `sounds/auto-correction.wav` | The program corrected something itself | Falls: G5 (784 Hz), C5 (523 Hz) | 140 ms | -14 dB |
-| `sounds/hotkey.wav` | The user pressed a hotkey | Rises: E5 (659 Hz), B5 (988 Hz) | 120 ms | -14 dB |
+| `sounds/auto-correction.wav` | The program corrected something itself | Rises: E5 (659 Hz), B5 (988 Hz) | 120 ms | -14 dB |
+| `sounds/hotkey.wav` | The user pressed a hotkey | Falls: G5 (784 Hz), C5 (523 Hz) | 140 ms | -14 dB |
 
 To write them again:
 
 ```shell
 dotnet run --project src/KeyboardSwitcher.DictionaryBuilder -- --sounds
+```
+
+## Icon
+
+Author: KeyboardSwitcher contributors. Source: `src/KeyboardSwitcher.DictionaryBuilder/AppIcon.cs`. The build puts
+`icons/KeyboardSwitcher.ico` into `KeyboardSwitcher.exe` and into the settings window. It has the sizes 16, 20, 24, 32, 40,
+48, 64, 128 and 256 pixels. A test checks that the source gives the same pixels. The program draws the tray icon itself.
+
+To write it again:
+
+```shell
+dotnet run --project src/KeyboardSwitcher.DictionaryBuilder -- --icon
 ```
 
 ## Test sentences

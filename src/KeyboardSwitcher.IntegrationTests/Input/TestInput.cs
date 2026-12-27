@@ -69,6 +69,23 @@ internal static partial class TestInput
     Send(new KeyInput { ScanCode = 0x46, Flags = ByScanCode | Extended | KeyUp });
   }
 
+  /// <summary>
+  /// Sends what a keyboard sends for one of the two Shift keys. Windows itself chooses the virtual key, 0xA0 or 0xA1.
+  /// </summary>
+  public static void SendShift(bool isRight, bool isDown) => Send(new KeyInput
+  {
+    ScanCode = isRight ? (ushort)0x36 : (ushort)0x2A,
+    Flags = ByScanCode | (isDown ? 0 : KeyUp),
+  });
+
+  /// <summary>Presses Shift+Pause, the default hotkey for the selected text.</summary>
+  public static void PressShiftPause()
+  {
+    SendShift(isRight: false, isDown: true);
+    Press(Pause);
+    SendShift(isRight: false, isDown: false);
+  }
+
   /// <summary>Presses Ctrl+Pause.</summary>
   public static void PressCtrlPause()
   {

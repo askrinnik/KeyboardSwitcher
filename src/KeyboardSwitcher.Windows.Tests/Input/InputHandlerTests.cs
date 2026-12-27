@@ -2,8 +2,10 @@ using System.Diagnostics.Metrics;
 using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Input;
 using KeyboardSwitcher.Core.Layouts;
+using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.Core.Tests;
 using KeyboardSwitcher.Core.Tests.Correction;
+using KeyboardSwitcher.Core.Tests.Layouts;
 using KeyboardSwitcher.Windows.Input;
 using static KeyboardSwitcher.Windows.Tests.Input.HookEvents;
 
@@ -43,11 +45,32 @@ public sealed class InputHandlerTests : IDisposable
     Assert.Equal("ф", request.Text);
   }
 
+  [Theory]
+  [InlineData(LeftShift)]
+  [InlineData(RightShift)]
+  [Trait("Requirement", "FR-33")]
+  public void HandleKey_ShiftPause_ConvertsTheSelection(byte shift)
+  {
+    _system.Down.Add(shift);
+
+    Assert.True(_handler.HandleKey(Hook(Pause, PauseScan)));
+
+    Assert.IsType<SelectionRequest>(Assert.Single(_recorder.Requests));
+  }
+
   [Fact]
   [Trait("Requirement", "FR-33")]
-  public void HandleKey_CtrlPause_ConvertsTheSelection()
+  [Trait("Requirement", "FR-36")]
+  public void HandleKey_CtrlPause_ConvertsTheSelectionOnlyIfItIsChosen()
   {
     _system.Down.Add(LeftCtrl);
+    Assert.False(_handler.HandleKey(Hook(0x03, 0x46, isExtended: true)));
+    Assert.False(_handler.HandleKey(Hook(0x03, 0x46, isDown: false, isExtended: true)));
+
+    Assert.True(Hotkey.TryParse("Ctrl+Pause", out var chosen, out _));
+    Assert.True(HotkeySettings.TryCreate(HotkeySettings.Default.ConvertWord, chosen, out var hotkeys, out _));
+    _handler.Run(engine => engine.Configure(
+      new(AppSettings.Default with { Hotkeys = hotkeys }, StandardLayouts.Both, corrector: null)));
 
     Assert.True(_handler.HandleKey(Hook(0x03, 0x46, isExtended: true)));
 
@@ -436,19 +459,19 @@ public sealed class InputHandlerTests : IDisposable
 
   [Fact]
   [Trait("Requirement", "NFR-6")]
-  public void Stop_ReleaseOfCtrlIsHeld_SendsIt()
+  public void Stop_ReleaseOfShiftIsHeld_SendsIt()
   {
-    // The program got the press of Ctrl, so without the release Ctrl would stay down.
-    _handler.HandleKey(Hook(LeftCtrl, 0x1D));
-    _system.Down.Add(LeftCtrl);
-    Assert.True(_handler.HandleKey(Hook(0x03, 0x46, isExtended: true)));
-    Assert.True(_handler.HandleKey(Hook(0x03, 0x46, isDown: false, isExtended: true)));
-    Assert.True(_handler.HandleKey(Hook(LeftCtrl, 0x1D, isDown: false)));
+    // The program got the press of Shift, so without the release Shift would stay down.
+    _handler.HandleKey(Hook(LeftShift, 0x2A));
+    _system.Down.Add(LeftShift);
+    Assert.True(_handler.HandleKey(Hook(Pause, PauseScan)));
+    Assert.True(_handler.HandleKey(Hook(Pause, PauseScan, isDown: false)));
+    Assert.True(_handler.HandleKey(Hook(LeftShift, 0x2A, isDown: false)));
 
     _handler.Stop();
 
     var key = Assert.Single(_recorder.Released);
-    Assert.Equal((LeftCtrl, false), (key.VirtualKey, key.IsDown));
+    Assert.Equal((LeftShift, false), (key.VirtualKey, key.IsDown));
   }
 
   [Fact]

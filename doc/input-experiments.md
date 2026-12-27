@@ -1,6 +1,7 @@
 # Input experiments
 
-Date: 2026-12-26. Answers to the open questions of [architecture.md](architecture.md) before the input code is written.
+Date: 2026-12-26. Answers to the questions that were open before the input code was written.
+[architecture.md](architecture.md) describes the result.
 Requirement ids refer to [PRD.md](PRD.md).
 
 ## Result

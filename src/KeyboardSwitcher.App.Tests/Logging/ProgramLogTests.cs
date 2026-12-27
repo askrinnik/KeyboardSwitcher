@@ -1,6 +1,7 @@
 using System.Reflection;
 using KeyboardSwitcher.App.Logging;
 using KeyboardSwitcher.App.Settings;
+using KeyboardSwitcher.App.Tray;
 using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Detection;
 using KeyboardSwitcher.Core.Input;
@@ -91,6 +92,34 @@ public sealed class ProgramLogTests : IDisposable
     var entries = ReadEntries();
     Assert.Matches(@"^\[INF\] Started: version \d+\.\d+\.\d+\.\d+, Windows 10\.0\.\d+\.\d+, \.NET \d+\.\d+\.\d+", entries[0]);
     Assert.Equal("[INF] Stopped", entries[1]);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-75")]
+  public void OnMenuPrepared_Time_IsWrittenInMilliseconds()
+  {
+    _log.OnMenuPrepared(TimeSpan.FromMilliseconds(812.6));
+
+    Assert.Equal(["[INF] Menu prepared 812 ms after the start of the process"], ReadEntries());
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-75")]
+  public void OnMenuOpened_AllSteps_AreWrittenInMilliseconds()
+  {
+    var opening = new MenuOpening();
+    opening.EndMenu();
+    opening.EndWindow();
+    opening.EndForeground();
+    opening.EndPopup();
+
+    _log.OnMenuOpened(opening);
+
+    Assert.Matches(
+      @"^\[INF\] Menu opened in \d+ ms: menu \d+ ms, window \d+ ms, foreground \d+ ms, popup \d+ ms; "
+        + @"in it compilation \d+ ms, garbage collection \d+ ms$",
+      Assert.Single(ReadEntries()));
+    Assert.Equal(opening.Total, opening.Menu + opening.Window + opening.Foreground + opening.Popup);
   }
 
   [Fact]
@@ -327,6 +356,8 @@ public sealed class ProgramLogTests : IDisposable
     _log.OnFocusMayMove();
     _log.OnLayoutMayChange();
     _log.OnHookInstalled(TimeSpan.FromSeconds(1));
+    _log.OnMenuPrepared(TimeSpan.FromSeconds(1));
+    _log.OnMenuOpened(new());
     _log.OnPuntoSwitcherFound();
     _log.OnRulesInConflict(1);
     _log.OnDataNotLoaded(Language.Russian, typeof(IOException));

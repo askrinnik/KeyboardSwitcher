@@ -5,6 +5,7 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>KeyboardSwitcher</AssemblyName>
+    <ApplicationIcon>..\..\data\icons\KeyboardSwitcher.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- The language of the resource file without a language in its name. -->
     <NeutralLanguage>en</NeutralLanguage>
@@ -24,6 +25,10 @@
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
     <PackageReference Include="Serilog.Sinks.File" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The settings window reads it from the assembly. -->
+    <Resource Include="$(ApplicationIcon)" Link="KeyboardSwitcher.ico" />
   </ItemGroup>
   <ItemGroup>
     <!-- The licences of the data ask for the names of the authors and for the notices next to the files. -->

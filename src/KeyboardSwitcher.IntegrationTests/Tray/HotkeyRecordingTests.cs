@@ -29,7 +29,7 @@ public sealed class HotkeyRecordingTests(InputDesktop desktop) : LiveTest(deskto
     using (var window = new RecordingWindow())
     {
       window.StartRecording();
-      TestInput.PressCtrlPause();
+      TestInput.PressShiftPause();
       window.WaitFor(field => field is { IsRecording: true, IsError: true }, "The conflict is not shown.");
       TestInput.Press(TestInput.Pause);
       window.WaitFor(field => !field.IsRecording, "Pause did not reach the field.");

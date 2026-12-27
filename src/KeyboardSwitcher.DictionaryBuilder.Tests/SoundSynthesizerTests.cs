@@ -28,8 +28,8 @@ public class SoundSynthesizerTests
   }
 
   [Theory]
-  [InlineData("auto-correction.wav", 140)]
-  [InlineData("hotkey.wav", 120)]
+  [InlineData("auto-correction.wav", 120)]
+  [InlineData("hotkey.wav", 140)]
   [Trait("Requirement", "FR-90")]
   public void CreateAll_EachSound_IsShortQuietAndWithoutClicks(string name, int milliseconds)
   {
@@ -52,8 +52,8 @@ public class SoundSynthesizerTests
   }
 
   [Theory]
-  [InlineData("auto-correction.wav", G5, C5)]
-  [InlineData("hotkey.wav", E5, B5)]
+  [InlineData("auto-correction.wav", E5, B5)]
+  [InlineData("hotkey.wav", G5, C5)]
   [Trait("Requirement", "FR-90")]
   public void CreateAll_EachSound_GoesFromTheFirstNoteToTheSecond(string name, double first, double second)
   {

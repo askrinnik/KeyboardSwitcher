@@ -935,19 +935,37 @@ public class CorrectionEngineTests
   public void ProcessKey_SelectionHotkey_StartsTheConversionOrPassesInATerminal()
   {
     var desktop = new FakeDesktop();
-    desktop.Press(FakeDesktop.Ctrl, () => desktop.Press(FakeDesktop.Pause));
+    desktop.Press(FakeDesktop.Shift, () => desktop.Press(FakeDesktop.Pause));
     var request = Assert.Single(desktop.Selections);
-    Assert.Equal(HotkeyModifiers.Ctrl, request.HeldModifiers);
+    Assert.Equal(HotkeyModifiers.Shift, request.HeldModifiers);
     Assert.Equal(CorrectionKind.Selection, Assert.Single(desktop.Corrections).Kind);
     Assert.False(desktop.AreKeysStuck);
 
     var terminal = new FakeDesktop(Terminal);
     terminal.Type("ghbdtn");
     terminal.Press(
-      FakeDesktop.Ctrl,
+      FakeDesktop.Shift,
       () => Assert.Equal(KeyAction.Pass, terminal.Send(FakeDesktop.Pause, isDown: true)));
-    Assert.Equal([BufferResetReason.Shortcut], terminal.Resets);
+    Assert.Equal([BufferResetReason.OtherKey], terminal.Resets);
     Assert.Empty(terminal.Selections);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-33")]
+  [Trait("Requirement", "FR-36")]
+  public void ProcessKey_CtrlPause_PassesUnlessItIsChosen()
+  {
+    var desktop = new FakeDesktop();
+    desktop.Press(FakeDesktop.Ctrl, () => Assert.Equal(KeyAction.Pass, desktop.Send(FakeDesktop.Pause, isDown: true)));
+    Assert.Empty(desktop.Selections);
+
+    Assert.True(Hotkey.TryParse("Ctrl+Pause", out var chosen, out _));
+    Assert.True(HotkeySettings.TryCreate(HotkeySettings.Default.ConvertWord, chosen, out var hotkeys, out _));
+    desktop = new(settings: AppSettings.Default with { Hotkeys = hotkeys });
+    desktop.Press(FakeDesktop.Ctrl, () => desktop.Press(FakeDesktop.Pause));
+
+    Assert.Equal(HotkeyModifiers.Ctrl, Assert.Single(desktop.Selections).HeldModifiers);
+    Assert.False(desktop.AreKeysStuck);
   }
 
   [Fact]
@@ -958,7 +976,7 @@ public class CorrectionEngineTests
     var desktop = new FakeDesktop { Fail = request => request is SelectionRequest ? InputOutcome.NothingSelected : null };
     desktop.Type("ghbdtn ");
 
-    desktop.Press(FakeDesktop.Ctrl, () => desktop.Press(FakeDesktop.Pause));
+    desktop.Press(FakeDesktop.Shift, () => desktop.Press(FakeDesktop.Pause));
     Assert.False(desktop.Corrections[^1].IsTextChanged);
     desktop.Press(FakeDesktop.Pause);
 

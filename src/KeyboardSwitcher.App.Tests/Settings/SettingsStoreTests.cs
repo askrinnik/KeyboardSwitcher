@@ -212,7 +212,7 @@ public sealed class SettingsStoreTests : IDisposable
 
   [Theory]
   [InlineData("layouts", """{ "russian": "00000409", "english": "00000409" }""", SettingsProblemReason.Duplicate)]
-  [InlineData("hotkeys", """{ "convertWord": "Ctrl+Pause" }""", HotkeyError.UsedTwice)]
+  [InlineData("hotkeys", """{ "convertWord": "Shift+Pause" }""", HotkeyError.UsedTwice)]
   [Trait("Requirement", "FR-1")]
   [Trait("Requirement", "FR-36")]
   public void Load_SameValueTwice_GivesTheDefaultsOfTheSection(string section, string value, object reason)
@@ -228,11 +228,25 @@ public sealed class SettingsStoreTests : IDisposable
 
   [Fact]
   [Trait("Requirement", "FR-33")]
-  public void Load_TerminalWithoutOtherOptions_KeepsCtrlPause()
+  public void Load_TerminalWithoutOtherOptions_KeepsTheSelectionHotkey()
   {
     File.WriteAllText(FilePath, """{ "applications": [{ "processName": "myterm", "isTerminal": true }] }""");
 
     Assert.False(_store.Load().Settings.Applications.GetBehavior("myterm").IsSelectionHotkeyOn);
+  }
+
+  /// <summary>It was the default before.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-33")]
+  [Trait("Requirement", "FR-36")]
+  public void Load_SavedCtrlPause_StaysTheSelectionHotkey()
+  {
+    File.WriteAllText(FilePath, """{ "hotkeys": { "convertWord": "Pause", "convertSelection": "Ctrl+Pause" } }""");
+
+    var result = _store.Load();
+
+    Assert.Empty(result.Problems);
+    Assert.Equal("Ctrl+Pause", result.Settings.Hotkeys.ConvertSelection.ToText());
   }
 
   [Fact]

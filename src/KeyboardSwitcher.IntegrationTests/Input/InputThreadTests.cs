@@ -1,5 +1,7 @@
 using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Input;
+using KeyboardSwitcher.Core.Settings;
+using KeyboardSwitcher.Core.Tests.Layouts;
 using KeyboardSwitcher.Windows.Input;
 using KeyboardSwitcher.Windows.Tests.Input;
 
@@ -29,7 +31,7 @@ public sealed class InputThreadTests : IDisposable
     _desktop = desktop;
     _thread = new(_recorder.Engine, _recorder, _recorder, TimeProvider.System, _system);
 
-    // Without this the release of Ctrl after Ctrl+Pause would be lost, and Ctrl would stay down.
+    // Without this the release of Shift after Shift+Pause would be lost, and Shift would stay down.
     _recorder.SendKey = TestInput.Replay;
     _thread.Start();
   }
@@ -87,15 +89,37 @@ public sealed class InputThreadTests : IDisposable
     }
   }
 
+  [Theory(Explicit = true)]
+  [InlineData(false)]
+  [InlineData(true)]
+  [Trait("Requirement", "FR-33")]
+  public void Hook_ShiftPause_IsTheHotkeyForTheSelection(bool isRight)
+  {
+    TestInput.SendShift(isRight, isDown: true);
+    TestInput.Press(TestInput.Pause);
+    TestInput.SendShift(isRight, isDown: false);
+
+    Assert.Equal(HotkeyModifiers.Shift, Assert.IsType<SelectionRequest>(TakeRequest()).HeldModifiers);
+  }
+
   [Fact(Explicit = true)]
   [Trait("Requirement", "FR-33")]
-  public void Hook_CtrlPause_IsTheHotkeyForTheSelection()
+  [Trait("Requirement", "FR-36")]
+  public void Hook_CtrlPauseIsChosen_IsTheHotkeyForTheSelection()
   {
-    TestInput.Send(TestInput.Ctrl, isDown: true);
-    TestInput.PressBreak();
-    TestInput.Send(TestInput.Ctrl, isDown: false);
+    Assert.True(Hotkey.TryParse("Ctrl+Pause", out var chosen, out _));
+    Assert.True(HotkeySettings.TryCreate(HotkeySettings.Default.ConvertWord, chosen, out var hotkeys, out _));
+    using var isConfigured = new ManualResetEventSlim();
+    _thread.Post(engine =>
+    {
+      engine.Configure(new(AppSettings.Default with { Hotkeys = hotkeys }, StandardLayouts.Both, corrector: null));
+      isConfigured.Set();
+    });
+    Assert.True(isConfigured.Wait(Patience, TestContext.Current.CancellationToken));
 
-    Assert.IsType<SelectionRequest>(TakeRequest());
+    TestInput.PressCtrlPause();
+
+    Assert.Equal(HotkeyModifiers.Ctrl, Assert.IsType<SelectionRequest>(TakeRequest()).HeldModifiers);
   }
 
   [Fact(Explicit = true)]

@@ -1,6 +1,7 @@
 using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Input;
 using KeyboardSwitcher.Core.Settings;
+using KeyboardSwitcher.Windows.Native;
 using KeyboardSwitcher.Windows.Replacement;
 using KeyboardSwitcher.Windows.Selection;
 using KeyboardSwitcher.Windows.Tests.Layouts;
@@ -70,6 +71,8 @@ public class SelectionConverterTests
   [InlineData("Ctrl+Pause", new[] { Ctrl })]
   [InlineData("Ctrl+Pause", new byte[] { 0xA3 })]
   [InlineData("Shift+Pause", new[] { Shift })]
+  [InlineData("Shift+Pause", new byte[] { 0xA1 })]
+  [InlineData("Shift+Pause", new byte[] { Shift, 0xA1 })]
   [InlineData("Ctrl+Shift+Pause", new[] { Ctrl, Shift })]
   [InlineData("Alt+Shift+Pause", new[] { Alt, Shift })]
   [Trait("Requirement", "FR-33")]
@@ -113,13 +116,53 @@ public class SelectionConverterTests
     }
   }
 
+  /// <summary>
+  /// Shift is up before Ctrl goes down, and Ctrl is up before Shift goes down again. Together they would switch the
+  /// layout of Windows, and the program would get Ctrl+Shift+C.
+  /// </summary>
+  [Theory]
+  [InlineData(0xA0, 0x2A, false, true)]
+  [InlineData(0xA0, 0x2A, false, false)]
+  [InlineData(0xA1, 0x36, true, true)]
+  [InlineData(0xA1, 0x36, true, false)]
+  [Trait("Requirement", "FR-33")]
+  public void Convert_HeldShift_IsNeverDownTogetherWithCtrl(
+    byte shift, byte scanCode, bool isExtended, bool isReleasedAtOnce)
+  {
+    var desk = Create("ghbdtn");
+    desk.Send(shift, isDown: true, scanCode, isExtended);
+    desk.Press(Pause);
+    if (isReleasedAtOnce)
+    {
+      desk.Send(shift, isDown: false, scanCode, isExtended);
+    }
+
+    desk.RunWorker();
+
+    string[][] expected =
+    [
+      [$"-{shift:X2}", "+A2", "+43", "-43", "-A2", $"+{shift:X2}"],
+      [$"-{shift:X2}", "+A2", "+56", "-56", "-A2", $"+{shift:X2}"],
+    ];
+    Assert.Equal(isReleasedAtOnce ? [.. expected, [$"-{shift:X2}"]] : expected, desk.Program.Calls);
+    Assert.All(
+      desk.Program.Events.Where(key => key.VirtualKey == shift),
+      key => Assert.Equal((scanCode, isExtended), ((byte)key.ScanCode, (key.Flags & User32.SendExtended) != 0)));
+
+    // The program sees Shift as long as the user holds it.
+    Assert.Equal(!isReleasedAtOnce, desk.Program.IsKeyDown(shift));
+    Assert.False(desk.AreKeysStuck);
+  }
+
   [Fact]
   [Trait("Requirement", "FR-33")]
   public void Convert_KeysDuringTheConversion_ComeAfterTheClipboardIsRestored()
   {
     var desk = Create("ghbdtn");
-    desk.Send(Ctrl, isDown: true);
+    desk.Send(Shift, isDown: true);
     desk.Press(Pause);
+    desk.Send(Shift, isDown: false);
+    desk.Send(Ctrl, isDown: true);
     desk.Press(0x56, 0x2F);
     desk.Send(Ctrl, isDown: false);
 
@@ -366,7 +409,7 @@ public class SelectionConverterTests
   public void Convert_FieldIsNotForText_DoesNotTouchTheClipboard(FieldState state)
   {
     var desk = Create("ghbdtn");
-    desk.Send(Ctrl, isDown: true);
+    desk.Send(Shift, isDown: true);
     desk.Press(Pause);
 
     // The engine has not heard of it yet.
@@ -659,10 +702,10 @@ public class SelectionConverterTests
 
   private static void PressHotkey(ReplacementDesk desk)
   {
-    desk.Send(Ctrl, isDown: true);
+    desk.Send(Shift, isDown: true);
     desk.Press(Pause);
     desk.RunWorker();
-    desk.Send(Ctrl, isDown: false);
+    desk.Send(Shift, isDown: false);
     desk.RunWorker();
   }
 

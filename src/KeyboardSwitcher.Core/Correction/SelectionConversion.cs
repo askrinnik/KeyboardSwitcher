@@ -3,7 +3,7 @@ using KeyboardSwitcher.Core.Layouts;
 
 namespace KeyboardSwitcher.Core.Correction;
 
-/// <summary>Finds the other variant of a selected text for <c>Ctrl+Pause</c> (FR-33). Rules do not matter here (FR-55).</summary>
+/// <summary>Finds the other variant of a selected text for <c>Shift+Pause</c> (FR-33). Rules do not matter here (FR-55).</summary>
 /// <remarks>
 /// The whole text goes one way: from the layout that types more of its letters. What this layout cannot type stays, so
 /// in "ghbdtn мир" the part that is right already is not harmed. Selected again, a text with letters of one alphabet

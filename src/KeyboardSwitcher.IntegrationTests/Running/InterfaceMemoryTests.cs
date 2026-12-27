@@ -39,7 +39,7 @@ public sealed class InterfaceMemoryTests(InputDesktop desktop) : LiveTest(deskto
   public void Open_MenuManyTimes_ShowsTheMemory()
   {
     using var folder = new ProgramFolder(ProgramTests.CreateSettings());
-    var process = folder.StartAndWaitForHook();
+    var process = folder.StartAndWaitForMenu();
     var icon = InterfaceCostTests.WaitForIcon(process);
     Print(process, "menu", 0);
 
@@ -65,7 +65,7 @@ public sealed class InterfaceMemoryTests(InputDesktop desktop) : LiveTest(deskto
   public void Open_SettingsFromTheMenuManyTimes_ShowsTheMemory()
   {
     using var folder = new ProgramFolder(ProgramTests.CreateSettings());
-    var process = folder.StartAndWaitForHook();
+    var process = folder.StartAndWaitForMenu();
     var icon = InterfaceCostTests.WaitForIcon(process);
     Print(process, "menu and settings window", 0);
 
@@ -88,7 +88,7 @@ public sealed class InterfaceMemoryTests(InputDesktop desktop) : LiveTest(deskto
   public void Open_SettingsByASecondStartManyTimes_ShowsTheMemory()
   {
     using var folder = new ProgramFolder(ProgramTests.CreateSettings());
-    var process = folder.StartAndWaitForHook();
+    var process = folder.StartAndWaitForMenu();
     InterfaceCostTests.WaitForIcon(process);
     Print(process, "settings window by a second start", 0);
 

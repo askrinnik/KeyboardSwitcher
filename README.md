@@ -20,7 +20,7 @@ corrects the text and switches the layout. It works with Russian and English.
 ## Features
 
 - Corrects a word while you type it or when you finish it, and keeps the letter case.
-- `Pause` undoes a correction or converts the last word. `Ctrl+Pause` converts the selected text.
+- `Pause` undoes a correction or converts the last word. `Shift+Pause` converts the selected text.
 - Works with the layouts that you choose; other installed layouts stay untouched.
 - Has a mode for each application, for example a careful mode for IDEs and terminals.
 - Has word rules: never correct a word, or always prefer one reading, for example `VS`.

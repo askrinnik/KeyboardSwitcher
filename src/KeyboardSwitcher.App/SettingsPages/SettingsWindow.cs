@@ -32,6 +32,7 @@ internal sealed class SettingsWindow : Window, ISettingsWindow
   {
     _model = model;
     _onActivated = onActivated;
+    Icon = WindowIcon.Load();
     Content = _view = new(model);
     SetBinding(TitleProperty, new Binding("Texts.SettingsTitle") { Source = model });
     (Width, Height) = (NormalSize.Width, NormalSize.Height);

@@ -76,7 +76,8 @@ public partial class App : Application
       changes, OpenPlace, () => settings.IsOpen, corner, action => Dispatcher.InvokeAsync(action), TimeProvider.System);
     var offerWindow = new MessageWindow(offers, () => InterfaceTheme.Load(this));
     var problemWindow = new MessageWindow(problems, () => InterfaceTheme.Load(this));
-    menu = new(new(changes, OpenSettings, ExitByMenu, offers, problems), foreground, NotificationArea.FindMenuPosition);
+    var menuModel = new TrayMenuModel(changes, OpenSettings, ExitByMenu, offers, problems);
+    menu = new(menuModel, foreground, NotificationArea.FindMenuPosition, program.OnMenuOpened);
     userInterface.OpenSettings = OpenSettings;
     Exit += (_, _) => End();
 
@@ -93,6 +94,14 @@ public partial class App : Application
       }
 
       await Task.Run(() => program.OnAutostartChecked(autostart.CorrectPath()));
+
+      // Last, because the hook and the icon are more important than a fast first menu.
+      await TrayMenuWarmUp.RunAsync(
+        () => InterfaceTheme.Load(this),
+        menu.Prepare,
+        () => _end is not null,
+        program.OnMenuPrepared,
+        program.OnInterfaceError);
     }
     else if (_end is null)
     {

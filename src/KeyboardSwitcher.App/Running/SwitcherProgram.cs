@@ -4,6 +4,7 @@ using KeyboardSwitcher.App.Logging;
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.App.Sounds;
 using KeyboardSwitcher.App.Telemetry;
+using KeyboardSwitcher.App.Tray;
 using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.Windows.Input;
 using KeyboardSwitcher.Windows.Layouts;
@@ -234,6 +235,12 @@ public sealed class SwitcherProgram : IDisposable
 
   /// <summary>Logs that a sound cannot be used.</summary>
   public void OnSoundProblem(SoundEvent sound, SoundProblem problem) => _log?.OnSoundProblem(sound, problem);
+
+  /// <summary>Logs that the first menu can open without a delay now.</summary>
+  public void OnMenuPrepared() => _log?.OnMenuPrepared(GetTimeSinceProcessStart());
+
+  /// <summary>Logs how long the menu needed to open.</summary>
+  internal void OnMenuOpened(MenuOpening opening) => _log?.OnMenuOpened(opening);
 
   /// <summary>Logs what happened with the path of the autostart.</summary>
   public void OnAutostartChecked(AutostartCorrection correction) => _log?.OnAutostartChecked(correction);

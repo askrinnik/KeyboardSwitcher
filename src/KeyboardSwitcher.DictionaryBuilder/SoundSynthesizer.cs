@@ -36,11 +36,11 @@ public static class SoundSynthesizer
   /// <summary>The files with their content.</summary>
   public static IReadOnlyList<(string Name, byte[] Content)> CreateAll() =>
   [
-    // G5 to C5: it falls, "done".
-    ("auto-correction.wav", Create(783.99, 523.25, TimeSpan.FromMilliseconds(140))),
+    // E5 to B5: it rises, the program did something itself.
+    ("auto-correction.wav", Create(659.26, 987.77, TimeSpan.FromMilliseconds(120))),
 
-    // E5 to B5: it rises, the answer to a key.
-    ("hotkey.wav", Create(659.26, 987.77, TimeSpan.FromMilliseconds(120))),
+    // G5 to C5: it falls, the answer to a key.
+    ("hotkey.wav", Create(783.99, 523.25, TimeSpan.FromMilliseconds(140))),
   ];
 
   /// <summary>Creates a WAV file with 16 bits and one channel.</summary>
