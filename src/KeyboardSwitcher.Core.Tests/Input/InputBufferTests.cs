@@ -167,7 +167,7 @@ public class InputBufferTests
 
     // The line break itself is not known text.
     _buffer.Backspace();
-    Assert.Equal(WordStart.InsideText, _buffer.CurrentWord.Start);
+    Assert.Equal(WordStart.AfterDeletion, _buffer.CurrentWord.Start);
   }
 
   [Theory]
@@ -318,7 +318,7 @@ public class InputBufferTests
   [Fact]
   [Trait("Requirement", "FR-60")]
   [Trait("Requirement", "AL-4")]
-  public void Backspace_NothingKnownBeforeTheCursor_PutsTheNextWordInsideText()
+  public void Backspace_NothingKnownBeforeTheCursor_PutsTheNextWordAfterADeletion()
   {
     Type("on");
     Assert.Equal(WordStart.Unknown, _buffer.CurrentWord.Start);
@@ -329,10 +329,33 @@ public class InputBufferTests
 
     Backspace(1);
     Type("e");
-    Assert.Equal(WordStart.InsideText, _buffer.CurrentWord.Start);
+    Assert.Equal(WordStart.AfterDeletion, _buffer.CurrentWord.Start);
 
-    TypeText(" two");
+    // Again more than the known text.
+    Backspace(3);
+    Assert.Equal(WordStart.AfterDeletion, _buffer.CurrentWord.Start);
+
+    TypeText("one two");
     Assert.Equal(WordStart.AfterBoundary, _buffer.CurrentWord.Start);
+  }
+
+  [Theory]
+  [InlineData("", 1)]
+  [InlineData("", 5)]
+  [InlineData("on", 1)]
+  [InlineData("on", 5)]
+  [InlineData("on ", 2)]
+  [InlineData(" ", 5)]
+  [Trait("Requirement", "FR-60")]
+  [Trait("Requirement", "AL-4")]
+  public void Backspace_KeysOfTheWordAreMissing_KeepsTheNextWordInsideText(string typedAfter, int deleted)
+  {
+    _buffer.Reset(BufferResetReason.OtherKey, WordStart.InsideText);
+    TypeText(typedAfter);
+
+    Backspace(deleted);
+
+    Assert.Equal(WordStart.InsideText, _buffer.CurrentWord.Start);
   }
 
   [Fact]

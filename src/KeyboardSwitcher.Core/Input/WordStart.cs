@@ -13,8 +13,14 @@ public enum WordStart
   AfterBoundary,
 
   /// <summary>
-  /// Backspace deleted text that the buffer did not know. The keys probably continue the word that is left, so they
-  /// should not be corrected automatically (AL-4).
+  /// Backspace deleted text that the buffer did not know, and all keys since then are known. The field can be empty now,
+  /// or the keys continue a word that is left. Only a long known word is corrected automatically (AL-4).
+  /// </summary>
+  AfterDeletion,
+
+  /// <summary>
+  /// Keys of the word are missing in the buffer, so a correction would change only a part of it. The word is never
+  /// corrected automatically (AL-4).
   /// </summary>
   InsideText,
 }

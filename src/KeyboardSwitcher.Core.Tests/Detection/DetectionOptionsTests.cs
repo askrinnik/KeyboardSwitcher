@@ -16,6 +16,7 @@ public class DetectionOptionsTests
     Default with { CarefulThreshold = 3 },
     Default with { CarefulThreshold = double.PositiveInfinity },
     Default with { MinInsideWordLetters = 2 },
+    Default with { MinPartLetters = 2 },
     Default with { ContextBonus = -1 },
     Default with { UnknownWordMaximum = double.NaN },
     Default with { UnknownWordMaximum = 3.5 },
@@ -38,6 +39,7 @@ public class DetectionOptionsTests
     Assert.Equal(8, Default.InsideWordThreshold);
     Assert.Equal(8, Default.CarefulThreshold);
     Assert.Equal(4, Default.MinInsideWordLetters);
+    Assert.Equal(5, Default.MinPartLetters);
     Assert.Equal(3, Default.ContextBonus);
   }
 

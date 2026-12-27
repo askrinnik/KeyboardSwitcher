@@ -584,6 +584,77 @@ public class WordCorrectorTests
     });
   }
 
+  [Theory]
+  [InlineData("ghbdtn", "привет")]
+  [InlineData("GHbdtn", "ПРивет")]
+  [InlineData("k.,k.", "люблю")]
+  [InlineData("руддщ", "hello")]
+  [Trait("Requirement", "FR-60")]
+  [Trait("Requirement", "FR-10")]
+  public void Decide_PossiblePartIsALongKnownWord_CorrectsOnlyTheLayout(string typed, string expected)
+  {
+    var decision = AssertCorrected(expected, typed, CorrectionReason.Algorithm, Part(typed));
+    AssertCorrected(expected, typed, CorrectionReason.Algorithm, Part(typed) with { Moment = WordMoment.InsideWord });
+
+    Assert.Equal(decision.Language, decision.Phrase.Language);
+  }
+
+  /// <summary>Each of them would be changed or would tell the language of the phrase if it were certainly a whole word.</summary>
+  [Theory]
+  [InlineData("ntvf", LowConfidence)]
+  [InlineData("xnj", LowConfidence)]
+  [InlineData("rhfvbyjh", LowConfidence)]
+  [InlineData("привет", NotNeeded)]
+  [InlineData("ПРивет", NotNeeded)]
+  [Trait("Requirement", "FR-60")]
+  [Trait("Requirement", "AL-3")]
+  [Trait("Requirement", "AL-4")]
+  public void Decide_AnyOtherPossiblePart_KeepsTheTextAndThePhrase(string typed, SkipReason reason)
+  {
+    var whole = Decide(typed, Situation(typed)).Decision;
+    Assert.True(whole.IsCorrection || whole.Phrase != default);
+
+    AssertSkipped(reason, typed, Part(typed));
+    Assert.Equal(default, Decide(typed, Part(typed)).Decision.Phrase);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-60")]
+  [Trait("Requirement", "FR-10")]
+  public void Decide_PossiblePartIsOnlyTheBeginningOfAWord_WaitsForTheWholeWord()
+  {
+    AssertCorrected("приве", "ghbdt", CorrectionReason.Algorithm, Inside("ghbdt"));
+
+    AssertSkipped(LowConfidence, "ghbdt", Part("ghbdt") with { Moment = WordMoment.InsideWord });
+  }
+
+  [Theory]
+  [InlineData("DBase", "ВИфыу")]
+  [InlineData("hello", "руддщ")]
+  [InlineData("VS", "МЫ")]
+  [Trait("Requirement", "FR-50")]
+  [Trait("Requirement", "FR-60")]
+  public void Decide_AlwaysRuleForAPossiblePart_KeepsTheTextAndThePhrase(string variant, string typed)
+  {
+    var rules = CreateRules(Always(variant));
+    AssertCorrected(variant, typed, CorrectionReason.Rule, rules: rules);
+
+    AssertSkipped(SkipReason.Rule, typed, Part(typed), rules);
+    Assert.Equal(default, Decide(typed, Part(typed), rules).Decision.Phrase);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-50")]
+  [Trait("Requirement", "FR-60")]
+  public void Decide_DoNotCorrectRuleForAPossiblePart_KeepsTheTextAndThePhrase()
+  {
+    AssertSkipped(SkipReason.Rule, "ghbdtn", Part("ghbdtn"), CreateRules(Keep("ghbdtn")));
+
+    Assert.Equal(default, Decide("ghbdtn", Part("ghbdtn"), CreateRules(Keep("ghbdtn"))).Decision.Phrase);
+  }
+
+  private static CorrectionSituation Part(string typed) => Situation(typed) with { MayBePart = true };
+
   private static CorrectionSituation Situation(string typed) => new(TypedKeys.LanguageOf(typed));
 
   private static CorrectionSituation Inside(string typed) => Situation(typed) with { Moment = WordMoment.InsideWord };

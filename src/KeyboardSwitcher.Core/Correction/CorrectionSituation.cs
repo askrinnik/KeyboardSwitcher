@@ -12,6 +12,10 @@ namespace KeyboardSwitcher.Core.Correction;
 /// <param name="Mode">The mode of the application (FR-40).</param>
 /// <param name="IsLetterCaseCorrectionOn">Whether the user wants the correction of the letter case (FR-23).</param>
 /// <param name="IsCapsLockOn">Whether Caps Lock is on now. The keys of the word have their own state.</param>
+/// <param name="MayBePart">
+/// Whether the keys can be the rest of a longer word (FR-60). Then only a long known word is corrected, and neither the
+/// rules nor the letter case, which are about whole words, change anything.
+/// </param>
 public readonly record struct CorrectionSituation(
   Language? ActiveLayout,
   PhraseContext Phrase = default,
@@ -19,4 +23,5 @@ public readonly record struct CorrectionSituation(
   WordSurroundings Surroundings = default,
   ApplicationMode Mode = ApplicationMode.Normal,
   bool IsLetterCaseCorrectionOn = true,
-  bool IsCapsLockOn = false);
+  bool IsCapsLockOn = false,
+  bool MayBePart = false);

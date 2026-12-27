@@ -16,6 +16,8 @@ namespace KeyboardSwitcher.Core.Correction;
 /// 3. detection         the other reading is better by the threshold; protected text also needs a proof
 /// 4. letter case       of the reading that step 3 chose, only at the end of a word in the normal mode
 /// </code>
+/// Keys that can be the rest of a longer word are changed only by step 3, and only to a long known word. Without a
+/// change they tell nothing about the language of the phrase.
 /// </remarks>
 /// <param name="detector">The detector with the data of both languages.</param>
 public sealed class WordCorrector(LanguageDetector detector)
@@ -73,12 +75,12 @@ public sealed class WordCorrector(LanguageDetector detector)
 
     var isAfterCapitals = situation.Phrase.IsInCapitals && situation.Phrase.Language == active;
     var rule = rules.Decide(typed, other, new WordRuleSituation(situation.Moment, situation.IsCapsLockOn, isAfterCapitals));
-    if (rule.Outcome == WordRuleOutcome.KeepText)
+    if (rule.Outcome == WordRuleOutcome.KeepText || (situation.MayBePart && rule.Outcome != WordRuleOutcome.NoRule))
     {
-      // The rule confirms the text, so its layout is right. An unfinished word confirms nothing.
+      // The rule confirms the text, so its layout is right. An unfinished word confirms nothing, and neither does a part.
       return CorrectionDecision.Skip(
         SkipReason.Rule,
-        isEndOfWord ? situation.Phrase.After(active, typed) : situation.Phrase);
+        isEndOfWord && !situation.MayBePart ? situation.Phrase.After(active, typed) : situation.Phrase);
     }
 
     if (rule is { Outcome: WordRuleOutcome.Replace, Language: { } variantLanguage })
@@ -141,8 +143,9 @@ public sealed class WordCorrector(LanguageDetector detector)
     var detection = _detector.Decide(
       keys,
       layouts,
-      new WordSituation(active, phrase.Language, situation.Moment, strictness));
+      new WordSituation(active, phrase.Language, situation.Moment, strictness, situation.MayBePart));
 
+    var isWholeWord = isEndOfWord && !situation.MayBePart;
     var isOtherBetter = detection.Language is { } better && better != active;
     if (isOtherBetter)
     {
@@ -153,7 +156,7 @@ public sealed class WordCorrector(LanguageDetector detector)
         // Text that is probably technical tells nothing about the language of the phrase.
         return CorrectionDecision.Skip(
           SkipReason.LowConfidence,
-          isEndOfWord && !isProtected ? phrase.After(OtherThan(active), typed) : phrase);
+          isWholeWord && !isProtected ? phrase.After(OtherThan(active), typed) : phrase);
       }
 
       if (isProtected && !(isEndOfWord && IsVeryHighConfidence(detection, other, isAfterQuotationMark)))
@@ -164,7 +167,7 @@ public sealed class WordCorrector(LanguageDetector detector)
 
     var language = isOtherBetter ? OtherThan(active) : active;
     var text = isOtherBetter ? other : typed;
-    var letterCase = isEndOfWord && MayCorrectLetterCase(situation, active, isOtherBetter)
+    var letterCase = isWholeWord && MayCorrectLetterCase(situation, active, isOtherBetter)
       ? CorrectLetterCase(text, keys, language, destination)
       : LetterCaseCorrection.None;
     if (letterCase == LetterCaseCorrection.None)
@@ -172,7 +175,7 @@ public sealed class WordCorrector(LanguageDetector detector)
       if (!isOtherBetter)
       {
         // Without a language both readings are equally good or have no letters.
-        var isLanguageKnown = isEndOfWord && detection.Language is not null;
+        var isLanguageKnown = isWholeWord && detection.Language is not null;
         return CorrectionDecision.Skip(SkipReason.NotNeeded, isLanguageKnown ? phrase.After(active, typed) : phrase);
       }
 

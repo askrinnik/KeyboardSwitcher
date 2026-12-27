@@ -157,7 +157,8 @@ public sealed class InputBuffer
 
   /// <summary>
   /// Backspace, also with Shift, was pressed (FR-60). Behind the last boundary character the finished word becomes the
-  /// current one again, with its history. Without known text the next keys count as <see cref="WordStart.InsideText"/>.
+  /// current one again, with its history. Without known text the next keys count as
+  /// <see cref="WordStart.AfterDeletion"/>.
   /// </summary>
   public void Backspace()
   {
@@ -174,13 +175,14 @@ public sealed class InputBuffer
       }
       else
       {
-        // After a dead key one character on the screen can belong to two keys.
+        // After a dead key one character on the screen can belong to two keys, so a part of the word can be left.
         Forget(WordStart.InsideText);
       }
     }
     else if (_boundaryLength == 0)
     {
-      Forget(WordStart.InsideText);
+      // Nobody knows how many keys are missing, so they can still be on the screen.
+      Forget(_current.Start == WordStart.InsideText ? WordStart.InsideText : WordStart.AfterDeletion);
     }
     else
     {
