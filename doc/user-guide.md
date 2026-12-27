@@ -352,7 +352,17 @@ the receiver does not answer, the data is dropped.
 ## Limits
 
 - The application does not work in windows of programs that run as administrator.
-- Some games and programs with their own input handling may not be compatible. Set the mode "Off" for them.
+- Some games and programs with their own input handling may not be compatible. Set the mode "Off" for them. Games and remote
+  desktops have not been tested yet.
+- After you move the cursor, `Pause` cannot correct the word any more. Select the word and press `Shift+Pause`.
+- If you press `Backspace` more often than you typed characters, for example to clear a field, the application does not know
+  whether a part of a word is left. The next word is corrected only if it has at least five letters and is a known one. For a
+  shorter word, press `Pause`.
+- If you type a phrase in capital letters with Shift, and it begins with the Russian word `МЫ`, the built-in rule changes it
+  to `VS`. Press `Pause` to undo it, or delete the rule.
+- Visual Studio Code counts as an editor. In its built-in terminal, `Enter` can correct a word before the command runs. If
+  that disturbs you, turn on "This is a terminal" for it; then `Enter` corrects nothing in the editor either, and
+  `Shift+Pause` does not work there.
 - `Shift+Pause` uses the clipboard and restores it:
   - Restored: text, HTML, RTF, tables as CSV or XML, bitmaps, PNG, JPEG, GIF, SVG, links and lists of files.
   - Not restored: formats that only the program that copied them understands, for example embedded objects, metafiles,
@@ -367,3 +377,12 @@ the receiver does not answer, the data is dropped.
 - Some editors copy the whole line if nothing is selected. In JetBrains IDEs, Sublime Text and Zed this looks like one
   selected line with its end, so `Shift+Pause` does not convert that. Select the line without its end.
 - Some programs do not mark their password fields, so the application cannot recognise them.
+
+No program is known in which the correction does not work at all. If you find one, try the settings in
+[If the correction does not work well](#if-the-correction-does-not-work-well), and set the mode "Off" if they do not help.
+
+## Checked programs
+
+The correction was tried by hand in these programs: Notepad, Word, Excel, Outlook (new), Visual Studio, Visual Studio Code,
+Windows Terminal, Google Chrome, Microsoft Edge and Telegram. The versions and the steps are in the
+[list of checks](compatibility-checks.md#checked-programs). Other programs probably work too, but nobody has checked them.
