@@ -88,6 +88,7 @@ cancels a correction, because Backspace would have another meaning.
 | Tray icon | `NotifyIcon` of Windows Forms with a WPF menu | Part of the Desktop Runtime | - |
 | First menu | When the hook and the icon work and the UI thread is idle, the program creates one menu in an invisible window and throws it away (FR-75) | WPF starts its render engine and loads the theme only at the first window, which made the first click slow | The memory of the first menu is used from the start |
 | Drawing | WPF draws in software, not with the graphics card | Without an open window WPF releases the card, and each menu waited 0.1 to 0.4 s to get it again; the driver also took about 40 MB | Large animated windows would be slow; the program has none |
+| Program icon | An `.ico` file drawn by `DictionaryBuilder`, in the executable and as a WPF resource for the settings window | Reproducible, each size has its own pixels | - |
 | Interface | WPF with the built-in Fluent theme, `CommunityToolkit.Mvvm` (MIT) | Windows 11 look without a large library | The theme API may still be marked experimental |
 | Log | `Microsoft.Extensions.Logging` with a Serilog file sink (Apache-2.0) | Daily files and retention are built in | - |
 | Telemetry | OpenTelemetry with the OTLP exporter, started only when enabled | Standard, works with Aspire Dashboard | The exporter uses the network: the address is checked for loopback |
