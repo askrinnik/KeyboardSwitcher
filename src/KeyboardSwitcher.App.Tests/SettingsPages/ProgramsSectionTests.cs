@@ -5,6 +5,7 @@ using KeyboardSwitcher.App.Texts;
 using KeyboardSwitcher.Core.Rules;
 using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.Windows.Shell;
+using KeyboardSwitcher.Windows.Tests;
 
 namespace KeyboardSwitcher.App.Tests.SettingsPages;
 
@@ -203,7 +204,7 @@ public sealed class ProgramsSectionTests : IDisposable
     var profile = Assert.Single(_desk.Saved.Applications.Changed);
     Assert.Equal((expected, ApplicationBehavior.Standard), (profile.Process.Value, profile.Behavior));
     Assert.Equal((expected, ""), (_section.Selected?.Title, _section.NewName));
-    Assert.Equal(($"{expected} is added. Now choose its mode below.", false), (_section.Message, _section.IsError));
+    Assert.Equal(($"{expected} is added. Now choose its mode.", false), (_section.Message, _section.IsError));
     Assert.Equal([ProgramPart.Mode], _focus);
   });
 
@@ -232,7 +233,7 @@ public sealed class ProgramsSectionTests : IDisposable
 
   [Fact]
   [Trait("Requirement", "FR-42")]
-  public void Add_ProgramOfTheList_SelectsItAndChangesNothing() => Run(() =>
+  public void Add_ProgramOfTheList_IsRefusedAndSelected() => Run(() =>
   {
     _section.NewName = "DEVENV.exe";
 
@@ -240,8 +241,12 @@ public sealed class ProgramsSectionTests : IDisposable
 
     Assert.Equal("devenv", _section.Selected?.Process.Value);
     Assert.StartsWith("Visual Studio (devenv) is already in the list", _section.Message, StringComparison.Ordinal);
-    Assert.False(_section.IsError);
+    Assert.Equal((true, "DEVENV.exe"), (_section.IsError, _section.NewName));
+    Assert.Equal([ProgramPart.NewName], _focus);
     Assert.Same(ApplicationProfiles.Default, _desk.Saved.Applications);
+
+    _section.NewName = "DEVENV2.exe";
+    Assert.Equal(("", false, "devenv"), (_section.Message, _section.IsError, _section.Selected?.Process.Value));
   });
 
   [Fact]
@@ -330,7 +335,7 @@ public sealed class ProgramsSectionTests : IDisposable
   [Fact]
   [Trait("Requirement", "FR-42")]
   [Trait("Requirement", "SEC-3")]
-  public void ToggleRunning_Programs_AreReadOnAnotherThreadAndAdded() => Run(async () =>
+  public void OpenRunning_Programs_AreReadOnAnotherThreadAndAdded() => Run(async () =>
   {
     var thread = 0;
     _readRunning = () =>
@@ -343,55 +348,259 @@ public sealed class ProgramsSectionTests : IDisposable
     // The constructor and the activation of the window read nothing.
     _section.OnActivated();
     Assert.Equal(0, thread);
-    _section.ToggleRunning.Execute(null);
-    await _section.LastReading;
+    await Open();
 
-    Assert.Equal(["Console windows (conhost)", "Paper Sketch (sketch)", "zeta"], _section.Running!.Select(program => program.Title));
-    _section.SelectedRunning = _section.Running![1];
-    Assert.Equal("sketch", _section.NewName);
-    _section.Add.Execute(null);
+    Assert.Equal(["Console windows (conhost)", "Paper Sketch (sketch)", "zeta"], _section.Running.Select(program => program.Title));
+    Assert.Equal((true, "", "Running programs found: 3"), (_section.IsRunningShown, _section.RunningMessage, _section.RunningStatus));
+    Assert.Null(_section.SelectedRunning);
+    _section.TakeRunning(_section.Running[1]);
     await _desk.Changes.LastChange;
 
     Assert.Equal("sketch", Assert.Single(_desk.Saved.Applications.Changed).Process.Value);
-    Assert.False(_section.IsRunningShown);
+    Assert.Equal((false, ""), (_section.IsRunningOpen, _section.NewName));
+    Assert.Equal([ProgramPart.Mode], _focus);
     Assert.DoesNotContain("Paper", JsonSerializer.Serialize(_desk.Saved.Applications.Changed), StringComparison.Ordinal);
   });
 
   [Fact]
   [Trait("Requirement", "FR-42")]
-  public void ToggleRunning_NoProgram_TellsItAndHidesAgain() => Run(async () =>
+  public void OpenRunning_Again_ReadsTheProgramsAgain() => Run(async () =>
   {
-    _readRunning = () => [];
+    var count = 0;
+    _readRunning = () => [new($"program{++count}", null)];
 
-    _section.ToggleRunning.Execute(null);
-    await _section.LastReading;
-    Assert.Equal((true, false, "Hide the running programs"), (_section.HasNoRunning, _section.HasRunning, _section.ToggleRunningName));
+    await Open();
+    _section.CloseRunning();
+    Assert.Empty(_section.Running);
+    await Open();
 
-    _section.ToggleRunning.Execute(null);
-    Assert.Equal((false, "Choose from the running programs"), (_section.HasNoRunning, _section.ToggleRunningName));
+    Assert.Equal("program2", Assert.Single(_section.Running).Title);
   });
 
   [Fact]
   [Trait("Requirement", "FR-42")]
-  public void ToggleRunning_Error_IsReportedAndTold() => Run(async () =>
+  public void OpenRunning_NoProgram_TellsIt() => Run(async () =>
   {
-    _section.ToggleRunning.Execute(null);
-    await _section.LastReading;
-
-    Assert.Single(_errors);
-    Assert.Equal((true, false), (_section.IsError, _section.IsRunningShown));
-    Assert.StartsWith("The running programs cannot be read", _section.Message, StringComparison.Ordinal);
-
     _readRunning = () => [];
-    _section.ToggleRunning.Execute(null);
+
+    await Open();
+    Assert.Equal((true, false), (_section.IsRunningShown, _section.HasRunning));
+    Assert.StartsWith("No other program has an open window", _section.RunningMessage, StringComparison.Ordinal);
+
+    _section.CloseRunning();
+    Assert.Equal((false, "", ""), (_section.IsRunningShown, _section.RunningMessage, _section.RunningStatus));
+  });
+
+  [Fact]
+  [Trait("Requirement", "FR-42")]
+  [Trait("Requirement", "SEC-2")]
+  public void OpenRunning_Error_IsToldWithoutItsMessageAndNotRepeatedForEachLetter() => Run(async () =>
+  {
+    var count = 0;
+    _readRunning = () => ++count == 1 ? throw new InvalidOperationException("sketch") : [];
+
+    _section.TypedName = "s";
     await _section.LastReading;
-    Assert.Equal((false, true), (_section.IsError, _section.IsRunningShown));
+    Assert.Single(_errors);
+    Assert.Equal((true, false), (_section.IsError, _section.IsRunningOpen));
+    Assert.StartsWith("The running programs cannot be read", _section.Message, StringComparison.Ordinal);
+    Assert.DoesNotContain("sketch", _section.Message, StringComparison.Ordinal);
+
+    _section.TypedName = "sk";
+    Assert.False(_section.IsRunningOpen);
+    await Open();
+    Assert.Equal((false, true, 2), (_section.IsError, _section.IsRunningShown, count));
+  });
+
+  [Fact]
+  [Trait("Requirement", "FR-42")]
+  public void OpenRunning_SlowReading_TellsItAndTheUserCanGoOn() => Run(async () =>
+  {
+    using var gate = new ManualResetEventSlim();
+    _readRunning = () =>
+    {
+      Assert.True(gate.Wait(Guard.Time));
+      return [new("sketch", null)];
+    };
+    var isShown = new TaskCompletionSource();
+    _section.RunningChanged = () =>
+    {
+      if (_section.IsRunningShown)
+      {
+        isShown.TrySetResult();
+      }
+    };
+
+    _section.TypedName = "sk";
+    Assert.Equal((true, false), (_section.IsRunningOpen, _section.IsRunningShown));
+    await isShown.Task;
+    Assert.Equal("Reading the running programs…", _section.RunningMessage);
+    _section.MoveRunning(1);
+    Assert.Null(_section.SelectedRunning);
+
+    gate.Set();
+    await _section.LastReading;
+    Assert.Equal(("", "sketch"), (_section.RunningMessage, Assert.Single(_section.Running).Title));
+  });
+
+  /// <summary>The first reading ends after the second one, or after the user has closed the list.</summary>
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  [Trait("Requirement", "FR-42")]
+  public void OpenRunning_ResultOfAnOlderOpening_IsIgnored(bool isError) => Run(async () =>
+  {
+    using var gate = new ManualResetEventSlim();
+    _readRunning = () =>
+    {
+      Assert.True(gate.Wait(Guard.Time));
+      return isError ? throw new InvalidOperationException() : [new("old", null)];
+    };
+    _section.OpenRunning();
+    var first = _section.LastReading;
+    _section.CloseRunning();
+    _readRunning = () => [new("new", null)];
+    await Open();
+
+    gate.Set();
+    await first;
+    Assert.Equal(("new", ""), (Assert.Single(_section.Running).Title, _section.Message));
+
+    gate.Reset();
+    _readRunning = () =>
+    {
+      Assert.True(gate.Wait(Guard.Time));
+      return [new("late", null)];
+    };
+    _section.CloseRunning();
+    _section.OpenRunning();
+    _section.CloseRunning();
+    gate.Set();
+    await _section.LastReading;
+    Assert.Equal((false, 0), (_section.IsRunningOpen, _section.Running.Count));
+  });
+
+  [Fact]
+  [Trait("Requirement", "FR-42")]
+  public void TypedName_Letters_OpenTheListAndFilterIt() => Run(async () =>
+  {
+    _readRunning = () => [new("devenv", null), new("studio64", null), new("notepad", null)];
+
+    _section.TypedName = "studio";
+    await _section.LastReading;
+    Assert.Equal(["Android Studio (studio64)", "Visual Studio (devenv)"], _section.Running.Select(program => program.Title));
+
+    _section.MoveRunning(1);
+    _section.TypedName = "dev";
+    Assert.Equal("Visual Studio (devenv)", Assert.Single(_section.Running).Title);
+    Assert.Null(_section.SelectedRunning);
+
+    _section.TypedName = "";
+    Assert.Equal((3, true), (_section.Running.Count, _section.IsRunningShown));
+  });
+
+  [Fact]
+  [Trait("Requirement", "FR-42")]
+  public void Add_NothingFits_TellsItAndAddsTheTypedName() => Run(async () =>
+  {
+    _readRunning = () => [new("sketch", null)];
+    _section.TypedName = "atlas";
+    await _section.LastReading;
+    Assert.StartsWith("No running program fits", _section.RunningMessage, StringComparison.Ordinal);
+    Assert.Equal(_section.RunningMessage, _section.RunningStatus);
+
+    _section.Add.Execute(null);
+
+    Assert.Equal(("atlas", false), (_section.Selected!.Title, _section.IsRunningOpen));
+  });
+
+  /// <summary>Enter without a selected program means the typed name, also if a program fits.</summary>
+  [Theory]
+  [InlineData(0, "sk")]
+  [InlineData(1, "sketch")]
+  [InlineData(2, "skipper")]
+  [Trait("Requirement", "FR-42")]
+  public void Add_OpenList_TakesTheSelectedProgramOrTheTypedName(int steps, string expected) => Run(async () =>
+  {
+    _readRunning = () => [new("skipper", null), new("sketch", null)];
+    _section.TypedName = "sk";
+    await _section.LastReading;
+
+    _section.MoveRunning(steps);
+    _section.Add.Execute(null);
+
+    Assert.Equal((expected, "", false), (_section.Selected!.Title, _section.NewName, _section.IsRunningOpen));
+  });
+
+  [Fact]
+  [Trait("Requirement", "FR-42")]
+  public void TakeRunning_ProgramOfTheList_IsRefusedAndClosesTheList() => Run(async () =>
+  {
+    _readRunning = () => [new("devenv", null)];
+    await Open();
+
+    _section.TakeRunning(_section.Running[0]);
+
+    Assert.Equal((true, false, "devenv"), (_section.IsError, _section.IsRunningOpen, _section.NewName));
+    Assert.Equal(_section.Texts.ProgramsNameTwice("Visual Studio (devenv)"), _section.Message);
+    Assert.Equal([ProgramPart.NewName], _focus);
+  });
+
+  [Fact]
+  [Trait("Requirement", "FR-42")]
+  public void MoveRunning_AnyStep_StaysInTheListOrGoesBackToTheTypedName() => Run(async () =>
+  {
+    _readRunning = () => [new("a", null), new("b", null), new("c", null)];
+    await Open();
+
+    Assert.Equal(["a", "b", "c", "c", "b", "c", "a", null, null], new[] { 1, 1, 1, 1, -1, 8, -2, -1, -8 }.Select(step =>
+    {
+      _section.MoveRunning(step);
+      return _section.SelectedRunning?.Title;
+    }));
+  });
+
+  [Fact]
+  [Trait("Requirement", "FR-42")]
+  public void DismissRunning_SameName_StaysClosedUntilTheFieldWasEmpty() => Run(async () =>
+  {
+    _readRunning = () => [new("sketch", null)];
+    _section.TypedName = "s";
+    await _section.LastReading;
+
+    _section.DismissRunning();
+    _section.TypedName = "sk";
+    Assert.False(_section.IsRunningOpen);
+
+    _section.TypedName = "";
+    _section.TypedName = "s";
+    await _section.LastReading;
+    Assert.True(_section.IsRunningShown);
+  });
+
+  /// <summary>The window calls it before another section opens and before it closes.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-42")]
+  public void Finish_OpenList_ClosesIt() => Run(async () =>
+  {
+    _readRunning = () => [new("sketch", null)];
+    await Open();
+
+    Assert.True(_model.Finish());
+
+    Assert.False(_section.IsRunningOpen);
   });
 
   /// <summary>On one thread like in the program. Otherwise the end of a change would come while the next one begins.</summary>
   private static void Run(Func<Task> test) => InterfaceThread.Run(() => ViewPicture.WaitFor(test()));
 
   private static void Run(Action test) => InterfaceThread.Run(test);
+
+  private Task Open()
+  {
+    _section.OpenRunning();
+    return _section.LastReading;
+  }
 
   private static ApplicationProfile CreateProfile(string name, ApplicationBehavior? behavior = null)
   {

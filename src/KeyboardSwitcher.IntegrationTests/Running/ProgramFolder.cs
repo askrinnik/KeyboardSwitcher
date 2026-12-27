@@ -3,7 +3,9 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
+using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.App.Tests.Telemetry;
+using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.IntegrationTests.Input;
 using KeyboardSwitcher.Windows.Native;
 
@@ -151,6 +153,9 @@ internal sealed partial class ProgramFolder : IDisposable
       Assert.Fail($"The program does not end. {DescribeEnd(process)}");
     }
   }
+
+  /// <summary>Reads what the program saved. Only for a program that has ended, because it replaces the file.</summary>
+  public AppSettings ReadSettings() => new SettingsStore(_folder.FullName).Load().Settings;
 
   /// <summary>Reads the log, which the program may still have open.</summary>
   public string ReadLog()

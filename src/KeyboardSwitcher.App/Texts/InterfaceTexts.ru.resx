@@ -78,6 +78,9 @@
   <data name="GeneralName" xml:space="preserve">
     <value>Общие</value>
   </data>
+  <data name="GeneralCorrection" xml:space="preserve">
+    <value>Исправление текста</value>
+  </data>
   <data name="GeneralAutoCorrectionHint" xml:space="preserve">
     <value>Исправляет слова, набранные не в той раскладке. Горячие клавиши работают и без него.</value>
   </data>
@@ -92,6 +95,9 @@
   </data>
   <data name="GeneralLanguageOfWindows" xml:space="preserve">
     <value>Как в Windows</value>
+  </data>
+  <data name="GeneralStart" xml:space="preserve">
+    <value>Автозапуск</value>
   </data>
   <data name="GeneralAutostart" xml:space="preserve">
     <value>Запускать вместе с Windows</value>
@@ -138,6 +144,9 @@
   <data name="LayoutsChoose" xml:space="preserve">
     <value>Приложение не может определить, какой раскладкой вы пользуетесь для этого языка. Выберите её в списке. До этого приложение не исправляет текст.</value>
   </data>
+  <data name="LayoutsInWindows" xml:space="preserve">
+    <value>Раскладки в Windows</value>
+  </data>
   <data name="LayoutsHint" xml:space="preserve">
     <value>Приложение переключается только между этими двумя раскладками. В списках — раскладки, которые вы добавили в Windows. Списки сразу учитывают изменения в Windows.</value>
   </data>
@@ -183,6 +192,9 @@
   <data name="HotkeysUsedByPrograms" xml:space="preserve">
     <value>Многие программы сами используют {0}. В текстовых полях они его больше не получат.</value>
   </data>
+  <data name="HotkeysDefault" xml:space="preserve">
+    <value>Клавиши по умолчанию</value>
+  </data>
   <data name="HotkeysHint" xml:space="preserve">
     <value>Нет клавиши Pause? На некоторых ноутбуках это Fn с другой клавишей. Если её нет, выберите другое сочетание, например Ctrl+F12.</value>
   </data>
@@ -196,16 +208,22 @@
     <value>Добавить программу</value>
   </data>
   <data name="ProgramsAddHint" xml:space="preserve">
-    <value>Имя файла программы, например notepad. Можно вставить и путь к файлу.</value>
+    <value>Имя файла программы, например notepad, или путь к файлу. Стрелка или клавиша «Вниз» покажет запущенные.</value>
   </data>
   <data name="ProgramsAddButton" xml:space="preserve">
     <value>Добавить</value>
   </data>
   <data name="ProgramsShowRunning" xml:space="preserve">
-    <value>Выбрать из запущенных</value>
+    <value>Показать запущенные программы</value>
   </data>
-  <data name="ProgramsHideRunning" xml:space="preserve">
-    <value>Скрыть запущенные</value>
+  <data name="ProgramsReading" xml:space="preserve">
+    <value>Читаем список запущенных программ…</value>
+  </data>
+  <data name="ProgramsNoHit" xml:space="preserve">
+    <value>Среди запущенных такой программы нет. Клавиша Enter добавит то, что вы ввели.</value>
+  </data>
+  <data name="ProgramsFound" xml:space="preserve">
+    <value>Найдено запущенных программ: {0}</value>
   </data>
   <data name="ProgramsRunning" xml:space="preserve">
     <value>Запущенные программы</value>
@@ -229,16 +247,16 @@
     <value>Это сам KeyboardSwitcher. В своих окнах он никогда не исправляет текст.</value>
   </data>
   <data name="ProgramsNameTwice" xml:space="preserve">
-    <value>{0} уже есть в списке. Строка выбрана ниже.</value>
+    <value>{0} уже есть в списке. Строка выбрана.</value>
   </data>
   <data name="ProgramsAdded" xml:space="preserve">
-    <value>Добавлено: {0}. Теперь выберите режим ниже.</value>
+    <value>Добавлено: {0}. Теперь выберите режим.</value>
   </data>
   <data name="ProgramsList" xml:space="preserve">
     <value>Программы с отдельными настройками</value>
   </data>
   <data name="ProgramsListHint" xml:space="preserve">
-    <value>Выберите программу, чтобы изменить её настройки ниже. Во всех остальных программах действует обычный режим.</value>
+    <value>Выберите программу, чтобы изменить её настройки. Во всех остальных программах действует обычный режим.</value>
   </data>
   <data name="ProgramsBuiltIn" xml:space="preserve">
     <value>Встроенная</value>
@@ -284,6 +302,9 @@
   </data>
   <data name="ProgramsTerminalHint" xml:space="preserve">
     <value>Enter не исправляет слово перед запуском команды. {0} получает сама программа.</value>
+  </data>
+  <data name="ProgramsProblems" xml:space="preserve">
+    <value>Если исправление работает плохо</value>
   </data>
   <data name="ProgramsText" xml:space="preserve">
     <value>Как заменяется текст</value>
@@ -340,7 +361,7 @@
     <value>Слова с отдельным правилом</value>
   </data>
   <data name="RulesListHint" xml:space="preserve">
-    <value>Выберите правило, чтобы изменить его ниже. Правило важнее автоисправления. На горячие клавиши правила не действуют.</value>
+    <value>Выберите правило, чтобы изменить его. Правило важнее автоисправления. На горячие клавиши правила не действуют.</value>
   </data>
   <data name="RulesNew" xml:space="preserve">
     <value>Новое правило</value>
@@ -351,8 +372,17 @@
   <data name="RulesEmpty" xml:space="preserve">
     <value>Правил нет. О каждом слове приложение решает само.</value>
   </data>
+  <data name="RulesEmptyHint" xml:space="preserve">
+    <value>Если приложение неправильно исправляет какое-то слово, создайте для него правило.</value>
+  </data>
   <data name="RulesNothingFound" xml:space="preserve">
     <value>Правил с таким текстом нет.</value>
+  </data>
+  <data name="RulesNothingFoundHint" xml:space="preserve">
+    <value>Измените текст поиска или создайте новое правило.</value>
+  </data>
+  <data name="RulesNoneSelected" xml:space="preserve">
+    <value>Правило не выбрано</value>
   </data>
   <data name="RulesWord" xml:space="preserve">
     <value>Слово</value>
@@ -453,6 +483,12 @@
   <data name="RulesChangeLost" xml:space="preserve">
     <value>Изменение правила «{0}» не сохранено.</value>
   </data>
+  <data name="RulesNewLost" xml:space="preserve">
+    <value>Новое правило «{0}» не добавлено.</value>
+  </data>
+  <data name="RulesFinishLater" xml:space="preserve">
+    <value>Закончить можно в разделе «Правила».</value>
+  </data>
   <data name="RulesWordEmpty" xml:space="preserve">
     <value>Введите слово.</value>
   </data>
@@ -470,6 +506,9 @@
   </data>
   <data name="SoundsName" xml:space="preserve">
     <value>Звуки</value>
+  </data>
+  <data name="SoundsAll" xml:space="preserve">
+    <value>Все звуки</value>
   </data>
   <data name="SoundsHint" xml:space="preserve">
     <value>Это тот же переключатель, что и в меню значка. Прослушать звуки ниже можно и тогда, когда он выключен. Громкость настраивается в микшере громкости Windows.</value>
@@ -540,6 +579,9 @@
   <data name="DiagnosticsName" xml:space="preserve">
     <value>Диагностика</value>
   </data>
+  <data name="DiagnosticsLogTitle" xml:space="preserve">
+    <value>Журнал</value>
+  </data>
   <data name="DiagnosticsLog" xml:space="preserve">
     <value>Вести журнал</value>
   </data>
@@ -567,6 +609,9 @@
   <data name="DiagnosticsEverythingHint" xml:space="preserve">
     <value>Также запуск и выход, изменения настроек и каждое исправление без его текста. Так проще всего найти причину сбоя, но журнал становится больше.</value>
   </data>
+  <data name="DiagnosticsFiles" xml:space="preserve">
+    <value>Файлы журнала</value>
+  </data>
   <data name="DiagnosticsDays" xml:space="preserve">
     <value>Сколько дней хранить журнал</value>
   </data>
@@ -587,6 +632,9 @@
   </data>
   <data name="DiagnosticsFolderFailed" xml:space="preserve">
     <value>Не удалось открыть папку с журналом. Это папка logs рядом с приложением. Проверьте, что приложению разрешено писать в свою папку.</value>
+  </data>
+  <data name="DiagnosticsTelemetryTitle" xml:space="preserve">
+    <value>Телеметрия</value>
   </data>
   <data name="DiagnosticsTelemetry" xml:space="preserve">
     <value>Отправлять телеметрию программе на этом компьютере</value>

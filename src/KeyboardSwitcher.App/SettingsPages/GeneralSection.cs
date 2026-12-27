@@ -37,6 +37,8 @@ internal sealed class GeneralSection : SettingsSection
 
   public override string Name => Texts.GeneralName;
 
+  public override string Icon => InterfaceIcons.General;
+
   /// <summary>The same setting as in the menu of the tray icon (FR-75).</summary>
   public bool IsAutoCorrectionOn
   {

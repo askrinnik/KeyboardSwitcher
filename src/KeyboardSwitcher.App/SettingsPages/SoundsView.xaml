@@ -7,16 +7,16 @@
     <ResourceDictionary Source="SettingsStyles.xaml" />
   </UserControl.Resources>
   <StackPanel>
-    <Border Style="{StaticResource Card}">
+    <GroupBox Header="{Binding Texts.SoundsAll}" Style="{StaticResource Card}">
       <pages:SettingCheckBox Content="{Binding Texts.MenuSounds}"
                              Hint="{Binding Texts.SoundsHint}"
                              IsChecked="{Binding IsOn}" />
-    </Border>
-    <Border Style="{StaticResource Card}">
+    </GroupBox>
+    <GroupBox Header="{Binding Texts.MenuAutoCorrection}" Style="{StaticResource Card}">
       <pages:SoundFieldView DataContext="{Binding AutoCorrection, Mode=OneTime}" />
-    </Border>
-    <Border Style="{StaticResource Card}">
+    </GroupBox>
+    <GroupBox Header="{Binding Texts.HotkeysName}" Style="{StaticResource Card}">
       <pages:SoundFieldView DataContext="{Binding Hotkey, Mode=OneTime}" />
-    </Border>
+    </GroupBox>
   </StackPanel>
 </UserControl>

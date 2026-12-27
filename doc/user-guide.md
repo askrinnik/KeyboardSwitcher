@@ -190,7 +190,8 @@ programs react to a hotkey, change it in one of them.
 ### Programs
 
 The section "Programs" lists the programs that do not simply use the normal mode. Development environments and terminals
-are there from the beginning, marked "Built-in", with the mode "Careful". Select a program to change its settings.
+are there from the beginning, marked "Built-in", with the mode "Careful". Select a program in the list on the left to
+change its settings on the right. In a narrow window or with large texts, the settings are below the list.
 
 | Mode | Automatic correction | Hotkeys |
 |---|---|---|
@@ -205,15 +206,25 @@ In programs with the mark "This is a terminal", the hotkey for the selected text
 
 - Enter the name of its file, for example `notepad`, or paste the path of the file. `.exe` and the letter case do not
   matter. The application keeps only the name, not the path.
-- Choose it from the running programs. The application reads this list only when you open it. It shows the names of the
-  programs, never the titles of their windows. A program about which Windows tells nothing is missing; enter its name.
+- Choose it from the running programs. The arrow in the field, the `Down` key or the first letter that you type opens
+  the list. Click a program, or select it with the arrow keys and press `Enter`: this adds it at once.
+
+The letters that you type filter the list by the name of the program and by the name of its file. For example,
+`studio` and `dev` both find Visual Studio, whose file is `devenv`. Names that begin with your text come first. If you
+select nothing, `Enter` adds the name that you typed, also when no running program fits. `Esc`, `Tab` or a click
+elsewhere closes the list. After `Esc`, more letters do not open it again until you empty the field; the arrow and the
+`Down` key always do.
+
+The application reads the running programs only when the list opens. It shows the names of the programs, never the
+titles of their windows. A program about which Windows tells nothing is missing; enter its name.
 
 A new program has the normal mode until you choose another one. The settings belong to the name, so all programs with the
 same file name share them.
 
-**Remove or reset:** press `Delete` in the list, or use the button below, to remove a program that you added. A built-in
-program cannot be removed, but the button "Reset to the built-in settings" undoes your changes. Only programs that you
-changed keep your settings; the others follow later versions of the application.
+**Remove or reset:** to remove a program that you added, press `Delete` in the list or use the button "Remove from the
+list" at the end of its settings. A built-in program cannot be removed. The button "Reset to the built-in settings" at the
+same place undoes all your changes of this program. Only programs that you changed keep your settings; the others follow
+later versions of the application.
 
 #### Terminals
 
@@ -228,7 +239,7 @@ press `Enter`. If you do not want that, choose "Careful", like the built-in term
 
 #### If the correction does not work well
 
-If the correction does not work well in one program, change these settings for it:
+If the correction does not work well in one program, select it and change the settings in the group with this name:
 
 | Problem | Setting |
 |---|---|
@@ -245,10 +256,16 @@ windows" for the older window without tabs. An entry with the name `cmd` or `pow
 - **Always this variant:** the word is always written as in the rule. With the rule `VS`, both `VS` and `МЫ` give
   `VS`, but `мы` and `Мы` stay.
 
-The section "Rules" lists the words in alphabetical order; the search field finds a part of a word. "New rule" begins a
-rule, and nothing is saved until you press "Add the rule". The options of an existing rule work at once, a changed word
-after `Enter` or when you leave the field. `Delete` in the list deletes the rule. The rule `VS` of a new installation is
-an ordinary one: you can change or delete it.
+The section "Rules" lists the words in alphabetical order on the left; the search field finds a part of a word. Select a
+rule to change it on the right. In a narrow window or with large texts, its settings are below the list. "New rule"
+begins a rule, and nothing is saved until you press "Add the rule". The options of an existing rule work at once, a
+changed word after `Enter` or when you leave the field. `Delete` in the list deletes the rule. The rule `VS` of a new
+installation is an ordinary one: you can change or delete it.
+
+If a changed word cannot be saved, or a new rule is not added yet, and you go on to another rule, a message names it. In
+another section, a message at the bottom of the window reminds you, and the word stays in the section "Rules". If no
+message has told you yet, the window stays open when you close it. Close it again to give up the change. "Exit" in the
+menu of the tray icon closes the window in any case.
 
 | Option | Meaning |
 |---|---|

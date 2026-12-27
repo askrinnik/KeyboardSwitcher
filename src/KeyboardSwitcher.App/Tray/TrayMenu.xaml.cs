@@ -18,6 +18,32 @@ internal sealed partial class TrayMenu : ContextMenu
     DataContext = model;
     InitializeComponent();
     AddProblems();
+    FitIcons();
+  }
+
+  protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+  {
+    base.OnPropertyChanged(e);
+    if (e.Property == FontSizeProperty)
+    {
+      FitIcons();
+    }
+  }
+
+  /// <summary>
+  /// Makes the icons as large as in the settings, compared with the texts, which are larger if the user has chosen that in
+  /// Windows.
+  /// </summary>
+  private void FitIcons()
+  {
+    foreach (var item in Items)
+    {
+      if (item is MenuItem { Icon: IconText icon })
+      {
+        icon.FontSize = Math.Round(FontSize * 4 / 3);
+        icon.Margin = new(0, 0, 4, 0);
+      }
+    }
   }
 
   /// <summary>
@@ -38,10 +64,12 @@ internal sealed partial class TrayMenu : ContextMenu
       var answer = message.AcceptName == "" ? _model.Texts.MenuRemoveMessage : message.AcceptName;
       var item = new MenuItem
       {
+        Icon = new IconText { Text = InterfaceIcons.Warning },
         Header = new StackPanel
         {
           Margin = new(0, 6, 0, 6),
           MaxWidth = TextWidth,
+          UseLayoutRounding = false,
           Children =
           {
             new TextBlock { FontWeight = FontWeights.SemiBold, Text = message.Title, TextWrapping = TextWrapping.Wrap },

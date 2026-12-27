@@ -263,7 +263,7 @@ public sealed class AllWindowsTests
       new GeneralSection(changes, autostart, () => { }, error => throw error),
       new WorkingLayoutsSection(changes, () => { }, error => throw error),
       new HotkeyFieldsSection(changes),
-      new ProgramsSection(changes, "KeyboardSwitcher.exe", () => [], error => throw error),
+      new ProgramsSection(changes, "KeyboardSwitcher.exe", () => [new("notepad", "Notepad")], error => throw error),
       new RulesSection(changes),
       desk.Section,
       new DiagnosticsSection(changes, @"C:\Tools\logs", _ => { }, error => throw error),

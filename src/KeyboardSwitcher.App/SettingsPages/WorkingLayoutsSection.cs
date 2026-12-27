@@ -13,6 +13,8 @@ internal sealed class WorkingLayoutsSection(SettingsChanges changes, Action open
 {
   public override string Name => Texts.LayoutsName;
 
+  public override string Icon => InterfaceIcons.Layouts;
+
   public LayoutField Russian { get; } = new(changes, Language.Russian);
 
   public LayoutField English { get; } = new(changes, Language.English);

@@ -11,12 +11,14 @@ namespace KeyboardSwitcher.App.SettingsPages;
 
 /// <summary>The section "Rules": the words with special treatment (FR-50 to FR-59).</summary>
 /// <remarks>
-/// The fields below the list show a draft. Only a valid draft without a conflict gets into the settings:
+/// The fields of the editor show a draft. Only a valid draft without a conflict gets into the settings:
 /// <code>
 /// row in Entries --> Selected --> draft --> option changed, or the word finished --> valid --> at once in the settings
 ///                                                                                --> not valid --> Message, draft stays
 /// New ---------------------------> draft --> Add ----------------------------------> the same check
 /// </code>
+/// Before another draft, another section or the end of the window, an unfinished word is finished too. If that is not
+/// possible, a message tells what is not saved.
 /// </remarks>
 internal sealed class RulesSection : SettingsSection
 {
@@ -54,6 +56,8 @@ internal sealed class RulesSection : SettingsSection
 
   public override string Name => Texts.RulesName;
 
+  public override string Icon => InterfaceIcons.Rules;
+
   /// <summary>The rules that fit <see cref="Search"/>, sorted by their words.</summary>
   public ObservableCollection<RuleEntry> Entries { get; } = [];
 
@@ -88,13 +92,7 @@ internal sealed class RulesSection : SettingsSection
       // The list of the window has no selection for a moment when its items change.
       if (value is not null && value != _selected)
       {
-        // The user can be gone from the field without a look at the message.
-        var lost = IsChanged ? _selected?.Title : null;
-        Select(value);
-        if (lost is not null)
-        {
-          ShowMessage(texts => texts.RulesChangeLost(lost), isError: true);
-        }
+        SwitchDraft(() => Select(value));
       }
     }
   }
@@ -103,6 +101,11 @@ internal sealed class RulesSection : SettingsSection
   public bool IsNew { get; private set; }
 
   public bool HasDraft => IsNew || Selected is not null;
+
+  public bool HasNoDraft => !HasDraft;
+
+  /// <summary>What the user can do while the editor has nothing to show.</summary>
+  public string NoDraftHint => HasRules ? Texts.RulesNothingFoundHint : Texts.RulesEmptyHint;
 
   public bool HasSelected => Selected is not null;
 
@@ -200,6 +203,8 @@ internal sealed class RulesSection : SettingsSection
 
   public string DiscardName => IsNew ? Texts.RulesCancel : Texts.RulesDiscard;
 
+  public override string Unsaved => DescribeUnsaved() is { } describe ? $"{describe(Texts)} {Texts.RulesFinishLater}" : "";
+
   /// <summary>What happened to the draft, or why the program does not use the selected rule.</summary>
   public string Message =>
     _message is not null ? _message(Texts)
@@ -230,6 +235,9 @@ internal sealed class RulesSection : SettingsSection
   /// <summary>Moves the keyboard after an action whose control or row can be gone. The view sets it.</summary>
   internal Action<RulePart>? FocusWanted { get; set; }
 
+  /// <summary>Whether something of the user gets lost with the draft. A new rule without a word is nothing yet.</summary>
+  private bool HasUnsaved => IsNew ? Word.Trim().Length > 0 : IsChanged;
+
   private WordRule? OtherRule => _message is null ? Selected?.Winner : _otherRule;
 
   public override void Refresh()
@@ -241,12 +249,44 @@ internal sealed class RulesSection : SettingsSection
   /// <summary>Selects a rule, also if the search hides it. An unknown one changes nothing.</summary>
   public void ShowRule(WordRule rule)
   {
-    if (Array.Find(_all, entry => entry.Rule == rule) is { } entry)
+    if (Array.Find(_all, entry => entry.Rule == rule) is not { } entry)
+    {
+      return;
+    }
+
+    if (entry == Selected)
+    {
+      // Its draft stays, because the user can have begun a change.
+      ShowInList(entry);
+      return;
+    }
+
+    SwitchDraft(() =>
     {
       ShowInList(entry);
       Select(entry);
-    }
+    });
   }
+
+  public override bool Finish()
+  {
+    if (!HasUnsaved)
+    {
+      return true;
+    }
+
+    // A message belongs to the draft as it is, because each change of the draft removes it.
+    var isKnown = IsError;
+    FinishWord();
+    if (HasUnsaved && !isKnown && IsNew)
+    {
+      ShowMessage(DescribeUnsaved(), isError: true);
+    }
+
+    return !HasUnsaved || isKnown;
+  }
+
+  public override void FocusUnsaved() => FocusWanted?.Invoke(RulePart.Word);
 
   /// <summary>Gives the keyboard to the selected rule.</summary>
   public void FocusRow() => FocusWanted?.Invoke(RulePart.Row);
@@ -277,11 +317,42 @@ internal sealed class RulesSection : SettingsSection
 
   private void BeginNew()
   {
-    _selected = null;
-    IsNew = true;
-    SetDraft("", WordRuleAction.DoNotCorrect, WordRuleMatch.WholeWord, isCaseSensitive: true);
-    ShowSelected();
+    SwitchDraft(() =>
+    {
+      _selected = null;
+      IsNew = true;
+      SetDraft("", WordRuleAction.DoNotCorrect, WordRuleMatch.WholeWord, isCaseSensitive: true);
+      ShowSelected();
+    });
     FocusWanted?.Invoke(RulePart.Word);
+  }
+
+  /// <summary>Shows another draft, but first saves the one before, or tells that it is lost.</summary>
+  private void SwitchDraft(Action showOther)
+  {
+    if (HasUnsaved)
+    {
+      FinishWord();
+    }
+
+    var lost = DescribeUnsaved();
+    showOther();
+    if (lost is not null)
+    {
+      ShowMessage(lost, isError: true);
+      FocusWanted?.Invoke(RulePart.Message);
+    }
+  }
+
+  private Func<InterfaceTexts, string>? DescribeUnsaved()
+  {
+    if (!HasUnsaved)
+    {
+      return null;
+    }
+
+    var (isNew, word) = (IsNew, IsNew ? Word.Trim() : Selected!.Title);
+    return texts => isNew ? texts.RulesNewLost(word) : texts.RulesChangeLost(word);
   }
 
   private void AddRule()
@@ -300,7 +371,12 @@ internal sealed class RulesSection : SettingsSection
     // At the end of the settings, because the earlier rule of a conflict wins.
     Changes.Apply(settings => settings with { WordRules = settings.WordRules.Add(rule) });
     ShowEntries();
-    ShowRule(rule);
+    if (Array.Find(_all, entry => entry.Rule == rule) is { } added)
+    {
+      ShowInList(added);
+      Select(added);
+    }
+
     ShowMessage(texts => texts.RulesAdded(rule.Text));
     FocusRow();
   }
@@ -320,6 +396,7 @@ internal sealed class RulesSection : SettingsSection
     }
     else if (Selected is { } entry)
     {
+      ShowInList(entry);
       Select(entry);
       FocusWanted?.Invoke(RulePart.Word);
     }
@@ -470,7 +547,11 @@ internal sealed class RulesSection : SettingsSection
         .ThenBy(entry => entry.Rule.Match),
     ];
     var kept = wanted.ToHashSet();
-    if (!IsNew && (Selected is null || !kept.Contains(Selected)))
+
+    // A search does not take away a rule with a change that is not saved.
+    var isSelectionKept = IsNew
+      || (Selected is not null && (kept.Contains(Selected) || (IsChanged && _all.Contains(Selected))));
+    if (!isSelectionKept)
     {
       // Before the row goes, because a list without a selection starts again at its begin.
       var index = Selected is null ? 0 : Math.Max(0, Entries.IndexOf(Selected));

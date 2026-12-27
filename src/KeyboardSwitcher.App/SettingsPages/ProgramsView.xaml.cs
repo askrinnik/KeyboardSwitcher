@@ -1,11 +1,9 @@
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
 
 namespace KeyboardSwitcher.App.SettingsPages;
 
 /// <summary>Shows <see cref="ProgramsSection"/>.</summary>
-internal sealed partial class ProgramsView : UserControl
+internal sealed partial class ProgramsView : ListWithDetailsView
 {
   public ProgramsView()
   {
@@ -15,18 +13,19 @@ internal sealed partial class ProgramsView : UserControl
 
   private void MoveFocusTo(ProgramPart part)
   {
-    // The change can have moved or replaced the row, and only an existing one can get the focus.
-    UpdateLayout();
-    ProgramList.ScrollIntoView(ProgramList.SelectedItem);
-    UpdateLayout();
+    var row = ShowSelectedRow(ProgramList);
     UIElement? target = part switch
     {
-      ProgramPart.NewName => NewNameBox,
+      ProgramPart.NewName => NewNameField.NameBox,
       ProgramPart.Mode => ModeBox,
-      _ => ProgramList.ItemContainerGenerator.ContainerFromItem(ProgramList.SelectedItem) as ListBoxItem,
+      _ => row,
     };
     (target ?? ProgramList).Focus();
+    if (part == ProgramPart.NewName)
+    {
+      // In a small window the page has scrolled to the row, and a field that already has the keyboard does not come back.
+      NewNameMessage.BringIntoView();
+      NewNameField.BringIntoView();
+    }
   }
-
-  private void OnListMouseWheel(object sender, MouseWheelEventArgs e) => ListWheel.PassOnAtTheEnd((ListBox)sender, e);
 }

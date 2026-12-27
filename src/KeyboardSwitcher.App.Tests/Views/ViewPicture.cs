@@ -16,7 +16,7 @@ internal sealed class ViewPicture
   private const int BytesPerPixel = 4;
 
   // All views are on one thread, so they can share a loaded theme.
-  private static readonly Dictionary<string, ResourceDictionary> Themes = [];
+  private static readonly Dictionary<string, FrameworkElement> Themes = [];
 
   private readonly FrameworkElement _view;
   private readonly RenderTargetBitmap _picture;
@@ -37,31 +37,42 @@ internal sealed class ViewPicture
   public static void Arrange(FrameworkElement view, string theme, Size? size = null, double scale = 1)
   {
     VisualTreeHelper.SetRootDpi(view, new(scale, scale));
-    if (!Themes.TryGetValue(theme, out var resources))
+    if (!Themes.TryGetValue(theme, out var owner))
     {
-      resources = LoadTheme(theme);
-      Themes.Add(theme, resources);
+      owner = LoadTheme(theme);
+      Themes.Add(theme, owner);
     }
 
-    view.Resources.MergedDictionaries.Add(resources);
+    view.Resources.MergedDictionaries.Add(owner.Resources);
     view.Measure(size ?? new(1000, 1000));
     view.Arrange(new(size ?? view.DesiredSize));
     Update(view);
   }
 
   /// <summary>Loads a theme that any number of views can share.</summary>
-  /// <remarks>
-  /// Some colours of the theme refer to other ones, and such a reference keeps the first element that uses the theme. The
-  /// first view would stay in the memory as long as the theme, together with its window. An empty element takes this place.
-  /// </remarks>
-  internal static ResourceDictionary LoadTheme(string theme)
+  /// <returns>
+  /// An empty element with the theme as its resources. Keep it as long as the theme: some colours of the theme refer to
+  /// other ones, and such a reference keeps the first element that uses the theme, together with its window. The theme
+  /// itself does not keep this element. After a garbage collection the next view would take its place.
+  /// </returns>
+  internal static FrameworkElement LoadTheme(string theme) => new()
   {
-    var resources = new ResourceDictionary
+    Resources = new()
     {
       Source = new($"pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.{theme}.xaml"),
-    };
-    new FrameworkElement().Resources.MergedDictionaries.Add(resources);
-    return resources;
+    },
+  };
+
+  /// <summary>
+  /// Gives the content of a window its size. The window itself is collapsed until it appears, and WPF does not arrange it.
+  /// </summary>
+  public static void ArrangeHidden(Window window, Size size)
+  {
+    window.ApplyTemplate();
+    var content = (UIElement)VisualTreeHelper.GetChild(window, 0);
+    content.Measure(size);
+    content.Arrange(new(size));
+    Update(window);
   }
 
   /// <summary>Lets the bindings and the layout finish.</summary>
@@ -113,6 +124,26 @@ internal sealed class ViewPicture
 
     // 4.5 is the limit of WCAG 2 for text.
     Assert.InRange(colors.Keys.Max(color => GetContrast(color, background)), 4.5, 21);
+  }
+
+  /// <summary>
+  /// Returns how much a frame differs from what is around it, at the left side of an element in the middle of its height.
+  /// </summary>
+  public double GetFrameContrast(FrameworkElement element)
+  {
+    const int Reach = 3;
+    var scale = _picture.DpiX / 96;
+    var place = element.TransformToAncestor(_view).Transform(new(0, element.ActualHeight / 2));
+    var pixels = new uint[2 * Reach];
+    _picture.CopyPixels(
+      new Int32Rect((int)(place.X * scale) - Reach, (int)(place.Y * scale), pixels.Length, 1),
+      pixels,
+      pixels.Length * BytesPerPixel,
+      0);
+    var colors = Array.ConvertAll(pixels, pixel => Color.FromRgb((byte)(pixel >> 16), (byte)(pixel >> 8), (byte)pixel));
+
+    // The frame has to differ from both sides.
+    return colors.Max(color => Math.Min(GetContrast(color, colors[0]), GetContrast(color, colors[^1])));
   }
 
   /// <summary>
@@ -235,7 +266,8 @@ internal sealed class ViewPicture
     return false;
   }
 
-  private static double GetContrast(Color first, Color second)
+  /// <summary>The contrast of WCAG 2, from 1 to 21.</summary>
+  public static double GetContrast(Color first, Color second)
   {
     var (one, two) = (GetLight(first) + 0.05, GetLight(second) + 0.05);
     return Math.Max(one, two) / Math.Min(one, two);

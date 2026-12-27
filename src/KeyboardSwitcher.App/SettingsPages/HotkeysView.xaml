@@ -10,8 +10,7 @@
       </ResourceDictionary.MergedDictionaries>
       <DataTemplate DataType="{x:Type pages:HotkeyField}">
         <StackPanel>
-          <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
-          <TextBlock Style="{StaticResource Hint}" Text="{Binding Hint}" />
+          <TextBlock Style="{StaticResource Hint}" Margin="0" Text="{Binding Hint}" />
           <pages:HotkeyBox MinWidth="200"
                            Margin="0,8,0,0"
                            HorizontalAlignment="Left"
@@ -20,7 +19,7 @@
                            Content="{Binding Combination}"
                            Field="{Binding}" />
           <pages:MessageText Margin="0,8,0,0"
-                             Style="{StaticResource MessageOrError}"
+                             IsError="{Binding IsError}"
                              Text="{Binding Message}"
                              Visibility="{Binding HasMessage, Converter={StaticResource ToVisibility}}" />
         </StackPanel>
@@ -28,17 +27,20 @@
     </ResourceDictionary>
   </UserControl.Resources>
   <StackPanel>
-    <Border Style="{StaticResource Card}">
+    <GroupBox Header="{Binding Word.Name}" Style="{StaticResource Card}">
       <ContentControl Content="{Binding Word, Mode=OneTime}" Focusable="False" />
-    </Border>
-    <Border Style="{StaticResource Card}">
+    </GroupBox>
+    <GroupBox Header="{Binding Selection.Name}" Style="{StaticResource Card}">
       <ContentControl Content="{Binding Selection, Mode=OneTime}" Focusable="False" />
-    </Border>
-    <Border Style="{StaticResource Card}">
+    </GroupBox>
+    <GroupBox Header="{Binding Texts.HotkeysDefault}" Style="{StaticResource Card}">
       <StackPanel>
         <TextBlock Text="{Binding Texts.HotkeysHint}" TextWrapping="Wrap" />
-        <Button Margin="0,8,0,0" Command="{Binding Reset}" Content="{Binding Texts.HotkeysReset}" />
+        <Button Margin="0,8,0,0"
+                Command="{Binding Reset}"
+                Content="{Binding Texts.HotkeysReset}"
+                ContentTemplate="{StaticResource WrappedText}" />
       </StackPanel>
-    </Border>
+    </GroupBox>
   </StackPanel>
 </UserControl>

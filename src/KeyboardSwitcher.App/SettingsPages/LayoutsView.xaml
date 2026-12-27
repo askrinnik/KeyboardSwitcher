@@ -10,7 +10,6 @@
       </ResourceDictionary.MergedDictionaries>
       <DataTemplate DataType="{x:Type pages:LayoutField}">
         <StackPanel>
-          <TextBlock Margin="0,0,0,6" Text="{Binding Name}" TextWrapping="Wrap" />
           <!-- It gives way in a narrow window, because Windows has long names. -->
           <ComboBox MinWidth="200"
                     MaxWidth="400"
@@ -29,17 +28,20 @@
     </ResourceDictionary>
   </UserControl.Resources>
   <StackPanel>
-    <Border Style="{StaticResource Card}">
+    <GroupBox Header="{Binding Russian.Name}" Style="{StaticResource Card}">
       <ContentControl Content="{Binding Russian, Mode=OneTime}" Focusable="False" />
-    </Border>
-    <Border Style="{StaticResource Card}">
+    </GroupBox>
+    <GroupBox Header="{Binding English.Name}" Style="{StaticResource Card}">
       <ContentControl Content="{Binding English, Mode=OneTime}" Focusable="False" />
-    </Border>
-    <Border Style="{StaticResource Card}">
+    </GroupBox>
+    <GroupBox Header="{Binding Texts.LayoutsInWindows}" Style="{StaticResource Card}">
       <StackPanel>
         <TextBlock Text="{Binding Texts.LayoutsHint}" TextWrapping="Wrap" />
-        <Button Margin="0,8,0,0" Command="{Binding OpenLanguagePage}" Content="{Binding Texts.LayoutsOpenPage}" />
+        <Button Margin="0,8,0,0"
+                Command="{Binding OpenLanguagePage}"
+                Content="{Binding Texts.LayoutsOpenPage}"
+                ContentTemplate="{StaticResource WrappedText}" />
       </StackPanel>
-    </Border>
+    </GroupBox>
   </StackPanel>
 </UserControl>

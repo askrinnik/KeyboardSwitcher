@@ -22,6 +22,8 @@ internal sealed class SoundFieldsSection(
 {
   public override string Name => Texts.SoundsName;
 
+  public override string Icon => InterfaceIcons.Sounds;
+
   /// <summary>The same setting as in the menu of the tray icon (FR-75).</summary>
   public bool IsOn
   {

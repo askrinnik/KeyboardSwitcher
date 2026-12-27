@@ -38,24 +38,27 @@ public sealed class ViewPictureTests
   [InlineData("HC")]
   public void LoadTheme_FirstView_LeavesTheMemory(string theme) => InterfaceThread.Run(() =>
   {
-    var (view, resources) = ShowAndForget(theme);
+    var (view, owner) = ShowAndForget(theme);
 
     ProcessMemory.Collect();
 
     Assert.False(view.IsAlive);
-    GC.KeepAlive(resources);
+    GC.KeepAlive(owner);
   });
 
   // Not inlined, so that no variable of it keeps the view.
   [MethodImpl(MethodImplOptions.NoInlining)]
-  private static (WeakReference View, ResourceDictionary Theme) ShowAndForget(string theme)
+  private static (WeakReference View, FrameworkElement Owner) ShowAndForget(string theme)
   {
     var view = new Border { Child = new CheckBox { Content = "Text", IsChecked = true } };
-    var resources = ViewPicture.LoadTheme(theme);
-    view.Resources.MergedDictionaries.Add(resources);
+    var owner = ViewPicture.LoadTheme(theme);
+
+    // It can happen at any time, and it must not change which element is the first one of the theme.
+    ProcessMemory.Collect();
+    view.Resources.MergedDictionaries.Add(owner.Resources);
     view.Measure(new(100, 100));
     view.Arrange(new(0, 0, 100, 100));
     ViewPicture.Update(view);
-    return (new(view), resources);
+    return (new(view), owner);
   }
 }

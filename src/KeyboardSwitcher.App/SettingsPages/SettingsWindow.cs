@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Interop;
@@ -15,7 +16,11 @@ namespace KeyboardSwitcher.App.SettingsPages;
 internal sealed class SettingsWindow : Window, ISettingsWindow
 {
   /// <summary>The size without larger texts, in units of 1/96 inch.</summary>
-  internal static readonly Size NormalSize = new(780, 600);
+  /// <remarks>
+  /// Wide enough for the sections with two columns, see <see cref="ListWithDetails"/>, and not wider than a monitor with
+  /// 1920 pixels at 200%. The height also fits on a monitor with 768 pixels at 100%.
+  /// </remarks>
+  internal static readonly Size NormalSize = new(960, 680);
 
   /// <summary>Below it the texts wrap so often that nobody can read them.</summary>
   internal static readonly Size SmallestSize = new(480, 360);
@@ -24,6 +29,7 @@ internal sealed class SettingsWindow : Window, ISettingsWindow
   private readonly SettingsView _view;
   private readonly Action<nint> _onActivated;
   private double _textScale = 1;
+  private bool _isProgramEnding;
 
   /// <summary>Creates the window without showing it.</summary>
   /// <param name="model">The content. The window disposes it.</param>
@@ -77,6 +83,13 @@ internal sealed class SettingsWindow : Window, ISettingsWindow
     _view.FocusSection();
   }
 
+  /// <summary>Closes the window in any case: the program ends, and nobody can come back to an input.</summary>
+  void ISettingsWindow.Close()
+  {
+    _isProgramEnding = true;
+    Close();
+  }
+
   /// <summary>Returns the size and the smallest size for a monitor.</summary>
   /// <param name="wanted">The size without larger texts.</param>
   /// <param name="textScale">The size of the texts.</param>
@@ -106,6 +119,30 @@ internal sealed class SettingsWindow : Window, ISettingsWindow
     base.OnActivated(e);
     _model.OnActivated();
     _onActivated(new WindowInteropHelper(this).Handle);
+  }
+
+  /// <summary>Stays open once if an input cannot be saved, so that it does not get lost without a word about it.</summary>
+  protected override void OnClosing(CancelEventArgs e)
+  {
+    base.OnClosing(e);
+    if (_model.Finish() || _isProgramEnding || e.Cancel)
+    {
+      return;
+    }
+
+    e.Cancel = true;
+
+    // The user can close a minimised window in the taskbar.
+    if (WindowState == WindowState.Minimized)
+    {
+      WindowState = WindowState.Normal;
+    }
+
+    Activate();
+
+    // The view of the section has to exist before it can get the keyboard.
+    UpdateLayout();
+    _model.Selected.FocusUnsaved();
   }
 
   protected override void OnClosed(EventArgs e)

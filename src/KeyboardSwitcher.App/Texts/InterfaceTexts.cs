@@ -61,6 +61,8 @@ internal sealed class InterfaceTexts
 
   public string GeneralName => Get();
 
+  public string GeneralCorrection => Get();
+
   public string GeneralAutoCorrectionHint => Get();
 
   public string GeneralLetterCase => Get();
@@ -70,6 +72,8 @@ internal sealed class InterfaceTexts
   public string GeneralLanguage => Get();
 
   public string GeneralLanguageOfWindows => Get();
+
+  public string GeneralStart => Get();
 
   public string GeneralAutostart => Get();
 
@@ -99,6 +103,8 @@ internal sealed class InterfaceTexts
 
   public string LayoutsChoose => Get();
 
+  public string LayoutsInWindows => Get();
+
   public string LayoutsHint => Get();
 
   public string LayoutsOpenPage => Get();
@@ -119,6 +125,8 @@ internal sealed class InterfaceTexts
 
   public string HotkeysUnknownKey => Get();
 
+  public string HotkeysDefault => Get();
+
   public string HotkeysHint => Get();
 
   public string HotkeysReset => Get();
@@ -133,7 +141,9 @@ internal sealed class InterfaceTexts
 
   public string ProgramsShowRunning => Get();
 
-  public string ProgramsHideRunning => Get();
+  public string ProgramsReading => Get();
+
+  public string ProgramsNoHit => Get();
 
   public string ProgramsRunning => Get();
 
@@ -181,6 +191,8 @@ internal sealed class InterfaceTexts
 
   public string ProgramsTerminal => Get();
 
+  public string ProgramsProblems => Get();
+
   public string ProgramsText => Get();
 
   public string ProgramsUnicode => Get();
@@ -223,7 +235,13 @@ internal sealed class InterfaceTexts
 
   public string RulesEmpty => Get();
 
+  public string RulesEmptyHint => Get();
+
   public string RulesNothingFound => Get();
+
+  public string RulesNothingFoundHint => Get();
+
+  public string RulesNoneSelected => Get();
 
   public string RulesWord => Get();
 
@@ -279,6 +297,8 @@ internal sealed class InterfaceTexts
 
   public string RulesOldStays => Get();
 
+  public string RulesFinishLater => Get();
+
   public string RulesWordEmpty => Get();
 
   public string RulesWordSpaces => Get();
@@ -288,6 +308,8 @@ internal sealed class InterfaceTexts
   public string RulesCannotMatch => Get();
 
   public string SoundsName => Get();
+
+  public string SoundsAll => Get();
 
   public string SoundsHint => Get();
 
@@ -325,6 +347,8 @@ internal sealed class InterfaceTexts
 
   public string DiagnosticsName => Get();
 
+  public string DiagnosticsLogTitle => Get();
+
   public string DiagnosticsLog => Get();
 
   public string DiagnosticsLogHint => Get();
@@ -343,6 +367,8 @@ internal sealed class InterfaceTexts
 
   public string DiagnosticsEverythingHint => Get();
 
+  public string DiagnosticsFiles => Get();
+
   public string DiagnosticsDays => Get();
 
   public string DiagnosticsDaysHint => Get();
@@ -354,6 +380,8 @@ internal sealed class InterfaceTexts
   public string DiagnosticsNoFolder => Get();
 
   public string DiagnosticsFolderFailed => Get();
+
+  public string DiagnosticsTelemetryTitle => Get();
 
   public string DiagnosticsTelemetry => Get();
 
@@ -470,6 +498,8 @@ internal sealed class InterfaceTexts
 
   public string HotkeysUsedByPrograms(string hotkey) => string.Format(Culture, Get(), hotkey);
 
+  public string ProgramsFound(int count) => string.Format(Culture, Get(), count);
+
   public string ProgramsNameTwice(string name) => string.Format(Culture, Get(), name);
 
   public string ProgramsAdded(string name) => string.Format(Culture, Get(), name);
@@ -489,6 +519,8 @@ internal sealed class InterfaceTexts
   public string RulesContradiction(string word, string other) => string.Format(Culture, Get(), word, other);
 
   public string RulesChangeLost(string word) => string.Format(Culture, Get(), word);
+
+  public string RulesNewLost(string word) => string.Format(Culture, Get(), word);
 
   public string RulesWordLong(int length) => string.Format(Culture, Get(), length);
 

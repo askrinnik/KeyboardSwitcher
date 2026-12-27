@@ -1,8 +1,10 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:app="clr-namespace:KeyboardSwitcher.App"
                     xmlns:pages="clr-namespace:KeyboardSwitcher.App.SettingsPages">
   <!-- The look of all sections. The colours are the ones of the theme, so they follow Windows and the high contrast. -->
   <BooleanToVisibilityConverter x:Key="ToVisibility" />
+  <pages:UnbrokenHotkeys x:Key="UnbrokenHotkeys" />
 
   <Style x:Key="SectionTitle" TargetType="TextBlock">
     <Setter Property="FontSize" Value="24" />
@@ -19,30 +21,166 @@
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
 
-  <!-- A group of settings that belong together. -->
-  <Style x:Key="Card" TargetType="Border">
-    <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+  <!-- The large parts of the window. -->
+  <Style x:Key="Panel" TargetType="Border">
+    <Setter Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="6" />
-    <Setter Property="Margin" Value="0,0,0,8" />
-    <Setter Property="Padding" Value="16,12" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
   </Style>
 
-  <!-- A message that gets the colour of an error when IsError of its data is true. -->
-  <Style x:Key="MessageOrError" TargetType="pages:MessageText">
+  <!--
+    A group of settings that belong together, with its title in the header. A screen reader reads the title when the user
+    enters the group. The theme draws its own cards with a frame that hardly differs from the background, and the frames of
+    the system colours do not follow the dark theme. This brush is the one of the check boxes, with a contrast of 3 or more.
+  -->
+  <Style x:Key="Card" TargetType="GroupBox">
+    <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    <Setter Property="Margin" Value="0,0,0,8" />
+    <Setter Property="Padding" Value="12" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="HeaderTemplate">
+      <Setter.Value>
+        <DataTemplate>
+          <TextBlock Margin="0,0,0,8"
+                     AutomationProperties.HeadingLevel="Level2"
+                     FontWeight="SemiBold"
+                     Text="{Binding}"
+                     TextWrapping="Wrap" />
+        </DataTemplate>
+      </Setter.Value>
+    </Setter>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="GroupBox">
+          <Border Padding="{TemplateBinding Padding}"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="4">
+            <DockPanel>
+              <ContentPresenter ContentSource="Header" DockPanel.Dock="Top" />
+              <ContentPresenter />
+            </DockPanel>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!--
+    A row of a list. The theme fills the selected one only partly with the accent colour and keeps dark letters on it. The
+    colours of the accent button fit together in every theme; in high contrast they are the ones of a selection.
+  -->
+  <Style x:Key="Row" TargetType="ListBoxItem">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultCollectionFocusVisualStyle}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="10" />
+    <Setter Property="SnapsToDevicePixels" Value="True" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+          <Border Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" CornerRadius="4">
+            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
     <Style.Triggers>
-      <DataTrigger Binding="{Binding IsError}" Value="True">
-        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-      </DataTrigger>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter Property="Background" Value="{DynamicResource ListBoxItemUnselectedBackgroundPointerOverThemeBrush}" />
+      </Trigger>
+      <!-- After the mouse, so that a selected row does not lose its colour under it. -->
+      <Trigger Property="IsSelected" Value="True">
+        <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentButtonForeground}" />
+      </Trigger>
     </Style.Triggers>
   </Style>
+
+  <!-- The texts of a row with two lines. Both have the colour of the row: a hint is not readable on a selected one. -->
+  <Style x:Key="RowName" TargetType="TextBlock">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style x:Key="RowSummary" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Normal" />
+    <Setter Property="Margin" Value="0,2,0,0" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <!--
+    Around the list of ListWithDetails. Its height always has a limit, because only then the list creates no more rows than
+    it shows. Next to the details the column is the limit.
+  -->
+  <Style x:Key="LimitedList" TargetType="Border">
+    <Setter Property="MaxHeight" Value="220" />
+    <Style.Triggers>
+      <Trigger Property="pages:ListWithDetails.IsSideBySide" Value="True">
+        <Setter Property="MaxHeight" Value="Infinity" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <!-- The content of the scrolled details of ListWithDetails. With a background, so that it gets the wheel everywhere. -->
+  <Style x:Key="Details" TargetType="StackPanel">
+    <Setter Property="Background" Value="Transparent" />
+    <Style.Triggers>
+      <Trigger Property="pages:ListWithDetails.IsSideBySide" Value="True">
+        <Setter Property="Margin" Value="{x:Static pages:ListWithDetails.DetailsMargin}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <!-- All messages. An error has an icon too, so that it does not depend on the colour alone. -->
+  <Style TargetType="pages:MessageText">
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="pages:MessageText">
+          <DockPanel>
+            <app:IconText x:Name="Icon"
+                          Margin="0,2,8,0"
+                          VerticalAlignment="Top"
+                          DockPanel.Dock="Left"
+                          Text="{x:Static app:InterfaceIcons.Warning}"
+                          Visibility="Collapsed" />
+            <TextBlock Text="{TemplateBinding Text}" TextWrapping="Wrap" />
+          </DockPanel>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsError" Value="True">
+              <Setter TargetName="Icon" Property="Visibility" Value="Visible" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="IsError" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <!-- For the content of a button that can be wider than a narrow window. -->
+  <DataTemplate x:Key="WrappedText">
+    <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+  </DataTemplate>
 
   <DataTemplate x:Key="SettingWithHint">
     <StackPanel Margin="4,0,0,0">
       <TextBlock Text="{Binding}" TextWrapping="Wrap" />
-      <TextBlock Style="{StaticResource Hint}"
-                 Text="{Binding Hint, RelativeSource={RelativeSource AncestorType={x:Type pages:SettingCheckBox}}}" />
+      <TextBlock AutomationProperties.Name="{Binding Hint, RelativeSource={RelativeSource AncestorType={x:Type pages:SettingCheckBox}}}"
+                 Style="{StaticResource Hint}"
+                 Text="{Binding Hint,
+                                Converter={StaticResource UnbrokenHotkeys},
+                                RelativeSource={RelativeSource AncestorType={x:Type pages:SettingCheckBox}}}" />
     </StackPanel>
   </DataTemplate>
 </ResourceDictionary>

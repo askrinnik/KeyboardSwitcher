@@ -20,6 +20,9 @@ internal abstract class SettingsSection(SettingsChanges changes) : ObservableObj
   /// <summary>The name in the list of the sections.</summary>
   public abstract string Name { get; }
 
+  /// <summary>The icon in front of the name, one of <see cref="InterfaceIcons"/>.</summary>
+  public abstract string Icon { get; }
+
   protected SettingsChanges Changes { get; } = changes;
 
   /// <summary>Shows the settings again after any change of them, also of the language.</summary>
@@ -30,6 +33,20 @@ internal abstract class SettingsSection(SettingsChanges changes) : ObservableObj
   /// Called when the user comes to the window, also from another one. What Windows keeps can be different then.
   /// </summary>
   public virtual void OnActivated()
+  {
+  }
+
+  /// <summary>
+  /// What the user began here and what is not saved, or an empty text. The window shows it while another section is open.
+  /// </summary>
+  public virtual string Unsaved => "";
+
+  /// <summary>Saves what the user began, before another section opens or the window closes.</summary>
+  /// <returns>False if that is not possible and the user does not know it yet. Then the section has a message now.</returns>
+  public virtual bool Finish() => true;
+
+  /// <summary>Gives the keyboard to the control with the input that is not saved.</summary>
+  public virtual void FocusUnsaved()
   {
   }
 

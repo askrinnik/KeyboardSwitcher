@@ -13,7 +13,7 @@
                TextWrapping="Wrap"
                ToolTip="{Binding FullPath}" />
     <pages:MessageText Margin="0,8,0,0"
-                       Style="{StaticResource MessageOrError}"
+                       IsError="{Binding IsError}"
                        Text="{Binding Message}"
                        Visibility="{Binding HasMessage, Converter={StaticResource ToVisibility}}" />
     <WrapPanel>
@@ -22,18 +22,21 @@
               AutomationProperties.HelpText="{Binding FileText}"
               AutomationProperties.Name="{Binding TryName}"
               Command="{Binding Try}"
-              Content="{Binding Texts.SoundsTry}" />
+              Content="{Binding Texts.SoundsTry}"
+              ContentTemplate="{StaticResource WrappedText}" />
       <Button Margin="0,8,8,0"
               AutomationProperties.HelpText="{Binding FileText}"
               AutomationProperties.Name="{Binding ChooseName}"
               Command="{Binding Choose}"
-              Content="{Binding Texts.SoundsChoose}" />
+              Content="{Binding Texts.SoundsChoose}"
+              ContentTemplate="{StaticResource WrappedText}" />
       <Button x:Name="ResetButton"
               Margin="0,8,0,0"
               AutomationProperties.Name="{Binding ResetName}"
               Click="OnResetClick"
               Command="{Binding Reset}"
               Content="{Binding Texts.SoundsReset}"
+              ContentTemplate="{StaticResource WrappedText}"
               Visibility="{Binding HasFile, Converter={StaticResource ToVisibility}}" />
     </WrapPanel>
   </StackPanel>
