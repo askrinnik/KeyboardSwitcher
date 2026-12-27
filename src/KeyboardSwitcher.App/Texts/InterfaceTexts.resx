@@ -304,7 +304,7 @@
     <value>This is a terminal</value>
   </data>
   <data name="ProgramsTerminalHint" xml:space="preserve">
-    <value>Enter does not correct the word before the command runs. {0} goes to the program.</value>
+    <value>Enter does not correct the word before the command runs. The normal mode corrects a clear mistake while you type, so choose the careful one for a terminal. {0} goes to the program.</value>
   </data>
   <data name="ProgramsProblems" xml:space="preserve">
     <value>If the correction does not work well</value>
