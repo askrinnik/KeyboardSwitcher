@@ -34,6 +34,9 @@ internal static partial class LogMessages
   [LoggerMessage(5, LogLevel.Warning, "Punto Switcher is running")]
   public static partial void PuntoSwitcherFound(this ILogger logger);
 
+  [LoggerMessage(6, LogLevel.Information, "Menu prepared {Milliseconds} ms after the start of the process")]
+  public static partial void MenuPrepared(this ILogger logger, long milliseconds);
+
   [LoggerMessage(10, LogLevel.Information, "Settings: {Status}")]
   public static partial void SettingsLoaded(this ILogger logger, SettingsLoadStatus status);
 

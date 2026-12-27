@@ -45,8 +45,17 @@ internal sealed class TrayMenuWindow(
   {
     Close();
 
-    var (x, y) = getPosition();
     var target = new Border();
+
+    // Always a new one: a closed menu hears nothing about a change of the theme. It comes before its window, because that
+    // one is at the mouse and answers nothing until the menu is open.
+    var menu = Menu = new(model)
+    {
+      PlacementTarget = target,
+      Placement = PlacementMode.Custom,
+      CustomPopupPlacementCallback = (size, _, _) => GetPlaces(size),
+    };
+    var (x, y) = getPosition();
     var window = _window = new HwndSource(new(model.Texts.MenuName)
     {
       WindowStyle = WindowStyle,
@@ -59,14 +68,7 @@ internal sealed class TrayMenuWindow(
     })
     { RootVisual = target };
 
-    // Always a new one: a closed menu hears nothing about a change of the theme.
-    Menu = new(model)
-    {
-      PlacementTarget = target,
-      Placement = PlacementMode.Custom,
-      CustomPopupPlacementCallback = (size, _, _) => GetPlaces(size),
-    };
-    Menu.Closed += (_, _) =>
+    menu.Closed += (_, _) =>
     {
       // An older menu must not take the focus from a new one.
       if (_window == window)
@@ -80,7 +82,7 @@ internal sealed class TrayMenuWindow(
     ForegroundWindow.Take(window.Handle);
     var watch = new MenuWatch(window.Handle, ForegroundWindow.Find, ForegroundWindow.WasClickedElsewhere);
     IsInFront = watch.IsInFront;
-    Menu.IsOpen = true;
+    menu.IsOpen = true;
     if (!watch.IsInFront)
     {
       // The first question only forgets the click on the icon.

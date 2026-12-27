@@ -2,6 +2,8 @@ using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.App.Tests.Views;
 using KeyboardSwitcher.App.Tray;
@@ -60,6 +62,7 @@ public sealed class TrayMenuTests
     InterfaceTheme.Load(application);
     InterfaceTheme.Load(application);
 
+    Assert.Equal(RenderMode.SoftwareOnly, RenderOptions.ProcessRenderMode);
     var theme = Assert.Single(application.Resources.MergedDictionaries);
     Assert.True(application.Resources.Contains(typeof(ContextMenu)));
 

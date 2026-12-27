@@ -94,6 +94,15 @@ public sealed class ProgramLogTests : IDisposable
   }
 
   [Fact]
+  [Trait("Requirement", "FR-75")]
+  public void OnMenuPrepared_Time_IsWrittenInMilliseconds()
+  {
+    _log.OnMenuPrepared(TimeSpan.FromMilliseconds(812.6));
+
+    Assert.Equal(["[INF] Menu prepared 812 ms after the start of the process"], ReadEntries());
+  }
+
+  [Fact]
   [Trait("Requirement", "LOG-1")]
   public void OnObstaclesChanged_MissingData_IsAWarningOnce()
   {
@@ -327,6 +336,7 @@ public sealed class ProgramLogTests : IDisposable
     _log.OnFocusMayMove();
     _log.OnLayoutMayChange();
     _log.OnHookInstalled(TimeSpan.FromSeconds(1));
+    _log.OnMenuPrepared(TimeSpan.FromSeconds(1));
     _log.OnPuntoSwitcherFound();
     _log.OnRulesInConflict(1);
     _log.OnDataNotLoaded(Language.Russian, typeof(IOException));

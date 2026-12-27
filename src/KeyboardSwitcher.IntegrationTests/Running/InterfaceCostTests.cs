@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Windows.Automation;
 using KeyboardSwitcher.App.Texts;
 using KeyboardSwitcher.Core.Settings;
@@ -11,7 +12,7 @@ namespace KeyboardSwitcher.IntegrationTests.Running;
 
 /// <summary>
 /// The time and the memory of the interface in the real program, for <c>doc/quality.md</c>. The PRD has no limits for
-/// them, so the test shows them and only fails if a window does not come.
+/// them, so the test shows them and only fails if a window does not come or if the first menu is slow.
 /// </summary>
 /// <remarks>
 /// All tests are explicit, see the project file. The menu opens by the message that the Explorer sends after a right
@@ -20,10 +21,16 @@ namespace KeyboardSwitcher.IntegrationTests.Running;
 [Collection(InputDesktopGroup.Name)]
 [Trait("Category", "Input")]
 [Trait("Part", "3")]
-public sealed class InterfaceCostTests(InputDesktop desktop) : LiveTest(desktop)
+public sealed partial class InterfaceCostTests(InputDesktop desktop) : LiveTest(desktop)
 {
   private const int Starts = 5;
   private const int Rounds = 5;
+
+  /// <summary>The limit for the first menu in milliseconds. A menu that takes longer does not seem to open at once.</summary>
+  private const double MenuLimit = 100;
+
+  // IDC_WAIT and IDC_APPSTARTING.
+  private static readonly nint[] BusyCursors = [LoadCursor(0, 32514), LoadCursor(0, 32650)];
 
   // The message of NotifyIcon, and WM_RBUTTONUP in it.
   private const uint TrayMessage = 0x0800;
@@ -69,8 +76,9 @@ public sealed class InterfaceCostTests(InputDesktop desktop) : LiveTest(desktop)
   public void Open_MenuAndSettings_ShowsTheirTimeAndMemory()
   {
     using var folder = new ProgramFolder(ProgramTests.CreateSettings());
-    var process = folder.StartAndWaitForHook();
+    var process = folder.StartAndWaitForMenu();
     var icon = WaitForIcon(process);
+    TypingReport.Print("process start to the prepared menu", $"{folder.ReadMenuTime()} ms");
     PrintMemory(process, "after the start");
 
     var menus = new double[Rounds];
@@ -102,6 +110,53 @@ public sealed class InterfaceCostTests(InputDesktop desktop) : LiveTest(desktop)
     TypingReport.Print("first opening of the settings window", windows[..1]);
     TypingReport.Print("later opening of the settings window", windows[1..]);
     folder.Stop(process);
+
+    Assert.InRange(menus[0], 0, MenuLimit);
+  }
+
+  /// <summary>
+  /// Shows whether a busy cursor appears while the first and the second menu open. The test reads the cursor of Windows
+  /// all the time, because it can be there for only some milliseconds.
+  /// </summary>
+  [Fact(Explicit = true)]
+  [Trait("Requirement", "FR-75")]
+  public async Task Open_Menu_ShowsNoBusyCursor()
+  {
+    using var folder = new ProgramFolder(ProgramTests.CreateSettings());
+    var process = folder.StartAndWaitForMenu();
+    var icon = WaitForIcon(process);
+    var (readings, busy) = (0, 0);
+    using (var end = new CancellationTokenSource())
+    {
+      var watch = Task.Factory.StartNew(
+        () =>
+        {
+          while (!end.IsCancellationRequested)
+          {
+            var cursor = new CursorInfo { Size = Marshal.SizeOf<CursorInfo>() };
+            if (GetCursorInfo(ref cursor))
+            {
+              readings++;
+              busy += BusyCursors.Contains(cursor.Cursor) ? 1 : 0;
+            }
+
+            Thread.Sleep(1);
+          }
+        },
+        CancellationToken.None,
+        TaskCreationOptions.LongRunning,
+        TaskScheduler.Default);
+      OpenMenu(process, icon, out _);
+      OpenMenu(process, icon, out _);
+      await end.CancelAsync();
+      await watch;
+    }
+
+    TypingReport.Print("busy cursor while two menus open", $"{busy} of {readings} readings");
+    folder.Stop(process);
+
+    Assert.NotEqual(0, readings);
+    Assert.Equal(0, busy);
   }
 
   private static void PrintMemory(Process process, string moment)
@@ -181,4 +236,23 @@ public sealed class InterfaceCostTests(InputDesktop desktop) : LiveTest(desktop)
       && place.Right - place.Left > SmallestWindow
       && place.Bottom - place.Top > SmallestWindow),
   ];
+
+  [LibraryImport("user32.dll", EntryPoint = "LoadCursorW")]
+  [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+  private static partial nint LoadCursor(nint module, nint name);
+
+  [LibraryImport("user32.dll")]
+  [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+  [return: MarshalAs(UnmanagedType.Bool)]
+  private static partial bool GetCursorInfo(ref CursorInfo info);
+
+  [StructLayout(LayoutKind.Sequential)]
+  private struct CursorInfo
+  {
+    public int Size;
+    public int Flags;
+    public nint Cursor;
+    public int X;
+    public int Y;
+  }
 }

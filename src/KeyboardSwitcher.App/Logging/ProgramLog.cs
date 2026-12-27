@@ -48,6 +48,10 @@ public sealed class ProgramLog(ILogger logger, TimeProvider time)
   public void OnHookInstalled(TimeSpan sinceProcessStart) =>
     logger.HookInstalled((long)sinceProcessStart.TotalMilliseconds);
 
+  /// <summary>Logs when the first menu can open without a delay.</summary>
+  public void OnMenuPrepared(TimeSpan sinceProcessStart) =>
+    logger.MenuPrepared((long)sinceProcessStart.TotalMilliseconds);
+
   public void OnStopped() => logger.Stopped();
 
   public void OnStopIncomplete() => logger.StopIncomplete();

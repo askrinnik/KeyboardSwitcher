@@ -235,6 +235,9 @@ public sealed class SwitcherProgram : IDisposable
   /// <summary>Logs that a sound cannot be used.</summary>
   public void OnSoundProblem(SoundEvent sound, SoundProblem problem) => _log?.OnSoundProblem(sound, problem);
 
+  /// <summary>Logs that the first menu can open without a delay now.</summary>
+  public void OnMenuPrepared() => _log?.OnMenuPrepared(GetTimeSinceProcessStart());
+
   /// <summary>Logs what happened with the path of the autostart.</summary>
   public void OnAutostartChecked(AutostartCorrection correction) => _log?.OnAutostartChecked(correction);
 

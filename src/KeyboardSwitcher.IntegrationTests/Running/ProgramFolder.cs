@@ -80,6 +80,22 @@ internal sealed partial class ProgramFolder : IDisposable
     return process;
   }
 
+  /// <summary>
+  /// Starts the program and waits until it has prepared its menu. That is the last work of the start, so afterwards the
+  /// first menu and the memory can be measured.
+  /// </summary>
+  public Process StartAndWaitForMenu()
+  {
+    var process = StartAndWaitForHook();
+    Assert.True(
+      InputDesktop.WaitFor(() => process.HasExited || ReadMenuTime() != ""), $"The menu is not prepared. Log: {ReadLog()}");
+    Assert.False(process.HasExited, ReadLog());
+    return process;
+  }
+
+  /// <summary>Returns the milliseconds from the start of the process to the prepared menu, or an empty text.</summary>
+  public string ReadMenuTime() => MenuEntry().Match(ReadLog()).Groups[1].Value;
+
   /// <summary>Returns the milliseconds from the start of the process to the working hook.</summary>
   public string ReadStartTime() => HookEntry().Match(ReadLog()).Groups[1].Value;
 
@@ -91,13 +107,19 @@ internal sealed partial class ProgramFolder : IDisposable
   {
     // The ones of WPF. One of them is the hidden window of the application.
     var windows = FindWindows(process, "HwndWrapper[");
-    Assert.NotEmpty(windows);
+    var asked = 0;
     foreach (var window in windows)
     {
-      // Unlike SendMessage it does not wait for the answer, which comes only after the end of the parts.
-      Assert.True(SendNotifyMessage(window, QueryEndSession, 0, 0));
-      SendNotifyMessage(window, EndSession, 1, 0);
+      // Unlike SendMessage it does not wait for the answer, which comes only after the end of the parts. It fails for a
+      // window that has closed meanwhile, such as the one that prepares the menu.
+      if (SendNotifyMessage(window, QueryEndSession, 0, 0))
+      {
+        SendNotifyMessage(window, EndSession, 1, 0);
+        asked++;
+      }
     }
+
+    Assert.True(asked > 0, "The program has no window that takes the request to end.");
   }
 
   /// <summary>Ends the program in its normal way and returns the complete log.</summary>
@@ -153,6 +175,9 @@ internal sealed partial class ProgramFolder : IDisposable
 
   [GeneratedRegex(@"Keyboard hook installed (\d+) ms")]
   private static partial Regex HookEntry();
+
+  [GeneratedRegex(@"Menu prepared (\d+) ms")]
+  private static partial Regex MenuEntry();
 
   /// <summary>
   /// Describes a program that should have ended. "Stopped" is the last entry of the log. Without it the request did not
