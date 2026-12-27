@@ -47,7 +47,12 @@ public sealed class SecondStartTests(InputDesktop desktop) : LiveTest(desktop)
     Assert.True(
       InputDesktop.WaitFor(() => IsVisibleWindowOf(first, window = User32.GetForegroundWindow())),
       $"The settings are not in front, {step}: {InputDesktop.DescribeForeground()}. Log: {folder.ReadLog()}");
-    Assert.Equal([first.Id], FindProcesses(first.ProcessName));
+
+    // Windows tells the exit code a moment before it takes the process out of the list.
+    int[] running = [];
+    Assert.True(
+      InputDesktop.WaitFor(() => (running = FindProcesses(first.ProcessName)) is [var id] && id == first.Id),
+      $"Not only the first instance {first.Id} runs, {step}: {string.Join(", ", running)}");
     return window;
   }
 
