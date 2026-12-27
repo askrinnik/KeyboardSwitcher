@@ -281,8 +281,8 @@ Two short, quiet sounds tell that the application changed text:
 
 | Sound | Melody | When |
 |---|---|---|
-| Automatic correction | Falls | The application corrected the layout or the letter case itself |
-| Hotkey | Rises | `Pause` or `Ctrl+Pause` changed text |
+| Automatic correction | Rises | The application corrected the layout or the letter case itself |
+| Hotkey | Falls | `Pause` or `Ctrl+Pause` changed text |
 
 There is no sound if the text did not change or if you only switch the layout. If corrections follow quickly, the new
 sound replaces the old one. The volume is the one of the application in the volume mixer of Windows.

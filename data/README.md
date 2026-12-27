@@ -31,8 +31,8 @@ are WAV with 48 kHz, 16 bits and one channel. A test checks that the source give
 
 | File | Event | Melody | Length | Peak |
 |---|---|---|---|---|
-| `sounds/auto-correction.wav` | The program corrected something itself | Falls: G5 (784 Hz), C5 (523 Hz) | 140 ms | -14 dB |
-| `sounds/hotkey.wav` | The user pressed a hotkey | Rises: E5 (659 Hz), B5 (988 Hz) | 120 ms | -14 dB |
+| `sounds/auto-correction.wav` | The program corrected something itself | Rises: E5 (659 Hz), B5 (988 Hz) | 120 ms | -14 dB |
+| `sounds/hotkey.wav` | The user pressed a hotkey | Falls: G5 (784 Hz), C5 (523 Hz) | 140 ms | -14 dB |
 
 To write them again:
 

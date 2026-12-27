@@ -34,8 +34,8 @@ The later sections use these steps in each program. The first column is the shor
 
 | Step | Do this | Expected |
 |---|---|---|
-| B1 | Turn on the English layout. Type `ghbdtn` and a space | `привет `, the Russian layout, a falling sound |
-| B2 | Press `Pause`, then `Pause` again | `ghbdtn ` and the English layout, then `привет ` and the Russian one. A rising sound each time |
+| B1 | Turn on the English layout. Type `ghbdtn` and a space | `привет `, the Russian layout, a rising sound |
+| B2 | Press `Pause`, then `Pause` again | `ghbdtn ` and the English layout, then `привет ` and the Russian one. A falling sound each time |
 | B3 | On a new line, turn on the English layout. Press the keys of `привет как дела` fast, without a stop | `привет как дела`. No character is lost or in the wrong place |
 | B4 | On a new line, turn on the Russian layout. Type `руддщ` and a space | `hello `, the English layout |
 | B5 | On a new line, turn on the English layout. Type `ghbdtn` and press `Enter` | `привет`, and `Enter` does its usual work once |
@@ -167,5 +167,10 @@ One row for each program and version. "Settings" names what had to be changed fo
 | 2026-12-27 | Google Chrome 159.0.8154.113, after the correction of the problems | W3 in the search field with suggestions, also after the deletion with a held `Backspace`, fast typing, `Pause` | OK | default | [115](https://github.com/askrinnik/KeyboardSwitcher/issues/115), [116](https://github.com/askrinnik/KeyboardSwitcher/issues/116) |
 | 2026-12-27 | Microsoft Edge 159.0.4402.78, after the correction of the problems | W3 in the search field with suggestions, also after the deletion with a held `Backspace`, fast typing, `Pause` | OK | default | [115](https://github.com/askrinnik/KeyboardSwitcher/issues/115), [116](https://github.com/askrinnik/KeyboardSwitcher/issues/116) |
 | 2026-12-27 | A browser, not noted which | W4 to W6 | OK | default | - |
+| 2026-12-27 | No game available | G1, G2: not tested | - | - | - |
+| 2026-12-27 | No remote desktop available | G3: not tested | - | - | - |
+| 2026-12-27 | No window with higher rights available | G4, G5: not tested | - | - | - |
+| 2026-12-27 | Windows 11 desktop | S3, S4 | OK | default | - |
+| 2026-12-27 | Windows 11 desktop | S1, S2, S5 to S7: not tested yet | - | - | - |
 
 The programs with the result "OK" are the list of checked programs of NFR-7.
