@@ -16,6 +16,7 @@ public class ArchitectureTests
     ];
 
   [Fact]
+  [Trait("Requirement", "SEC-1")]
   public void Core_ReferencesNoWindowsNetworkOrProjectAssemblies()
   {
     var forbidden = CoreAssembly.Instance.GetReferencedAssemblies()
