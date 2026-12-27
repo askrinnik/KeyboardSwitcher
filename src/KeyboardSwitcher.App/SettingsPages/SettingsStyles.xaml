@@ -101,6 +101,42 @@
     </Style.Triggers>
   </Style>
 
+  <!-- The texts of a row with two lines. Both have the colour of the row: a hint is not readable on a selected one. -->
+  <Style x:Key="RowName" TargetType="TextBlock">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style x:Key="RowSummary" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Normal" />
+    <Setter Property="Margin" Value="0,2,0,0" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <!--
+    Around the list of ListWithDetails. Its height always has a limit, because only then the list creates no more rows than
+    it shows. Next to the details the column is the limit.
+  -->
+  <Style x:Key="LimitedList" TargetType="Border">
+    <Setter Property="MaxHeight" Value="220" />
+    <Style.Triggers>
+      <Trigger Property="pages:ListWithDetails.IsSideBySide" Value="True">
+        <Setter Property="MaxHeight" Value="Infinity" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
+  <!-- The content of the scrolled details of ListWithDetails. With a background, so that it gets the wheel everywhere. -->
+  <Style x:Key="Details" TargetType="StackPanel">
+    <Setter Property="Background" Value="Transparent" />
+    <Style.Triggers>
+      <Trigger Property="pages:ListWithDetails.IsSideBySide" Value="True">
+        <Setter Property="Margin" Value="{x:Static pages:ListWithDetails.DetailsMargin}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
   <!-- A message that gets the colour of an error when IsError of its data is true. -->
   <Style x:Key="MessageOrError" TargetType="pages:MessageText">
     <Style.Triggers>

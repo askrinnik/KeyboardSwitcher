@@ -241,16 +241,16 @@
     <value>Это сам KeyboardSwitcher. В своих окнах он никогда не исправляет текст.</value>
   </data>
   <data name="ProgramsNameTwice" xml:space="preserve">
-    <value>{0} уже есть в списке. Строка выбрана ниже.</value>
+    <value>{0} уже есть в списке. Строка выбрана.</value>
   </data>
   <data name="ProgramsAdded" xml:space="preserve">
-    <value>Добавлено: {0}. Теперь выберите режим ниже.</value>
+    <value>Добавлено: {0}. Теперь выберите режим.</value>
   </data>
   <data name="ProgramsList" xml:space="preserve">
     <value>Программы с отдельными настройками</value>
   </data>
   <data name="ProgramsListHint" xml:space="preserve">
-    <value>Выберите программу, чтобы изменить её настройки ниже. Во всех остальных программах действует обычный режим.</value>
+    <value>Выберите программу, чтобы изменить её настройки. Во всех остальных программах действует обычный режим.</value>
   </data>
   <data name="ProgramsBuiltIn" xml:space="preserve">
     <value>Встроенная</value>

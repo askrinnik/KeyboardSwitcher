@@ -203,7 +203,7 @@ public sealed class ProgramsSectionTests : IDisposable
     var profile = Assert.Single(_desk.Saved.Applications.Changed);
     Assert.Equal((expected, ApplicationBehavior.Standard), (profile.Process.Value, profile.Behavior));
     Assert.Equal((expected, ""), (_section.Selected?.Title, _section.NewName));
-    Assert.Equal(($"{expected} is added. Now choose its mode below.", false), (_section.Message, _section.IsError));
+    Assert.Equal(($"{expected} is added. Now choose its mode.", false), (_section.Message, _section.IsError));
     Assert.Equal([ProgramPart.Mode], _focus);
   });
 

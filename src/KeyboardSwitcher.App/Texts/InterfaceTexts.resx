@@ -244,16 +244,16 @@
     <value>This is KeyboardSwitcher itself. It never corrects text in its own windows.</value>
   </data>
   <data name="ProgramsNameTwice" xml:space="preserve">
-    <value>{0} is already in the list. It is selected below.</value>
+    <value>{0} is already in the list. It is selected there.</value>
   </data>
   <data name="ProgramsAdded" xml:space="preserve">
-    <value>{0} is added. Now choose its mode below.</value>
+    <value>{0} is added. Now choose its mode.</value>
   </data>
   <data name="ProgramsList" xml:space="preserve">
     <value>Programs with their own settings</value>
   </data>
   <data name="ProgramsListHint" xml:space="preserve">
-    <value>Select a program to change its settings below. In all other programs the normal mode applies.</value>
+    <value>Select a program to change its settings. In all other programs the normal mode applies.</value>
   </data>
   <data name="ProgramsBuiltIn" xml:space="preserve">
     <value>Built-in</value>

@@ -147,8 +147,8 @@ public sealed class SettingsViewTests
     });
 
   [Theory]
-  [InlineData(1920, 1032, 1, 780, 600)]
-  [InlineData(960, 516, 1, 780, 516)]
+  [InlineData(1920, 1032, 1, 960, 680)]
+  [InlineData(960, 516, 1, 960, 516)]
   [InlineData(960, 516, 2.25, 960, 516)]
   [Trait("Requirement", "FR-80")]
   public void Fit_MonitorAndTextSize_StaysOnTheScreen(

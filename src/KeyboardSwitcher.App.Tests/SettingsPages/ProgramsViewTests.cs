@@ -4,8 +4,10 @@ using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using KeyboardSwitcher.App.SettingsPages;
 using KeyboardSwitcher.App.Tests.Views;
+using KeyboardSwitcher.App.Texts;
 using KeyboardSwitcher.Core.Rules;
 using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.Windows.Shell;
@@ -18,7 +20,10 @@ public sealed class ProgramsViewTests
   private const string LongName = "TheVeryLongNameOfAProgramThatNobodyWouldEverWantToReadInAListButThatWindowsAllowsAnyway";
 
   /// <summary>High enough for the whole section, so that a picture shows all of it.</summary>
-  private static readonly Size WholeSection = new(780, 1310);
+  private static readonly Size WholeSection = new(SettingsWindow.NormalSize.Width, 1250);
+
+  /// <summary>Too narrow for two columns.</summary>
+  private static readonly Size NarrowWindow = new(700, 600);
   private static readonly Size SmallMonitor = new(944, 470);
 
   private static readonly RunningProgram[] Programs =
@@ -51,11 +56,14 @@ public sealed class ProgramsViewTests
       section.Delay = section.DelayChoices[4];
     });
     Add(russian, "HC", SettingsWindow.SmallestSize, _ => { });
+    Add(russian, "HC", SettingsWindow.NormalSize, _ => { });
+    Add(russian, "Light", new(NarrowWindow.Width, 1500), _ => { });
+    Add(english, "Dark", SettingsWindow.NormalSize, ShowRunning);
     Add(russian, "Dark", SmallMonitor, ShowRunning, 2);
     Add(english, "Light", SmallMonitor, ShowRunning, 2, 2.25);
 
-    ViewPicture.Save("settings-programs", pictures[..6], columns: 3);
-    ViewPicture.Save("settings-programs-200", pictures[6..], columns: 2);
+    ViewPicture.Save("settings-programs", pictures[..9], columns: 3);
+    ViewPicture.Save("settings-programs-200", pictures[9..], columns: 2);
 
     void Add(
       InterfaceLanguage language,
@@ -241,38 +249,260 @@ public sealed class ProgramsViewTests
     Assert.NotNull(GetRow(FindList(view)));
   });
 
+  /// <summary>The smallest window, the usual one, a monitor with 200%, and the largest texts that Windows offers.</summary>
+  [Theory]
+  [InlineData(960, 680, 1, true)]
+  [InlineData(944, 470, 1, true)]
+  [InlineData(1900, 1000, 1, true)]
+  [InlineData(700, 600, 1, false)]
+  [InlineData(480, 360, 1, false)]
+  [InlineData(944, 470, 2.25, false)]
+  [Trait("Requirement", "FR-80")]
+  public void Columns_SizeOfTheWindow_AreSideBySideOrOneBelowTheOther(
+    double width, double height, double textScale, bool isSideBySide) => InterfaceThread.Run(() =>
+  {
+    var (view, _, _) = Create(InterfaceLanguage.Russian, size: new(width, height), textScale: textScale);
+    var page = FindPage(view);
+    var (above, list, details) = FindColumns(view);
+
+    Assert.All([above, list, details], part => Assert.InRange(part.Right, 0, page.ActualWidth));
+    Assert.InRange(list.Top, above.Bottom, above.Bottom + 9);
+    Assert.InRange(FindList(view).ActualHeight, 100, isSideBySide ? 1000 : 221);
+    if (isSideBySide)
+    {
+      Assert.Equal((list.Top, list.Bottom), (details.Top, details.Bottom));
+      Assert.InRange(details.Left, list.Right, list.Right + 9);
+      Assert.InRange(list.Width, 200, details.Width - 50);
+      Assert.Equal(above.Right, GetPlace(FindGroups(view)[^1], page).Right);
+    }
+    else
+    {
+      Assert.InRange(details.Top, list.Bottom, list.Bottom + 9);
+      Assert.Equal((above.Left, above.Right, above.Left, above.Right), (list.Left, list.Right, details.Left, details.Right));
+      Assert.Equal(0, FindDetails(view).ScrollableHeight);
+      Assert.True(page.ScrollableHeight > 0);
+    }
+  });
+
+  /// <summary>Otherwise there would be two scroll bars next to each other.</summary>
+  [Theory]
+  [InlineData(1)]
+  [InlineData(1.25)]
+  [InlineData(1.5)]
+  [InlineData(1.75)]
+  [Trait("Requirement", "FR-80")]
+  public void Columns_NormalSize_EndAtTheBottomOfTheWindow(double scale) => InterfaceThread.Run(() =>
+  {
+    var (view, _, _) = Create(scale: scale);
+    var page = FindPage(view);
+
+    Assert.Equal(0, page.ScrollableHeight);
+    Assert.InRange(FindColumns(view).List.Bottom, page.ActualHeight - 16, page.ActualHeight);
+  });
+
   [Fact]
   [Trait("Requirement", "FR-80")]
-  public void MouseWheel_EndOfTheList_ScrollsThePage() => InterfaceThread.Run(() =>
+  public void Columns_WindowGetsNarrowAndWideAgain_ChangeTheirPlace() => InterfaceThread.Run(() =>
   {
     var (view, _, _) = Create();
-    var list = FindList(view);
-    var page = ViewPicture.FindVisible<ScrollViewer>(view).First(viewer => viewer.IsAncestorOf(list));
-    var inner = ViewPicture.FindVisible<ScrollViewer>(list).First();
+    var before = FindColumns(view);
 
-    Turn();
-    Assert.Equal((0, true), (page.VerticalOffset, inner.VerticalOffset > 0));
+    Resize(NarrowWindow);
+    Assert.InRange(FindList(view).ActualHeight, 100, 220);
+    Assert.True(FindColumns(view).Details.Top > FindColumns(view).List.Top);
 
-    inner.ScrollToEnd();
-    ViewPicture.Update(view);
-    Turn();
-    Assert.True(page.VerticalOffset > 0);
+    Resize(SettingsWindow.NormalSize);
+    Assert.Equal(before, FindColumns(view));
 
-    void Turn()
+    void Resize(Size size)
     {
-      // Windows sends both events, first the one with the preview.
-      var preview = new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, -120) { RoutedEvent = UIElement.PreviewMouseWheelEvent };
-      GetRowOrList().RaiseEvent(preview);
-      if (!preview.Handled)
-      {
-        GetRowOrList().RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, -120) { RoutedEvent = UIElement.MouseWheelEvent });
-      }
-
+      view.Measure(size);
+      view.Arrange(new(size));
       ViewPicture.Update(view);
     }
-
-    UIElement GetRowOrList() => ViewPicture.FindVisible<ListBoxItem>(list).First();
   });
+
+  [Fact]
+  [Trait("Requirement", "FR-80")]
+  public void Scroll_OneColumn_LeavesTheOtherOneAndThePage() => InterfaceThread.Run(() =>
+  {
+    var (view, _, _) = Create();
+    var (page, details) = (FindPage(view), FindDetails(view));
+    var rows = ViewPicture.FindVisible<ScrollViewer>(FindList(view)).First();
+
+    TurnWheel(FindFirstRow(view));
+    ViewPicture.Update(view);
+    var offset = rows.VerticalOffset;
+    Assert.True(offset > 0);
+    Assert.Equal((0, 0), (details.VerticalOffset, page.VerticalOffset));
+
+    TurnWheel(FindGroups(view)[^1]);
+    ViewPicture.Update(view);
+    Assert.True(details.VerticalOffset > 0);
+    Assert.Equal((offset, 0), (rows.VerticalOffset, page.VerticalOffset));
+  });
+
+  /// <summary>One below the other, the wheel must not stand still over a part that has nothing to scroll.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-80")]
+  public void MouseWheel_NarrowWindow_ScrollsThePageAtTheEndOfTheListAndOverTheSettings() => InterfaceThread.Run(() =>
+  {
+    var (view, _, _) = Create(size: NarrowWindow);
+    var page = FindPage(view);
+    var rows = ViewPicture.FindVisible<ScrollViewer>(FindList(view)).First();
+
+    TurnWheel(FindFirstRow(view));
+    ViewPicture.Update(view);
+    Assert.Equal((0, true), (page.VerticalOffset, rows.VerticalOffset > 0));
+
+    rows.ScrollToEnd();
+    ViewPicture.Update(view);
+    TurnWheel(FindFirstRow(view));
+    ViewPicture.Update(view);
+    var offset = page.VerticalOffset;
+    Assert.True(offset > 0);
+
+    TurnWheel(FindGroups(view)[^1]);
+    ViewPicture.Update(view);
+    Assert.True(page.VerticalOffset > offset);
+  });
+
+  /// <summary>A drop-down list opens inside of the scrolled settings, which must not take the wheel from it.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-80")]
+  public void MouseWheel_ControlThatUsesIt_DoesNotScrollThePage() => InterfaceThread.Run(() =>
+  {
+    var (view, _, _) = Create(size: NarrowWindow);
+    var box = ViewPicture.FindVisible<ComboBox>(FindDetails(view)).First();
+    box.MouseWheel += (_, e) => e.Handled = true;
+
+    TurnWheel(box);
+    ViewPicture.Update(view);
+
+    Assert.Equal(0, FindPage(view).VerticalOffset);
+  });
+
+  /// <summary>The colour cannot show the difference, because in high contrast all texts of a row have the same one.</summary>
+  [Theory]
+  [InlineData("Light")]
+  [InlineData("HC")]
+  [Trait("Requirement", "FR-80")]
+  [Trait("Requirement", "FR-82")]
+  public void Rows_Theme_HaveASemiBoldNameAndANormalSummary(string theme) => InterfaceThread.Run(() =>
+  {
+    var (view, _, _) = Create(theme: theme);
+    var rows = ViewPicture.FindVisible<ListBoxItem>(FindList(view)).ToArray();
+
+    Assert.Contains(rows, row => row.IsSelected);
+    Assert.Contains(rows, row => !row.IsSelected);
+    Assert.All(rows, row => Assert.Equal(
+      [(((ProgramEntry)row.DataContext).Title, FontWeights.SemiBold), (((ProgramEntry)row.DataContext).Summary, FontWeights.Normal)],
+      ViewPicture.FindVisible<TextBlock>(row).Select(text => (text.Text, text.FontWeight))));
+  });
+
+  /// <summary>The list changes its selection in the same way for a click and for an arrow key.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-40")]
+  [Trait("Requirement", "FR-80")]
+  public void Selection_OtherRow_ShowsItsSettingsFromTheBeginning() => InterfaceThread.Run(() =>
+  {
+    var (view, section, _) = Create();
+    var details = FindDetails(view);
+    details.ScrollToEnd();
+    ViewPicture.Update(view);
+    Assert.True(details.VerticalOffset > 0);
+
+    var row = Assert.IsType<ListBoxItem>(FindList(view).ItemContainerGenerator.ContainerFromIndex(1));
+    ((ISelectionItemProvider)new ListBoxAutomationPeer(FindList(view)).GetChildren().OfType<ListBoxItemAutomationPeer>()
+      .ElementAt(1).GetPattern(PatternInterface.SelectionItem)).Select();
+    ViewPicture.Update(view);
+
+    Assert.True(row.IsSelected);
+    Assert.Equal(section.Entries[1].Title, FindGroups(view)[2].Header);
+    Assert.Equal(0, details.VerticalOffset);
+  });
+
+  /// <summary>
+  /// WPF does not move the keyboard without a window. So the test checks what the key follows: the order of the elements,
+  /// with nothing around them that changes it.
+  /// </summary>
+  [Theory]
+  [InlineData(960, 680)]
+  [InlineData(480, 360)]
+  [Trait("Requirement", "FR-80")]
+  public void TabKey_BothLayouts_GoesFromTheListThroughTheSettingsToTheButton(double width, double height) => InterfaceThread.Run(() =>
+  {
+    var (view, section, _) = Create(size: new(width, height));
+    section.NewName = "zzz";
+    section.Add.Execute(null);
+    ViewPicture.Update(view);
+    var texts = section.Texts;
+    var controls = FindControls(view).SkipWhile(control => control != FindList(view)).ToArray();
+
+    Assert.Equal(
+      [
+        texts.ProgramsList, texts.ProgramsMode, texts.ProgramsTerminal, texts.ProgramsText, texts.ProgramsDelay,
+        texts.ProgramsLayout, texts.ProgramsRemove,
+      ],
+      controls.Select(GetName));
+    Assert.Equal(KeyboardNavigationMode.Once, KeyboardNavigation.GetTabNavigation(controls[0]));
+    Assert.All(controls, control =>
+    {
+      // In a list the rows get the keyboard.
+      Assert.True(control is { IsEnabled: true, Focusable: true } && control.IsTabStop == control is not ListBox);
+      for (DependencyObject? part = control; part is not null; part = VisualTreeHelper.GetParent(part))
+      {
+        Assert.Equal(int.MaxValue, KeyboardNavigation.GetTabIndex(part));
+        Assert.True(part == control || KeyboardNavigation.GetTabNavigation(part) == KeyboardNavigationMode.Continue);
+      }
+    });
+  });
+
+  [Theory]
+  [InlineData(InterfaceLanguage.English)]
+  [InlineData(InterfaceLanguage.Russian)]
+  [Trait("Requirement", "FR-80")]
+  [Trait("Requirement", "FR-81")]
+  public void ScreenReader_Columns_ReadsTheListAndThenTheSettings(InterfaceLanguage language) => InterfaceThread.Run(() =>
+  {
+    var (view, section, _) = Create(language);
+    var names = ReadNames(UIElementAutomationPeer.CreatePeerForElement(view)).ToList();
+    var texts = section.Texts;
+
+    var places = new[]
+    {
+      texts.ProgramsAdd, texts.ProgramsList, section.Entries[0].ToString(), texts.ProgramsMode, texts.ProgramsTerminal,
+      texts.ProgramsProblems, texts.ProgramsText, texts.ProgramsDelay, texts.ProgramsLayout, texts.ProgramsReset,
+    }.Select(name => names.IndexOf(name)).ToArray();
+
+    Assert.DoesNotContain(-1, places);
+    Assert.Equal(places.Order(), places);
+
+    static IEnumerable<string> ReadNames(AutomationPeer peer) =>
+      (peer.GetChildren() ?? []).SelectMany(ReadNames).Prepend(peer.GetName());
+  });
+
+  /// <summary>The settings are at the right of the list or below it, so a text must not name one of the places.</summary>
+  [Theory]
+  [InlineData(InterfaceLanguage.English, "below|above|left|right")]
+  [InlineData(InterfaceLanguage.Russian, "ниже|выше|слева|справа|снизу|сверху")]
+  [Trait("Requirement", "FR-80")]
+  [Trait("Requirement", "FR-81")]
+  public void Texts_BothLayouts_NameNoPlace(InterfaceLanguage language, string places)
+  {
+    var texts = InterfaceTexts.For(language);
+    string[] all =
+    [
+      .. typeof(InterfaceTexts).GetProperties()
+        .Where(property => property.PropertyType == typeof(string) && property.Name.StartsWith("Programs", StringComparison.Ordinal))
+        .Select(property => (string)property.GetValue(texts)!),
+      texts.ProgramsAdded("a"),
+      texts.ProgramsNameTwice("a"),
+    ];
+
+    Assert.True(all.Length > 20);
+    Assert.All(all, text => Assert.DoesNotMatch($@"(?i)\b({places})\b", text));
+  }
 
   private static (SettingsView View, ProgramsSection Section, SettingsDesk Desk) Create(
     InterfaceLanguage language = InterfaceLanguage.English,
@@ -280,13 +510,14 @@ public sealed class ProgramsViewTests
     IReadOnlyList<RunningProgram>? running = null,
     string theme = "Light",
     Size? size = null,
-    double textScale = 1)
+    double textScale = 1,
+    double scale = 1)
   {
     var desk = new SettingsDesk(language: language, applications: programs);
     var section = new ProgramsSection(desk.Changes, "KeyboardSwitcher.exe", () => running ?? Programs, error => throw error);
     var view = new SettingsView(new(desk.Changes, [section]));
     view.SetTextScale(textScale);
-    ViewPicture.Arrange(view, theme, size ?? SettingsWindow.NormalSize);
+    ViewPicture.Arrange(view, theme, size ?? SettingsWindow.NormalSize, scale);
     return (view, section, desk);
   }
 
@@ -309,6 +540,43 @@ public sealed class ProgramsViewTests
     .. ViewPicture.FindVisible<Control>(ViewPicture.FindVisible<ProgramsView>(view).Single())
       .Where(control => control is TextBox or ComboBox or ListBox or CheckBox || control.GetType() == typeof(Button)),
   ];
+
+  private static ScrollViewer FindPage(DependencyObject view) =>
+    ViewPicture.FindVisible<ScrollViewer>(view).Single(viewer => viewer.Name == "PageScroll");
+
+  private static ScrollViewer FindDetails(DependencyObject view) =>
+    ViewPicture.FindVisible<ScrollViewer>(view).Single(viewer => viewer.Name == "DetailsScroll");
+
+  /// <summary>Returns the groups: the new program, the list and the two of the settings.</summary>
+  private static GroupBox[] FindGroups(DependencyObject view) => [.. ViewPicture.FindVisible<GroupBox>(view)];
+
+  /// <summary>Returns the places of the parts in the page.</summary>
+  private static (Rect Above, Rect List, Rect Details) FindColumns(DependencyObject view)
+  {
+    var groups = FindGroups(view);
+    var page = FindPage(view);
+    return (GetPlace(groups[0], page), GetPlace(groups[1], page), GetPlace(FindDetails(view), page));
+  }
+
+  private static Rect GetPlace(FrameworkElement element, Visual parent) =>
+    element.TransformToAncestor(parent).TransformBounds(new(element.RenderSize));
+
+  private static ListBoxItem FindFirstRow(DependencyObject view) =>
+    ViewPicture.FindVisible<ListBoxItem>(FindList(view)).First();
+
+  /// <summary>Turns the wheel down by one step. Windows sends both events, first the one with the preview.</summary>
+  private static void TurnWheel(UIElement element)
+  {
+    foreach (var step in new[] { UIElement.PreviewMouseWheelEvent, UIElement.MouseWheelEvent })
+    {
+      var turn = new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, -120) { RoutedEvent = step };
+      element.RaiseEvent(turn);
+      if (turn.Handled)
+      {
+        return;
+      }
+    }
+  }
 
   private static ListBox FindList(DependencyObject view) =>
     ViewPicture.FindVisible<ListBox>(view).Single(list => list.Name == "ProgramList");

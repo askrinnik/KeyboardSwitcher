@@ -28,5 +28,10 @@ internal sealed partial class ProgramsView : UserControl
     (target ?? ProgramList).Focus();
   }
 
+  /// <summary>The settings of another program begin with its name.</summary>
+  private void OnProgramChanged(object sender, SelectionChangedEventArgs e) => DetailsScroll.ScrollToTop();
+
+  private void OnDetailsMouseWheel(object sender, MouseWheelEventArgs e) => ListWheel.PassOnAtTheEnd(DetailsScroll, e);
+
   private void OnListMouseWheel(object sender, MouseWheelEventArgs e) => ListWheel.PassOnAtTheEnd((ListBox)sender, e);
 }

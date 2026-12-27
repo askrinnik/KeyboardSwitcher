@@ -6,7 +6,7 @@
   <UserControl.Resources>
     <ResourceDictionary Source="SettingsStyles.xaml" />
   </UserControl.Resources>
-  <StackPanel>
+  <pages:ListWithDetails>
     <GroupBox Header="{Binding Texts.ProgramsAdd}" Style="{StaticResource Card}">
       <StackPanel>
         <TextBlock Style="{StaticResource Hint}" Margin="0" Text="{Binding Texts.ProgramsAddHint}" />
@@ -63,101 +63,108 @@
       </StackPanel>
     </GroupBox>
     <GroupBox Header="{Binding Texts.ProgramsList}" Style="{StaticResource Card}">
-      <StackPanel>
-        <TextBlock Style="{StaticResource Hint}" Margin="0" Text="{Binding Texts.ProgramsListHint}" />
-        <ListBox x:Name="ProgramList"
-                 MaxHeight="220"
-                 Margin="0,8,0,0"
-                 AutomationProperties.HelpText="{Binding Texts.ProgramsListHint}"
-                 AutomationProperties.Name="{Binding Texts.ProgramsList}"
-                 ItemContainerStyle="{StaticResource Row}"
-                 ItemsSource="{Binding Entries, Mode=OneTime}"
-                 PreviewMouseWheel="OnListMouseWheel"
-                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                 SelectedItem="{Binding Selected}"
-                 TextSearch.TextPath="Title"
-                 VirtualizingPanel.ScrollUnit="Pixel">
-          <ListBox.InputBindings>
-            <KeyBinding Key="Delete" Command="{Binding Remove}" />
-          </ListBox.InputBindings>
-          <ListBox.ItemTemplate>
-            <DataTemplate>
-              <StackPanel>
-                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
-                <!-- Without the colour of a hint, which nobody can read on a selected row in high contrast. -->
-                <TextBlock Margin="0,2,0,0" FontSize="12" Text="{Binding Summary}" TextWrapping="Wrap" />
-              </StackPanel>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </StackPanel>
+      <DockPanel>
+        <TextBlock Style="{StaticResource Hint}"
+                   Margin="0,0,0,8"
+                   DockPanel.Dock="Top"
+                   Text="{Binding Texts.ProgramsListHint}" />
+        <Border Style="{StaticResource LimitedList}">
+          <ListBox x:Name="ProgramList"
+                   AutomationProperties.HelpText="{Binding Texts.ProgramsListHint}"
+                   AutomationProperties.Name="{Binding Texts.ProgramsList}"
+                   ItemContainerStyle="{StaticResource Row}"
+                   ItemsSource="{Binding Entries, Mode=OneTime}"
+                   PreviewMouseWheel="OnListMouseWheel"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   SelectedItem="{Binding Selected}"
+                   SelectionChanged="OnProgramChanged"
+                   TextSearch.TextPath="Title"
+                   VirtualizingPanel.ScrollUnit="Pixel">
+            <ListBox.InputBindings>
+              <KeyBinding Key="Delete" Command="{Binding Remove}" />
+            </ListBox.InputBindings>
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel>
+                  <TextBlock Style="{StaticResource RowName}" Text="{Binding Title}" />
+                  <TextBlock Style="{StaticResource RowSummary}" Text="{Binding Summary}" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Border>
+      </DockPanel>
     </GroupBox>
-    <GroupBox Header="{Binding Selected.Title}"
-              Style="{StaticResource Card}"
-              Visibility="{Binding HasSelected, Converter={StaticResource ToVisibility}}">
-      <StackPanel>
-        <TextBlock Margin="0,0,0,6" Text="{Binding Texts.ProgramsMode}" TextWrapping="Wrap" />
-        <ComboBox x:Name="ModeBox"
-                  MinWidth="200"
-                  MaxWidth="400"
-                  HorizontalAlignment="Left"
-                  AutomationProperties.HelpText="{Binding Mode.Hint}"
-                  AutomationProperties.Name="{Binding Texts.ProgramsMode}"
-                  DisplayMemberPath="Name"
-                  ItemsSource="{Binding Modes}"
-                  SelectedItem="{Binding Mode}" />
-        <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding Mode.Hint}" />
-        <pages:SettingCheckBox Margin="0,12,0,0"
-                               Content="{Binding Texts.ProgramsTerminal}"
-                               Hint="{Binding TerminalHint}"
-                               IsChecked="{Binding IsTerminal}" />
-        <Button Margin="0,12,0,0"
+    <ScrollViewer x:Name="DetailsScroll"
+                  Focusable="False"
+                  VerticalScrollBarVisibility="Auto"
+                  Visibility="{Binding HasSelected, Converter={StaticResource ToVisibility}}">
+      <StackPanel MouseWheel="OnDetailsMouseWheel" Style="{StaticResource Details}">
+        <GroupBox Header="{Binding Selected.Title}" Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Margin="0,0,0,6" Text="{Binding Texts.ProgramsMode}" TextWrapping="Wrap" />
+            <ComboBox x:Name="ModeBox"
+                      MinWidth="200"
+                      MaxWidth="400"
+                      HorizontalAlignment="Left"
+                      AutomationProperties.HelpText="{Binding Mode.Hint}"
+                      AutomationProperties.Name="{Binding Texts.ProgramsMode}"
+                      DisplayMemberPath="Name"
+                      ItemsSource="{Binding Modes}"
+                      SelectedItem="{Binding Mode}" />
+            <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding Mode.Hint}" />
+            <pages:SettingCheckBox Margin="0,12,0,0"
+                                   Content="{Binding Texts.ProgramsTerminal}"
+                                   Hint="{Binding TerminalHint}"
+                                   IsChecked="{Binding IsTerminal}" />
+          </StackPanel>
+        </GroupBox>
+        <GroupBox Header="{Binding Texts.ProgramsProblems}" Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Margin="0,0,0,6" Text="{Binding Texts.ProgramsText}" TextWrapping="Wrap" />
+            <ComboBox MinWidth="200"
+                      MaxWidth="400"
+                      HorizontalAlignment="Left"
+                      AutomationProperties.HelpText="{Binding TextInput.Hint}"
+                      AutomationProperties.Name="{Binding Texts.ProgramsText}"
+                      DisplayMemberPath="Name"
+                      ItemsSource="{Binding TextInputs}"
+                      SelectedItem="{Binding TextInput}" />
+            <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding TextInput.Hint}" />
+            <TextBlock Margin="0,12,0,6" Text="{Binding Texts.ProgramsDelay}" TextWrapping="Wrap" />
+            <ComboBox MinWidth="200"
+                      MaxWidth="400"
+                      HorizontalAlignment="Left"
+                      AutomationProperties.HelpText="{Binding Texts.ProgramsDelayHint}"
+                      AutomationProperties.Name="{Binding Texts.ProgramsDelay}"
+                      DisplayMemberPath="Name"
+                      ItemsSource="{Binding DelayChoices}"
+                      SelectedItem="{Binding Delay}" />
+            <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding Texts.ProgramsDelayHint}" />
+            <TextBlock Margin="0,12,0,6" Text="{Binding Texts.ProgramsLayout}" TextWrapping="Wrap" />
+            <ComboBox MinWidth="200"
+                      MaxWidth="400"
+                      HorizontalAlignment="Left"
+                      AutomationProperties.HelpText="{Binding LayoutSwitch.Hint}"
+                      AutomationProperties.Name="{Binding Texts.ProgramsLayout}"
+                      DisplayMemberPath="Name"
+                      ItemsSource="{Binding LayoutSwitches}"
+                      SelectedItem="{Binding LayoutSwitch}" />
+            <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding LayoutSwitch.Hint}" />
+          </StackPanel>
+        </GroupBox>
+        <!-- They change both groups above, so they are in neither of them. -->
+        <Button Margin="0,4,0,8"
                 Command="{Binding Reset}"
                 Content="{Binding Texts.ProgramsReset}"
                 ContentTemplate="{StaticResource WrappedText}"
                 Visibility="{Binding IsBuiltIn, Converter={StaticResource ToVisibility}}" />
-        <Button Margin="0,12,0,0"
+        <Button Margin="0,4,0,8"
                 Command="{Binding Remove}"
                 Content="{Binding Texts.ProgramsRemove}"
                 ContentTemplate="{StaticResource WrappedText}"
                 Visibility="{Binding CanRemove, Converter={StaticResource ToVisibility}}" />
       </StackPanel>
-    </GroupBox>
-    <GroupBox Header="{Binding Texts.ProgramsProblems}"
-              Style="{StaticResource Card}"
-              Visibility="{Binding HasSelected, Converter={StaticResource ToVisibility}}">
-      <StackPanel>
-        <TextBlock Margin="0,0,0,6" Text="{Binding Texts.ProgramsText}" TextWrapping="Wrap" />
-        <ComboBox MinWidth="200"
-                  MaxWidth="400"
-                  HorizontalAlignment="Left"
-                  AutomationProperties.HelpText="{Binding TextInput.Hint}"
-                  AutomationProperties.Name="{Binding Texts.ProgramsText}"
-                  DisplayMemberPath="Name"
-                  ItemsSource="{Binding TextInputs}"
-                  SelectedItem="{Binding TextInput}" />
-        <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding TextInput.Hint}" />
-        <TextBlock Margin="0,12,0,6" Text="{Binding Texts.ProgramsDelay}" TextWrapping="Wrap" />
-        <ComboBox MinWidth="200"
-                  MaxWidth="400"
-                  HorizontalAlignment="Left"
-                  AutomationProperties.HelpText="{Binding Texts.ProgramsDelayHint}"
-                  AutomationProperties.Name="{Binding Texts.ProgramsDelay}"
-                  DisplayMemberPath="Name"
-                  ItemsSource="{Binding DelayChoices}"
-                  SelectedItem="{Binding Delay}" />
-        <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding Texts.ProgramsDelayHint}" />
-        <TextBlock Margin="0,12,0,6" Text="{Binding Texts.ProgramsLayout}" TextWrapping="Wrap" />
-        <ComboBox MinWidth="200"
-                  MaxWidth="400"
-                  HorizontalAlignment="Left"
-                  AutomationProperties.HelpText="{Binding LayoutSwitch.Hint}"
-                  AutomationProperties.Name="{Binding Texts.ProgramsLayout}"
-                  DisplayMemberPath="Name"
-                  ItemsSource="{Binding LayoutSwitches}"
-                  SelectedItem="{Binding LayoutSwitch}" />
-        <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding LayoutSwitch.Hint}" />
-      </StackPanel>
-    </GroupBox>
-  </StackPanel>
+    </ScrollViewer>
+  </pages:ListWithDetails>
 </UserControl>

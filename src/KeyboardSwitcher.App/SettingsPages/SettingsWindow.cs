@@ -15,7 +15,11 @@ namespace KeyboardSwitcher.App.SettingsPages;
 internal sealed class SettingsWindow : Window, ISettingsWindow
 {
   /// <summary>The size without larger texts, in units of 1/96 inch.</summary>
-  internal static readonly Size NormalSize = new(780, 600);
+  /// <remarks>
+  /// Wide enough for the sections with two columns, see <see cref="ListWithDetails"/>, and not wider than a monitor with
+  /// 1920 pixels at 200%. The height also fits on a monitor with 768 pixels at 100%.
+  /// </remarks>
+  internal static readonly Size NormalSize = new(960, 680);
 
   /// <summary>Below it the texts wrap so often that nobody can read them.</summary>
   internal static readonly Size SmallestSize = new(480, 360);

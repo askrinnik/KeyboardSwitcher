@@ -70,10 +70,16 @@
       </ListBox>
     </Border>
     <Border Grid.Column="1" Margin="8" Style="{StaticResource Panel}">
-      <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto">
-        <StackPanel MaxWidth="720" Margin="12,12,12,4">
-          <TextBlock Style="{StaticResource SectionTitle}" Text="{Binding Selected.Name}" />
-          <ContentControl Content="{Binding Selected}" Focusable="False" />
+      <ScrollViewer x:Name="PageScroll"
+                    Focusable="False"
+                    SizeChanged="OnPageSizeChanged"
+                    VerticalScrollBarVisibility="Auto">
+        <StackPanel x:Name="PageContent" MaxWidth="720" Margin="12,12,12,4">
+          <TextBlock x:Name="PageTitle"
+                     SizeChanged="OnPageSizeChanged"
+                     Style="{StaticResource SectionTitle}"
+                     Text="{Binding Selected.Name}" />
+          <ContentControl x:Name="SectionContent" Content="{Binding Selected}" Focusable="False" />
         </StackPanel>
       </ScrollViewer>
     </Border>

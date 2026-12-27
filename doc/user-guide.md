@@ -190,7 +190,8 @@ programs react to a hotkey, change it in one of them.
 ### Programs
 
 The section "Programs" lists the programs that do not simply use the normal mode. Development environments and terminals
-are there from the beginning, marked "Built-in", with the mode "Careful". Select a program to change its settings.
+are there from the beginning, marked "Built-in", with the mode "Careful". Select a program in the list on the left to
+change its settings on the right. In a narrow window or with large texts, the settings are below the list.
 
 | Mode | Automatic correction | Hotkeys |
 |---|---|---|
@@ -211,9 +212,10 @@ In programs with the mark "This is a terminal", the hotkey for the selected text
 A new program has the normal mode until you choose another one. The settings belong to the name, so all programs with the
 same file name share them.
 
-**Remove or reset:** press `Delete` in the list, or use the button below, to remove a program that you added. A built-in
-program cannot be removed, but the button "Reset to the built-in settings" undoes your changes. Only programs that you
-changed keep your settings; the others follow later versions of the application.
+**Remove or reset:** to remove a program that you added, press `Delete` in the list or use the button "Remove from the
+list" at the end of its settings. A built-in program cannot be removed. The button "Reset to the built-in settings" at the
+same place undoes all your changes of this program. Only programs that you changed keep your settings; the others follow
+later versions of the application.
 
 #### Terminals
 
