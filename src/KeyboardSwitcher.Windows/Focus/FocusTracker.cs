@@ -20,6 +20,10 @@ namespace KeyboardSwitcher.Windows.Focus;
 /// </code>
 /// The last line is for programs without accessibility: they have to work too, and SEC-4 asks only for fields that can be
 /// recognised. The question is repeated also then, so a late "password" still counts.
+/// <para>
+/// A page can move the focus of UI Automation through a list of suggestions while the user types into the field above it.
+/// So an entry of a list is the same field, and an event in such a field asks without reporting "unknown" (FR-64).
+/// </para>
 /// </remarks>
 internal sealed class FocusTracker(
   IFocusSystem system,
@@ -99,6 +103,16 @@ internal sealed class FocusTracker(
   private bool _isWindowTheField;
   private bool _isAnswerLate;
 
+  // The last answer named a part of the window, so its identity is a real one.
+  private bool _isPartKnown;
+
+  // The current field is a known text field, and a list of suggestions belongs to it.
+  private bool _hasSuggestions;
+
+  // The first event in such a field that no answer has followed yet, and the first one after the open question.
+  private long? _movedAt;
+  private long? _movedAfterQuestionAt;
+
   private long _question;
   private bool _isAsked;
   private long _askedAt;
@@ -157,7 +171,7 @@ internal sealed class FocusTracker(
     }
 
     var target = system.FindTarget();
-    if (target.Window == 0 || target != _target)
+    if (target.Window == 0 || target != _target || IsAnswerOverdue())
     {
       Look(isMoved: true);
     }
@@ -185,6 +199,13 @@ internal sealed class FocusTracker(
       // Lists and other windows in the background report their own focus, too.
       if (isSameField || !system.IsInside(window, _target.TopWindow))
       {
+        return;
+      }
+
+      // Another window that takes the focus as a whole is no suggestion.
+      if (_hasSuggestions && (window == _target.Window || !isWindowItself))
+      {
+        FollowSuggestions();
         return;
       }
     }
@@ -237,7 +258,16 @@ internal sealed class FocusTracker(
       return;
     }
 
-    if (answer.Kind == FieldAnswerKind.Hanging)
+    if (answer.Kind == FieldAnswerKind.Field && _movedAt is not null && !IsUsefulAfterMove(answer))
+    {
+      Look(isMoved: true);
+    }
+    else if (IsSuggestionOfCurrentField(answer))
+    {
+      _hasSuggestions = true;
+      ConfirmMove();
+    }
+    else if (answer.Kind == FieldAnswerKind.Hanging)
     {
       _uselessSince = null;
     }
@@ -245,7 +275,14 @@ internal sealed class FocusTracker(
     {
       _isAnswered = true;
       _isWindowTheField = answer.Element == 0;
+      _isPartKnown = !_isWindowTheField;
       var field = new FieldIdentity(_target.Window, answer.Element);
+
+      // ExpectChange skips a field that is the window itself, so there Tab or a click could stay unnoticed.
+      _hasSuggestions = _isPartKnown
+        && !answer.IsPassword
+        && (answer.Role != FieldRole.Other || (_hasSuggestions && field == _current.Field));
+      ConfirmMove();
       if (!_current.IsSnippingWindow)
       {
         _returnField = field;
@@ -271,6 +308,11 @@ internal sealed class FocusTracker(
         Publish(_current with { State = answer.IsPassword ? FieldState.Password : FieldState.Text });
       }
     }
+
+    if (_movedAfterQuestionAt is not null && !_isAsked)
+    {
+      Ask();
+    }
   }
 
   /// <summary>The user chose other layouts.</summary>
@@ -292,6 +334,49 @@ internal sealed class FocusTracker(
 
   private long After(long timestamp, TimeSpan span) =>
     timestamp + (long)(span.TotalSeconds * time.TimestampFrequency);
+
+  /// <summary>
+  /// The page moved the focus in a field with suggestions. The field stays known, because the next letter often comes
+  /// before the answer. An open question is not replaced: fast events would otherwise never let an answer through.
+  /// </summary>
+  private void FollowSuggestions()
+  {
+    var now = time.GetTimestamp();
+    _attentionUntil = After(now, AttentionTime);
+    _movedAt ??= now;
+    if (_isAsked)
+    {
+      _movedAfterQuestionAt ??= now;
+    }
+
+    Look(isMoved: false);
+  }
+
+  /// <summary>
+  /// The entry of a list belongs to the known text field. After Tab, Enter, a click or in another window nothing is known
+  /// yet, so there the entry is a field of its own.
+  /// </summary>
+  private bool IsSuggestionOfCurrentField(FieldAnswer answer) =>
+    answer is { Kind: FieldAnswerKind.Field, Role: FieldRole.Suggestion, IsPassword: false }
+    && _isPartKnown
+    && _current.State == FieldState.Text;
+
+  /// <summary>
+  /// Whether an answer after an event in a field with suggestions counts. Another text field does not if the focus moved
+  /// again after the question, and Chromium names only the window as long as it does not know its field.
+  /// </summary>
+  private bool IsUsefulAfterMove(FieldAnswer answer) =>
+    answer.IsPassword
+    || IsSuggestionOfCurrentField(answer)
+    || answer.Element == _current.Field.Element
+    || (_movedAfterQuestionAt is null && (answer.Element != 0 || !_isAnswerLate));
+
+  /// <summary>The answer covers every event before its question.</summary>
+  private void ConfirmMove() => _movedAt = _hasSuggestions ? _movedAfterQuestionAt : null;
+
+  /// <summary>Without an answer the field does not stay known for ever (SEC-4).</summary>
+  private bool IsAnswerOverdue() =>
+    _movedAt is { } movedAt && time.GetElapsedTime(movedAt) >= AnswerPatience;
 
   /// <summary>Reads the focused window and reports what is known about it.</summary>
   /// <param name="isMoved">
@@ -435,6 +520,10 @@ internal sealed class FocusTracker(
     _isAsked = false;
     _isAnswered = false;
     _isWindowTheField = false;
+    _isPartKnown = false;
+    _hasSuggestions = false;
+    _movedAt = null;
+    _movedAfterQuestionAt = null;
     _uselessSince = null;
     _askAt = null;
   }
@@ -443,6 +532,7 @@ internal sealed class FocusTracker(
   {
     _isAsked = true;
     _askedAt = time.GetTimestamp();
+    _movedAfterQuestionAt = null;
     questions.Ask(++_question, _target.Window);
   }
 

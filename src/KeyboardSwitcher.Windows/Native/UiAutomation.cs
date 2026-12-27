@@ -16,6 +16,10 @@ internal static unsafe class UiAutomation
   internal const int IsPasswordProperty = 30019;
   internal const int NativeWindowProperty = 30020;
   internal const int RuntimeIdProperty = 30000;
+  internal const int ControlTypeProperty = 30003;
+
+  internal const int ComboBoxType = 50003;
+  internal const int ListItemType = 50007;
 
   private static readonly Guid AutomationType = new("e22ad333-b25f-460c-83d0-0581107395c9");
   private static readonly Guid Automation2 = new("34723aff-0c9d-49d0-9896-7ab52df8cd8a");
@@ -81,6 +85,14 @@ internal static unsafe class UiAutomation
     int isPassword;
 
     return ((delegate* unmanaged<nint, int*, int>)Method(element, 67))(element, &isPassword) >= 0 ? isPassword != 0 : null;
+  }
+
+  /// <summary>Returns the type of the element, such as <see cref="ComboBoxType"/>, or zero if it does not tell.</summary>
+  internal static int GetControlType(nint element)
+  {
+    var type = 0;
+
+    return ((delegate* unmanaged<nint, int*, int>)Method(element, 53))(element, &type) >= 0 ? type : 0;
   }
 
   /// <summary>Returns the window that the element stands for, or zero for a part of a window.</summary>

@@ -3,7 +3,7 @@ using KeyboardSwitcher.Windows.Native;
 
 namespace KeyboardSwitcher.Windows.Focus;
 
-/// <summary>Asks with UI Automation. Only the password flag and the identity of the field are read.</summary>
+/// <summary>Asks with UI Automation. Only the password flag, the identity and the type of the field are read.</summary>
 internal sealed class AutomationFieldReader : IFieldReader
 {
   // Both limits together stay far below the time that a user waits for a program that hangs.
@@ -20,7 +20,12 @@ internal sealed class AutomationFieldReader : IFieldReader
     {
       _cacheRequest = UiAutomation.CreateCacheRequest(
         _automation,
-        [UiAutomation.IsPasswordProperty, UiAutomation.NativeWindowProperty, UiAutomation.RuntimeIdProperty]);
+        [
+          UiAutomation.IsPasswordProperty,
+          UiAutomation.NativeWindowProperty,
+          UiAutomation.RuntimeIdProperty,
+          UiAutomation.ControlTypeProperty,
+        ]);
     }
     catch
     {
@@ -64,11 +69,18 @@ internal sealed class AutomationFieldReader : IFieldReader
       }
 
       var identity = UiAutomation.GetWindow(element) == window ? 0 : UiAutomation.GetIdentity(element);
-      return new(FieldAnswerKind.Field, identity, isPassword);
+      return new(FieldAnswerKind.Field, identity, isPassword, FindRole(UiAutomation.GetControlType(element)));
     }
     finally
     {
       Marshal.Release(element);
     }
   }
+
+  private static FieldRole FindRole(int controlType) => controlType switch
+  {
+    UiAutomation.ComboBoxType => FieldRole.FieldWithSuggestions,
+    UiAutomation.ListItemType => FieldRole.Suggestion,
+    _ => FieldRole.Other,
+  };
 }
