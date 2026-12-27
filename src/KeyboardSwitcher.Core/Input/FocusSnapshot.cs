@@ -12,12 +12,14 @@ namespace KeyboardSwitcher.Core.Input;
 /// <param name="ProcessName">The name for the application profile, or null if it is unknown.</param>
 /// <param name="Layout">The layout that is on in the window.</param>
 /// <param name="IsSnippingWindow">Whether this is the window in which the user selects a screenshot (FR-67).</param>
+/// <param name="Cell">The part of an Excel window that takes the text of a cell (FR-68), or null for every other window.</param>
 public sealed record FocusSnapshot(
   FieldIdentity Field,
   FieldState State,
   string? ProcessName = null,
   ActiveLayout Layout = default,
-  bool IsSnippingWindow = false)
+  bool IsSnippingWindow = false,
+  CellPlace? Cell = null)
 {
   /// <summary>Nothing is known, as at the start.</summary>
   public static FocusSnapshot Unknown { get; } = new(default, FieldState.Unknown);

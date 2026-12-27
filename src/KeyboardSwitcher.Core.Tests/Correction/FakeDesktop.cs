@@ -112,6 +112,19 @@ internal sealed class FakeDesktop : ICorrectionCommands, ICorrectionEvents
     FieldIdentity field, FieldState state = FieldState.Text, string? process = "test", bool isSnipping = false) =>
     Engine.ChangeFocus(new(field, state, process, ToActive(Layout), isSnipping), Time.GetTimestamp());
 
+  /// <summary>Excel moves the focus to the grid or to the editor of the cell. The screen shows all cells in one text.</summary>
+  public void FocusCell(bool isEditor, long workbook = 100, long? observedAt = null, Language? layout = null) =>
+    Engine.ChangeFocus(
+      new(
+        CellField(isEditor, workbook),
+        FieldState.Text,
+        "EXCEL",
+        ToActive(layout ?? Layout),
+        Cell: new(workbook, isEditor)),
+      observedAt ?? Time.GetTimestamp());
+
+  public static FieldIdentity CellField(bool isEditor, long workbook = 100) => new(workbook + (isEditor ? 6 : 7));
+
   /// <summary>The user changes the layout with the means of Windows.</summary>
   public void SwitchLayout(Language? layout)
   {

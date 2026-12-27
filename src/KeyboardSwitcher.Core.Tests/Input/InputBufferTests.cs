@@ -507,6 +507,64 @@ public class InputBufferTests
   }
 
   [Fact]
+  [Trait("Requirement", "FR-68")]
+  public void ContinueIn_EditorOfTheCell_KeepsTheContentAndKnowsTheNewField()
+  {
+    _buffer.ChangeFocus(Field);
+    TypeText("one two");
+
+    Assert.Null(_buffer.ContinueIn(OtherField));
+    Assert.Null(_buffer.ChangeFocus(OtherField));
+
+    Assert.Equal(English, _buffer.CurrentWord.Phrase);
+    Assert.Equal("two", _buffer.CurrentWord.Text);
+    Assert.Equal(BufferResetReason.Focus, _buffer.ChangeFocus(Field));
+    AssertNoText();
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-67")]
+  [Trait("Requirement", "FR-68")]
+  public void ContinueIn_AfterPrintScreen_StillWaitsForTheWindow()
+  {
+    _buffer.ChangeFocus(Field);
+    TypeText("one");
+    _buffer.PressPrintScreen();
+
+    _buffer.ContinueIn(OtherField);
+    Assert.Null(_buffer.ChangeFocus(Snipping, isSnippingWindow: true));
+    Assert.True(_buffer.IsWaitingForReturn);
+
+    // Only the same field gets its text back.
+    Assert.Equal(BufferResetReason.Focus, _buffer.ContinueIn(Field));
+    Assert.False(_buffer.IsWaitingForReturn);
+    AssertNoText();
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-68")]
+  public void IsPhraseEnded_EnterOrTab_IsTrueUntilTheFocusMovesOrTheContentIsReset()
+  {
+    _buffer.ChangeFocus(Field);
+    Assert.False(_buffer.IsPhraseEnded);
+
+    _buffer.EndPhrase();
+    Type("one");
+    _buffer.ChangeFocus(Field);
+    Assert.True(_buffer.IsPhraseEnded);
+    _buffer.ContinueIn(OtherField);
+    Assert.False(_buffer.IsPhraseEnded);
+
+    _buffer.EndPhrase();
+    _buffer.ChangeFocus(Field);
+    Assert.False(_buffer.IsPhraseEnded);
+
+    _buffer.EndPhrase();
+    _buffer.Reset(BufferResetReason.Navigation);
+    Assert.False(_buffer.IsPhraseEnded);
+  }
+
+  [Fact]
   [Trait("Requirement", "FR-66")]
   public void PressPrintScreen_WithoutAWindow_KeepsTheContentAndTheOtherResets()
   {

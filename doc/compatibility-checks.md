@@ -150,5 +150,15 @@ One row for each program and version. "Settings" names what had to be changed fo
 
 | Date | Program and version | Steps | Result | Settings | Issue |
 |---|---|---|---|---|---|
+| 2026-12-27 | Notepad 11.2609.11.0 | K1 (B1 to B7), K2 to K7, K9 to K11 | OK | default | - |
+| 2026-12-27 | Notepad 11.2609.11.0 | K8 (no second keyboard) | - | default | - |
+| 2026-12-27 | Word 16.0.20625.20254 | B1 to B7, O1 to O4 | OK | default | - |
+| 2026-12-27 | Excel 16.0.20625.20254 | B1 to B7 and O5, in a cell | Problem: the first letters are not corrected, `gривет` | default | [113](https://github.com/askrinnik/KeyboardSwitcher/issues/113) |
+| 2026-12-27 | Excel 16.0.20625.20254 | O6 | OK | default | - |
+| 2026-12-27 | Excel 16.0.20625.20254, after the correction of the problem | B1 to B5 and O5 in a cell, O6 | OK | default | [113](https://github.com/askrinnik/KeyboardSwitcher/issues/113) |
+| 2026-12-27 | Outlook (new) 1.2026.1207.200 | O7 | OK | default | - |
+| 2026-12-27 | Visual Studio Community 2026 18.13.12514.329 | General use, not step by step | OK | default | - |
+| 2026-12-27 | Visual Studio Code 1.149.0 | General use, not step by step | OK | default | - |
+| 2026-12-27 | Windows Terminal 1.25.3131.0 | General use, not step by step | OK | default | - |
 
 The programs with the result "OK" are the list of checked programs of NFR-7.
