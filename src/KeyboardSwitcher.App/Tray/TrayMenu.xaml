@@ -2,30 +2,72 @@
              x:ClassModifier="internal"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:KeyboardSwitcher.App"
              xmlns:system="clr-namespace:System;assembly=System.Runtime"
              AutomationProperties.Name="{Binding Texts.MenuName}"
-             Style="{DynamicResource {x:Type ContextMenu}}">
+             Style="{DynamicResource {x:Type ContextMenu}}"
+             UseLayoutRounding="True">
+  <!--
+    The rounding keeps the icons sharp: each one begins at a whole pixel. A text of several lines must not have it, because
+    a width that is rounded down cuts its last word.
+  -->
   <!-- The theme is only for ContextMenu itself: WPF does not look for the styles of a base class. -->
   <ContextMenu.Resources>
     <!-- The theme makes an item with a check mark higher than one without. -->
     <system:Double x:Key="RowHeight">36</system:Double>
+    <!-- The theme puts a text at the top of its row, but the check mark and the icon in the middle. -->
+    <Thickness x:Key="TextMargin">0,2</Thickness>
     <BooleanToVisibilityConverter x:Key="ToVisibility" />
   </ContextMenu.Resources>
   <!-- The class adds the problems here. This is the way to the offer for the keyboard and for a screen reader. -->
   <MenuItem MinHeight="{StaticResource RowHeight}"
+            Padding="{StaticResource TextMargin}"
             AutomationProperties.Name="{Binding Offer.MenuName}"
             Click="OnOfferClick"
             Visibility="{Binding HasOffer, Converter={StaticResource ToVisibility}}">
+    <MenuItem.Icon>
+      <app:IconText Text="{x:Static app:InterfaceIcons.Rules}" />
+    </MenuItem.Icon>
     <MenuItem.Header>
-      <TextBlock MaxWidth="280" HorizontalAlignment="Left" Text="{Binding Offer.MenuName}" TextWrapping="Wrap" />
+      <TextBlock MaxWidth="280"
+                 HorizontalAlignment="Left"
+                 Text="{Binding Offer.MenuName}"
+                 TextWrapping="Wrap"
+                 UseLayoutRounding="False" />
     </MenuItem.Header>
   </MenuItem>
   <Separator Visibility="{Binding HasOffer, Converter={StaticResource ToVisibility}}" />
-  <MenuItem Header="{Binding Texts.MenuAutoCorrection}" IsCheckable="True" IsChecked="{Binding IsAutoCorrectionOn}" />
-  <MenuItem Header="{Binding Texts.MenuSounds}" IsCheckable="True" IsChecked="{Binding IsSoundOn}" />
+  <MenuItem Header="{Binding Texts.MenuAutoCorrection}"
+            Padding="{StaticResource TextMargin}"
+            IsCheckable="True"
+            IsChecked="{Binding IsAutoCorrectionOn}">
+    <MenuItem.Icon>
+      <app:IconText Text="{x:Static app:InterfaceIcons.AutoCorrection}" />
+    </MenuItem.Icon>
+  </MenuItem>
+  <MenuItem Header="{Binding Texts.MenuSounds}"
+            Padding="{StaticResource TextMargin}"
+            IsCheckable="True"
+            IsChecked="{Binding IsSoundOn}">
+    <MenuItem.Icon>
+      <app:IconText Text="{x:Static app:InterfaceIcons.Sounds}" />
+    </MenuItem.Icon>
+  </MenuItem>
   <Separator />
   <MenuItem Header="{Binding Texts.MenuSettings}"
             MinHeight="{StaticResource RowHeight}"
-            Click="OnSettingsClick" />
-  <MenuItem Header="{Binding Texts.MenuExit}" MinHeight="{StaticResource RowHeight}" Click="OnExitClick" />
+            Padding="{StaticResource TextMargin}"
+            Click="OnSettingsClick">
+    <MenuItem.Icon>
+      <app:IconText Text="{x:Static app:InterfaceIcons.Settings}" />
+    </MenuItem.Icon>
+  </MenuItem>
+  <MenuItem Header="{Binding Texts.MenuExit}"
+            MinHeight="{StaticResource RowHeight}"
+            Padding="{StaticResource TextMargin}"
+            Click="OnExitClick">
+    <MenuItem.Icon>
+      <app:IconText Text="{x:Static app:InterfaceIcons.Exit}" />
+    </MenuItem.Icon>
+  </MenuItem>
 </ContextMenu>

@@ -29,4 +29,16 @@ internal static class InterfaceIcons
 
   /// <summary>A triangle with an exclamation mark: a message that needs attention.</summary>
   public const string Warning = "\uE7BA";
+
+  /// <summary>
+  /// Letters of two scripts. The keyboard already stands for the hotkeys, and an icon with a check mark in it would look
+  /// like a state.
+  /// </summary>
+  public const string AutoCorrection = "\uE8C1";
+
+  /// <summary>A gear, as for the settings of Windows.</summary>
+  public const string Settings = "\uE713";
+
+  /// <summary>A door. The power sign could also mean the computer.</summary>
+  public const string Exit = "\uF3B1";
 }
