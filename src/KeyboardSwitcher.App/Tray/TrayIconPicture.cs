@@ -7,16 +7,13 @@ namespace KeyboardSwitcher.App.Tray;
 
 /// <summary>Draws the tray icon (FR-74).</summary>
 /// <remarks>
-/// The letters are outlines that are fitted to whole pixels. Normal text output would choose its own height, and in 16
-/// pixels each lost row counts. The grey icon has dark letters and the coloured ones have white letters, so that the
-/// state is also visible without seeing the colours.
+/// The grey icon has dark letters and a border, and the coloured ones have white letters and no border, so that the state
+/// is also visible without seeing the colours. The border also separates the light grey from a light taskbar.
 /// </remarks>
 internal static class TrayIconPicture
 {
-  private const string FontName = "Segoe UI";
-
-  // Large, because the outlines are made smaller afterwards.
-  private const float FontSize = 200;
+  private static readonly Color English = Color.FromArgb(0x0B, 0x5C, 0xC4);
+  private static readonly Color Russian = Color.FromArgb(0xB4, 0x3A, 0x0A);
 
   /// <summary>Draws the icon in its real size in pixels, so that Windows does not have to scale it.</summary>
   public static Bitmap Draw(string label, TrayIconColor color, int size)
@@ -28,13 +25,19 @@ internal static class TrayIconPicture
       graphics.SmoothingMode = SmoothingMode.AntiAlias;
       graphics.PixelOffsetMode = PixelOffsetMode.Half;
 
-      var (background, text) = GetColors(color);
-      using var backgroundBrush = new SolidBrush(background);
-      using var shape = CreateShape(size);
-      graphics.FillPath(backgroundBrush, shape);
+      var (background, border, text) = GetColors(color);
+      using var borderBrush = new SolidBrush(border);
+      using var shape = CreateShape(size, 0);
+      graphics.FillPath(borderBrush, shape);
+      if (border != background)
+      {
+        using var backgroundBrush = new SolidBrush(background);
+        using var inside = CreateShape(size, GetBorderWidth(size));
+        graphics.FillPath(backgroundBrush, inside);
+      }
 
       using var textBrush = new SolidBrush(text);
-      using var letters = CreateLetters(label, size);
+      using var letters = TrayIconLetters.Create(label, size);
       graphics.FillPath(textBrush, letters);
       return bitmap;
     }
@@ -72,58 +75,26 @@ internal static class TrayIconPicture
   }
 
   /// <summary>All have a contrast of at least 4.5 to 1 between the letters and the background.</summary>
-  internal static (Color Background, Color Text) GetColors(TrayIconColor color) => color switch
+  internal static (Color Background, Color Border, Color Text) GetColors(TrayIconColor color) => color switch
   {
-    TrayIconColor.English => (Color.FromArgb(0x0B, 0x5C, 0xC4), Color.White),
-    TrayIconColor.Russian => (Color.FromArgb(0xB4, 0x3A, 0x0A), Color.White),
-    _ => (Color.FromArgb(0xA8, 0xA8, 0xA8), Color.FromArgb(0x1A, 0x1A, 0x1A)),
+    TrayIconColor.English => (English, English, Color.White),
+    TrayIconColor.Russian => (Russian, Russian, Color.White),
+    _ => (Color.FromArgb(0xD0, 0xD0, 0xD0), Color.FromArgb(0x70, 0x70, 0x70), Color.Black),
   };
 
-  private static GraphicsPath CreateShape(int size)
+  /// <summary>Whole pixels, so that the border is sharp.</summary>
+  private static int GetBorderWidth(int size) => Math.Max(1, (int)MathF.Round(size / 20f));
+
+  private static GraphicsPath CreateShape(int size, int inset)
   {
-    var diameter = size * 0.3f;
-    var end = size - diameter;
+    var diameter = (size * 0.3f) - (2 * inset);
+    var end = size - inset - diameter;
     var path = new GraphicsPath();
-    path.AddArc(0, 0, diameter, diameter, 180, 90);
-    path.AddArc(end, 0, diameter, diameter, 270, 90);
+    path.AddArc(inset, inset, diameter, diameter, 180, 90);
+    path.AddArc(end, inset, diameter, diameter, 270, 90);
     path.AddArc(end, end, diameter, diameter, 0, 90);
-    path.AddArc(0, end, diameter, diameter, 90, 90);
+    path.AddArc(inset, end, diameter, diameter, 90, 90);
     path.CloseFigure();
-    return path;
-  }
-
-  private static GraphicsPath CreateLetters(string label, int size)
-  {
-    // The height of a capital letter, and not the one of the label: "--" must not grow to the height of letters.
-    using var capital = CreateOutline("E");
-    var capitalBounds = capital.GetBounds();
-    var path = CreateOutline(label);
-    var bounds = path.GetBounds();
-
-    // Whole pixels, so that the horizontal lines at the top and the bottom are sharp.
-    var height = MathF.Round(size * 0.6f);
-    height -= (size - height) % 2;
-    var margin = MathF.Max(1, MathF.Round(size * 0.07f));
-    var scaleY = height / capitalBounds.Height;
-    var scaleX = MathF.Min(scaleY, (size - (2 * margin)) / bounds.Width);
-
-    using var matrix = new Matrix(
-      scaleX,
-      0,
-      0,
-      scaleY,
-      ((size - (bounds.Width * scaleX)) / 2) - (bounds.X * scaleX),
-      ((size - height) / 2) - (capitalBounds.Y * scaleY));
-    path.Transform(matrix);
-    return path;
-  }
-
-  private static GraphicsPath CreateOutline(string text)
-  {
-    // Unlike a font family, a font falls back to another one if this one is missing.
-    using var font = new Font(FontName, FontSize, FontStyle.Bold, GraphicsUnit.Pixel);
-    var path = new GraphicsPath(FillMode.Winding);
-    path.AddString(text, font.FontFamily, (int)font.Style, FontSize, default(PointF), StringFormat.GenericTypographic);
     return path;
   }
 }

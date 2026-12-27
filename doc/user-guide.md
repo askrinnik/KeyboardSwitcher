@@ -62,9 +62,9 @@ The icon shows the layout of the active window:
 
 | Background | Characters | Meaning |
 |---|---|---|
-| Blue | `EN` | The English layout. Automatic correction works |
-| Orange-red | `RU` | The Russian layout. Automatic correction works |
-| Grey | `EN`, `RU`, another code such as `DE`, or `--` | Automatic correction does not work now. The tooltip gives the reason |
+| Blue | `En` | The English layout. Automatic correction works |
+| Orange-red | `Ru` | The Russian layout. Automatic correction works |
+| Grey | `En`, `Ru`, another code such as `De`, or `--` | Automatic correction does not work now. The tooltip gives the reason |
 
 The reasons for a grey icon:
 

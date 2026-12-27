@@ -28,9 +28,9 @@ public sealed class TrayIconLookTests
     [.. Enum.GetValues<AutoCorrectionObstacles>().Where(obstacle => obstacle != AutoCorrectionObstacles.None)];
 
   [Theory]
-  [InlineData(FakeLayoutSystem.English, "EN", nameof(TrayIconColor.English))]
-  [InlineData(FakeLayoutSystem.Russian, "RU", nameof(TrayIconColor.Russian))]
-  [InlineData(FakeLayoutSystem.UsForRussian, "EN", nameof(TrayIconColor.English))]
+  [InlineData(FakeLayoutSystem.English, "En", nameof(TrayIconColor.English))]
+  [InlineData(FakeLayoutSystem.Russian, "Ru", nameof(TrayIconColor.Russian))]
+  [InlineData(FakeLayoutSystem.UsForRussian, "En", nameof(TrayIconColor.English))]
   [Trait("Requirement", "FR-70")]
   [Trait("Requirement", "FR-71")]
   public void From_WorkingLayoutWithoutObstacles_IsColored(int layout, string label, string color)
@@ -45,8 +45,8 @@ public sealed class TrayIconLookTests
   }
 
   [Theory]
-  [InlineData(FakeLayoutSystem.German, "DE")]
-  [InlineData(FakeLayoutSystem.Dvorak, "EN")]
+  [InlineData(FakeLayoutSystem.German, "De")]
+  [InlineData(FakeLayoutSystem.Dvorak, "En")]
   [Trait("Requirement", "FR-70")]
   [Trait("Requirement", "FR-71")]
   public void From_ForeignLayout_IsGreyAlsoBeforeTheEngineKnows(int layout, string label)
@@ -69,7 +69,7 @@ public sealed class TrayIconLookTests
   {
     var look = TrayIconLook.From(States.Create(FakeLayoutSystem.Russian, obstacle));
 
-    Assert.Equal(("RU", TrayIconColor.Grey), (look.Label, look.Color));
+    Assert.Equal(("Ru", TrayIconColor.Grey), (look.Label, look.Color));
     Assert.EndsWith(English.TrayWorksNot(GetReasons(English)[obstacle]), look.Tooltip, StringComparison.Ordinal);
   }
 
@@ -136,14 +136,14 @@ public sealed class TrayIconLookTests
   }
 
   [Theory]
-  [InlineData("de-DE", "DE")]
-  [InlineData("uk-UA", "UK")]
-  [InlineData("sr-Latn-RS", "SR")]
-  [InlineData("haw-US", "HA")]
+  [InlineData("de-DE", "De")]
+  [InlineData("uk-UA", "Uk")]
+  [InlineData("sr-Latn-RS", "Sr")]
+  [InlineData("haw-US", "Ha")]
   [InlineData("", TrayIconLook.UnknownLabel)]
   [InlineData(null, TrayIconLook.UnknownLabel)]
   [Trait("Requirement", "FR-70")]
-  public void GetCode_Language_HasTwoCharacters(string? name, string expected) =>
+  public void GetCode_Language_HasACapitalAndASmallLetter(string? name, string expected) =>
     Assert.Equal(expected, TrayIconLook.GetCode(name is null ? null : CultureInfo.GetCultureInfo(name)));
 
   /// <summary>The texts of another language can be longer.</summary>

@@ -116,8 +116,8 @@ internal sealed record TrayIconLook(string Label, TrayIconColor Color, string To
 
   private static string GetLabel(InstalledLayout? layout, Language? language) => language switch
   {
-    Language.English => "EN",
-    Language.Russian => "RU",
+    Language.English => "En",
+    Language.Russian => "Ru",
     _ => GetCode(layout?.Culture),
   };
 
@@ -128,7 +128,7 @@ internal sealed record TrayIconLook(string Label, TrayIconColor Color, string To
   internal static string GetCode(CultureInfo? culture)
   {
     var code = culture?.TwoLetterISOLanguageName;
-    return code is null or "iv" or { Length: < 2 } ? UnknownLabel : code[..2].ToUpperInvariant();
+    return code is null or "iv" or { Length: < 2 } ? UnknownLabel : char.ToUpperInvariant(code[0]) + code[1..2];
   }
 
   private static string Cut(string text, int length) =>
