@@ -187,7 +187,7 @@
     <value>Нет клавиши Pause? На некоторых ноутбуках это Fn с другой клавишей. Если её нет, выберите другое сочетание, например Ctrl+F12.</value>
   </data>
   <data name="HotkeysReset" xml:space="preserve">
-    <value>Вернуть Pause и Ctrl+Pause</value>
+    <value>Вернуть Pause и Shift+Pause</value>
   </data>
   <data name="ProgramsName" xml:space="preserve">
     <value>Программы</value>

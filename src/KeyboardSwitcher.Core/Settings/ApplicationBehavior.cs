@@ -20,8 +20,8 @@ public sealed record ApplicationBehavior
   public bool IsTerminal { get; init; }
 
   /// <summary>
-  /// Whether the hotkey for the selected text works here. In a terminal it is off by default, because Ctrl+Pause
-  /// interrupts the running command (FR-33).
+  /// Whether the hotkey for the selected text works here. In a terminal it is off by default: the conversion sends
+  /// Ctrl+C, and without a selection this interrupts the running command (FR-33).
   /// </summary>
   public bool IsSelectionHotkeyOn { get; init; } = true;
 

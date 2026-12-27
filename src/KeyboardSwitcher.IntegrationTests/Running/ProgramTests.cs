@@ -95,7 +95,7 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
 
     TestClipboard.Set((TestClipboard.Text, TestClipboard.Encode("old content")));
     Desktop.Tell("select");
-    TestInput.PressCtrlPause();
+    TestInput.PressShiftPause();
     Desktop.AssertTextAndCursor("ghbdtn |", folder.ReadLog);
     AssertLayout(English, folder);
     Assert.True(InputDesktop.WaitFor(() => TestClipboard.HasText("old content")), folder.ReadLog());
@@ -415,7 +415,7 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
     Desktop.AssertText("hello elephant ", folder.ReadLog);
     TestClipboard.Set((TestClipboard.Text, TestClipboard.Encode("zanzibar")));
     Desktop.Tell("select");
-    TestInput.PressCtrlPause();
+    TestInput.PressShiftPause();
     Desktop.AssertText("руддщ удузрфте ", folder.ReadLog);
     Desktop.Tell("focus password");
     TestInput.Type("qwjxkz ");

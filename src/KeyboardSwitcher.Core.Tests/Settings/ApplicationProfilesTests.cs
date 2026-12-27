@@ -28,7 +28,7 @@ public class ApplicationProfilesTests
   [Trait("Requirement", "FR-15")]
   [Trait("Requirement", "FR-33")]
   [Trait("Requirement", "FR-41")]
-  public void GetBehavior_KnownTerminal_IsCarefulAndKeepsCtrlPause(string process)
+  public void GetBehavior_KnownTerminal_IsCarefulAndKeepsTheSelectionHotkey(string process)
   {
     var behavior = ApplicationProfiles.Default.GetBehavior(process);
 

@@ -148,7 +148,7 @@ With the threads in the test process:
 |---|---|---|---|
 | Boundary key to the finished text (60 corrections) | 11.3 / 14.2 ms | 14.8 / 17.7 ms | 16.4 / 19.6 ms |
 | Boundary key to the confirmed layout (60 corrections) | 5.4 / 6.5 ms | 6.9 / 8.4 ms | 10.0 / 10.6 ms |
-| `Ctrl+Pause` to the converted text and the restored clipboard (40 conversions) | 38.7 / 40.7 ms | 39.5 / 42.7 ms | 40.6 / 44.7 ms |
+| Hotkey for the selected text, measured with `Ctrl+Pause`, to the converted text and the restored clipboard (40 conversions) | 38.7 / 40.7 ms | 39.5 / 42.7 ms | 40.6 / 44.7 ms |
 
 The PRD has no targets for the start, the memory and the processor time. The tests only show them:
 

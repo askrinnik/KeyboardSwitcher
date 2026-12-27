@@ -152,7 +152,7 @@ public sealed class SelectionThreadTests : IDisposable, IReplacementEvents
 
   private SelectionRequest PressHotkey()
   {
-    var key = new KeyEvent(new(0x46, IsExtended: true), 0x13, Modifiers: HotkeyModifiers.Ctrl);
+    var key = new KeyEvent(new(0x45), 0x13, Modifiers: HotkeyModifiers.Shift);
     Assert.Equal(KeyAction.Hold, _recorder.Engine.ProcessKey(key));
     return Assert.IsType<SelectionRequest>(_recorder.Requests.Take(TestContext.Current.CancellationToken));
   }

@@ -42,7 +42,8 @@ internal sealed class LiveProgram
   /// <summary>Starts everything and waits until the focused field is known.</summary>
   /// <param name="behavior">The profile of the test window.</param>
   /// <param name="process">The process name of the window that has the focus.</param>
-  public LiveProgram(ApplicationBehavior behavior, string process = TestWindow)
+  /// <param name="hotkeys">The hotkeys, or null for the default ones.</param>
+  public LiveProgram(ApplicationBehavior behavior, string process = TestWindow, HotkeySettings? hotkeys = null)
   {
     var time = TimeProvider.System;
 
@@ -57,6 +58,7 @@ internal sealed class LiveProgram
     _settings = AppSettings.Default with
     {
       Layouts = chosen,
+      Hotkeys = hotkeys ?? HotkeySettings.Default,
       Applications = ApplicationProfiles.Default.With(new(name, behavior)),
     };
     var engine = new CorrectionEngine(Configure(layouts.Current), this, this, time);

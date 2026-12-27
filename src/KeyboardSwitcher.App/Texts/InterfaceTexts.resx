@@ -190,7 +190,7 @@
     <value>No Pause key? On some notebooks it is Fn with another key. Otherwise choose another combination, for example Ctrl+F12.</value>
   </data>
   <data name="HotkeysReset" xml:space="preserve">
-    <value>Reset to Pause and Ctrl+Pause</value>
+    <value>Reset to Pause and Shift+Pause</value>
   </data>
   <data name="ProgramsName" xml:space="preserve">
     <value>Programs</value>

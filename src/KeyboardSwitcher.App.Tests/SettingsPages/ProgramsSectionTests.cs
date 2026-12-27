@@ -149,7 +149,7 @@ public sealed class ProgramsSectionTests : IDisposable
   [Trait("Requirement", "FR-36")]
   public void TerminalHint_OtherHotkey_NamesIt() => Run(() =>
   {
-    Assert.EndsWith("Ctrl+Pause goes to the program.", _section.TerminalHint, StringComparison.Ordinal);
+    Assert.EndsWith("Shift+Pause goes to the program.", _section.TerminalHint, StringComparison.Ordinal);
 
     _desk.Changes.Show(new SettingsDesk(hotkeys: ("Pause", "Ctrl+F12")).Saved);
 

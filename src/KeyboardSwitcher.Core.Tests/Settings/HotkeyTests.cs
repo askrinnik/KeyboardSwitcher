@@ -7,10 +7,10 @@ public class HotkeyTests
   [Fact]
   [Trait("Requirement", "FR-30")]
   [Trait("Requirement", "FR-33")]
-  public void Default_Hotkeys_ArePauseAndCtrlPause()
+  public void Default_Hotkeys_ArePauseAndShiftPause()
   {
     Assert.Equal("Pause", HotkeySettings.Default.ConvertWord.ToText());
-    Assert.Equal("Ctrl+Pause", HotkeySettings.Default.ConvertSelection.ToText());
+    Assert.Equal("Shift+Pause", HotkeySettings.Default.ConvertSelection.ToText());
   }
 
   [Theory]
@@ -19,6 +19,7 @@ public class HotkeyTests
   [InlineData("Shift+F1", "Shift+F1")]
   [InlineData("ScrollLock", "ScrollLock")]
   [InlineData("ctrl+PAUSE", "Ctrl+Pause")]
+  [InlineData("shift+pause", "Shift+Pause")]
   [InlineData("Shift + Alt + Ctrl + F9", "Ctrl+Alt+Shift+F9")]
   [InlineData("Ctrl+Digit1", "Ctrl+Digit1")]
   [InlineData("Alt+Backspace", "Alt+Backspace")]
@@ -104,6 +105,7 @@ public class HotkeyTests
   [Theory]
   [InlineData("Pause", false)]
   [InlineData("Ctrl+Pause", false)]
+  [InlineData("Shift+Pause", false)]
   [InlineData("ScrollLock", false)]
   [InlineData("F13", false)]
   [InlineData("Ctrl+F12", false)]

@@ -51,10 +51,10 @@ corrections, use "Correct accidental Caps Lock" in the section "General" of the 
 | Key | Action |
 |---|---|
 | `Pause` | Undo the last correction, or convert the last word. Press again to go back |
-| `Ctrl+Pause` | Convert the selected text. Not intercepted in terminals, where it stops the running command |
+| `Shift+Pause` | Convert the selected text. Off in [terminals](#terminals) |
 
 `Pause` works until you move the cursor, click, or change the window. After that, select the text and press
-`Ctrl+Pause`. You can change both keys in the settings, see [Choose other hotkeys](#choose-other-hotkeys).
+`Shift+Pause`. You can change both keys in the settings, see [Choose other hotkeys](#choose-other-hotkeys).
 
 ## Tray icon
 
@@ -168,7 +168,7 @@ none, choose another combination in the section "Hotkeys", for example `Ctrl+F12
 1. Click the button with the hotkey, or go to it with `Tab` and press `Enter`.
 2. Press the new combination. It works at once.
 
-`Esc`, `Tab` or a click elsewhere cancels. The button at the end of the section brings `Pause` and `Ctrl+Pause` back.
+`Esc`, `Tab` or a click elsewhere cancels. The button at the end of the section brings `Pause` and `Shift+Pause` back.
 
 | Combination | Possible |
 |---|---|
@@ -220,8 +220,8 @@ changed keep your settings; the others follow later versions of the application.
 Turn on "This is a terminal" for a program in which `Enter` runs a command. It is already on for the built-in terminals.
 
 - `Enter` does not correct the word. A space, `Tab` and punctuation marks still correct it as the mode says.
-- The hotkey for the selected text, `Ctrl+Pause`, goes to the program, where it can stop the running command. `Pause`
-  still converts the last word.
+- The hotkey for the selected text, `Shift+Pause`, goes to the program. To convert a text, the application sends `Ctrl+C`,
+  and if nothing is selected, this interrupts the running command. `Pause` still converts the last word.
 
 The mark does not change the mode. The mode "Normal" can correct a very clear mistake while you type the word, so before you
 press `Enter`. If you do not want that, choose "Careful", like the built-in terminals.
@@ -282,7 +282,7 @@ Two short, quiet sounds tell that the application changed text:
 | Sound | Melody | When |
 |---|---|---|
 | Automatic correction | Rises | The application corrected the layout or the letter case itself |
-| Hotkey | Falls | `Pause` or `Ctrl+Pause` changed text |
+| Hotkey | Falls | `Pause` or `Shift+Pause` changed text |
 
 There is no sound if the text did not change or if you only switch the layout. If corrections follow quickly, the new
 sound replaces the old one. The volume is the one of the application in the volume mixer of Windows.
@@ -336,17 +336,17 @@ the receiver does not answer, the data is dropped.
 
 - The application does not work in windows of programs that run as administrator.
 - Some games and programs with their own input handling may not be compatible. Set the mode "Off" for them.
-- `Ctrl+Pause` uses the clipboard and restores it:
+- `Shift+Pause` uses the clipboard and restores it:
   - Restored: text, HTML, RTF, tables as CSV or XML, bitmaps, PNG, JPEG, GIF, SVG, links and lists of files.
   - Not restored: formats that only the program that copied them understands, for example embedded objects, metafiles,
-    files inside an archive or an e-mail, and everything beyond 64 MB. After `Ctrl+Pause` a copied chart or cell range
+    files inside an archive or an e-mail, and everything beyond 64 MB. After `Shift+Pause` a copied chart or cell range
     can be pasted as a picture, a table or text, but not with its formulas.
   - What another program copies during the conversion stays on the clipboard.
   - The converted text and the restored content do not get into the clipboard history. The program that has the selected
     text copies it itself, so that text can appear there.
-- `Ctrl+Pause` converts the whole selection in one direction, chosen by most of its letters. The converted text is not
+- `Shift+Pause` converts the whole selection in one direction, chosen by most of its letters. The converted text is not
   selected afterwards. It leaves the text as it is if the selection has more than half a million characters or if the
   program needs longer than 300 ms to copy it.
 - Some editors copy the whole line if nothing is selected. In JetBrains IDEs, Sublime Text and Zed this looks like one
-  selected line with its end, so `Ctrl+Pause` does not convert that. Select the line without its end.
+  selected line with its end, so `Shift+Pause` does not convert that. Select the line without its end.
 - Some programs do not mark their password fields, so the application cannot recognise them.

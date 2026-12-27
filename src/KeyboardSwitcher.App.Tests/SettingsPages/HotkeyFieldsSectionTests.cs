@@ -25,11 +25,11 @@ public sealed class HotkeyFieldsSectionTests
     await _desk.Changes.LastChange;
 
     Assert.Equal((false, "Ctrl+F12", ""), (field.IsRecording, field.Combination, field.Message));
-    Assert.Equal(("Ctrl+F12", "Ctrl+Pause"), GetSaved());
+    Assert.Equal(("Ctrl+F12", "Shift+Pause"), GetSaved());
   }
 
   [Theory]
-  [InlineData(HotkeyKey.Pause, HotkeyModifiers.Ctrl, "Ctrl+Pause is already the other hotkey")]
+  [InlineData(HotkeyKey.Pause, HotkeyModifiers.Shift, "Shift+Pause is already the other hotkey")]
   [InlineData(HotkeyKey.L, HotkeyModifiers.Win, "Windows or most programs need Win+L")]
   [InlineData(HotkeyKey.C, HotkeyModifiers.Ctrl, "Windows or most programs need Ctrl+C")]
   [InlineData(HotkeyKey.Space, HotkeyModifiers.None, "Space is needed for typing")]
@@ -66,17 +66,33 @@ public sealed class HotkeyFieldsSectionTests
   }
 
   [Fact]
+  [Trait("Requirement", "FR-33")]
+  [Trait("Requirement", "FR-36")]
+  public async Task Record_CtrlPause_IsSavedWithoutAWarning()
+  {
+    _section.Selection.Start();
+    _section.Selection.Record(HotkeyKey.Pause, HotkeyModifiers.Ctrl);
+    await _desk.Changes.LastChange;
+
+    Assert.Equal(("Pause", "Ctrl+Pause"), GetSaved());
+    Assert.Equal((false, ""), (_section.Selection.IsError, _section.Selection.Message));
+  }
+
+  [Fact]
   [Trait("Requirement", "FR-36")]
   public async Task Reset_ChangedHotkeys_BringsBothDefaultsBack()
   {
-    var desk = new SettingsDesk(hotkeys: ("Ctrl+Pause", "Pause"));
+    var desk = new SettingsDesk(hotkeys: ("Shift+Pause", "Pause"));
     var section = new HotkeyFieldsSection(desk.Changes);
 
     section.Reset.Execute(null);
     await desk.Changes.LastChange;
 
     Assert.Equal(HotkeySettings.Default, desk.Saved.Hotkeys);
-    Assert.Equal(("Pause", "Ctrl+Pause"), (section.Word.Combination, section.Selection.Combination));
+    Assert.Equal(("Pause", "Shift+Pause"), (section.Word.Combination, section.Selection.Combination));
+    Assert.EndsWith(" Pause and Shift+Pause", section.Texts.HotkeysReset, StringComparison.Ordinal);
+    Assert.EndsWith(
+      " Pause и Shift+Pause", InterfaceTexts.For(InterfaceLanguage.Russian).HotkeysReset, StringComparison.Ordinal);
   }
 
   [Theory]

@@ -65,6 +65,9 @@ public sealed class InputDesktop : IDisposable
   /// <summary>The text of the password fields.</summary>
   internal string Passwords => Ask("passwords");
 
+  /// <summary>The shortcuts that the large field got, with the modifiers that were down.</summary>
+  internal string Shortcuts => Ask("shortcuts");
+
   /// <summary>The handle of the layout that is on in the test window.</summary>
   internal nint Layout
   {

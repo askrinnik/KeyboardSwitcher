@@ -62,9 +62,10 @@ public abstract class LiveTest : IDisposable
     SpinWait.SpinUntil(() => Stopwatch.GetElapsedTime(start).TotalMilliseconds >= milliseconds);
   }
 
-  private protected LiveProgram Start(ApplicationBehavior behavior, string process = LiveProgram.TestWindow)
+  private protected LiveProgram Start(
+    ApplicationBehavior behavior, string process = LiveProgram.TestWindow, HotkeySettings? hotkeys = null)
   {
-    _program = new(behavior, process);
+    _program = new(behavior, process, hotkeys);
     return _program;
   }
 }

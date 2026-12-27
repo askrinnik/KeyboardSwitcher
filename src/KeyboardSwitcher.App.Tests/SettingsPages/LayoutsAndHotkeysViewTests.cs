@@ -34,7 +34,7 @@ public sealed class LayoutsAndHotkeysViewTests
     Add(new(language: russian, installed: [FakeLayoutSystem.English, FakeLayoutSystem.Dvorak]), 0, "Light");
     Add(new(null, null, language: english, installed: [FakeLayoutSystem.Dvorak, FakeLayoutSystem.English]), 0, "Dark");
     Add(new(language: russian), 1, "Light");
-    Add(new(), 1, "Dark", section => section.Word.Record(HotkeyKey.Pause, HotkeyModifiers.Ctrl));
+    Add(new(), 1, "Dark", section => section.Word.Record(HotkeyKey.Pause, HotkeyModifiers.Shift));
     Add(new(language: russian, hotkeys: ("Pause", "Ctrl+B")), 1, "Light", section => section.Word.Record(HotkeyKey.C, HotkeyModifiers.Ctrl));
     Add(new(language: russian, installed: [FakeLayoutSystem.English]), 0, "HC", size: SettingsWindow.SmallestSize);
     Add(new(language: russian), 1, "HC", section => section.Word.Start(), SettingsWindow.SmallestSize);
@@ -68,13 +68,13 @@ public sealed class LayoutsAndHotkeysViewTests
   });
 
   [Theory]
-  [InlineData(InterfaceLanguage.English, "Layout for Russian", "Layout for English", "Last word: Pause", "Selected text: Ctrl+Pause")]
+  [InlineData(InterfaceLanguage.English, "Layout for Russian", "Layout for English", "Last word: Pause", "Selected text: Shift+Pause")]
   [InlineData(
     InterfaceLanguage.Russian,
     "Раскладка для русского языка",
     "Раскладка для английского языка",
     "Последнее слово: Pause",
-    "Выделенный текст: Ctrl+Pause")]
+    "Выделенный текст: Shift+Pause")]
   [Trait("Requirement", "FR-80")]
   [Trait("Requirement", "FR-81")]
   public void Controls_Language_AreNamedAndInTheOrderOfTheTabKey(
