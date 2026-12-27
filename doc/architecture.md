@@ -143,6 +143,7 @@ about two seconds more, so that the old content comes back at the right moment.
 | First menu | When the hook and the icon work and the UI thread is idle, the program creates one menu in an invisible window and throws it away (FR-75) | WPF starts its render engine and loads the theme only at the first window, which made the first click slow | The memory of the first menu is used from the start |
 | Drawing | WPF draws in software, not with the graphics card | Without an open window WPF releases the card, and each menu waited 0.1 to 0.4 s to get it again; the driver also took about 40 MB | Large animated windows would be slow; the program has none |
 | Program icon | An `.ico` file drawn by `DictionaryBuilder`, in the executable and as a WPF resource for the settings window | Reproducible, each size has its own pixels | - |
+| Interface icons | Characters of the icon fonts of Windows, one for each thing (`InterfaceIcons`) | They follow the theme and the scaling, and nothing has to be shipped | Both fonts, `Segoe Fluent Icons` and `Segoe MDL2 Assets`, must have the character |
 | Interface | WPF with the resource file of the built-in Fluent theme, `CommunityToolkit.Mvvm` (MIT) | Windows 11 look without a large library; the property `ThemeMode` does the same but is experimental | - |
 | Messages | A small window that never takes the focus; everything in it is also in the menu of the tray icon | The user goes on typing; the menu is for the keyboard and for screen readers | - |
 | Second start | A mutex marks the running program, a named event asks it to open its settings (FR-100) | Windows removes both with the process; the event keeps a request that comes too early | A program with other rights cannot be asked |
@@ -174,6 +175,8 @@ menu, settings window, offer --> new snapshot, shown at once --> thread pool: en
 - The menu and the settings window show the same snapshot and change only the value that the user changed. A change
   works without a restart, also if the file cannot be written (FR-84).
 - The settings window exists only while it is open. Its texts and those of the menu follow the language at once.
+- An option of the settings works at once. A word of a rule that cannot be saved is never dropped silently: the window
+  names it, and stays open once when the user closes it. "Exit" does not wait.
 - After the second undo of a word the engine offers a rule (FR-54). A window shows it for 20 seconds, then it stays in
   the menu for two minutes.
 - A problem that the user should know is in the menu until it is solved or answered. A window tells it once, after 5
