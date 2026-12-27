@@ -13,6 +13,8 @@ internal sealed class ConsoleWindow : IDisposable
 {
   private const string WindowClass = "ConsoleWindowClass";
 
+  private static readonly TimeSpan EndTimeout = TimeSpan.FromSeconds(10);
+
   private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("KeyboardSwitcher.");
   private readonly Process _process;
 
@@ -74,6 +76,8 @@ internal sealed class ConsoleWindow : IDisposable
       Assert.Fail($"The program in the console got no Enter. {getFacts()}");
     }
 
+    // The file has its name a moment before the other process closes it.
+    Assert.True(_process.WaitForExit(EndTimeout), "The program in the console did not end after the line.");
     return File.ReadAllText(ResultFile);
   }
 
