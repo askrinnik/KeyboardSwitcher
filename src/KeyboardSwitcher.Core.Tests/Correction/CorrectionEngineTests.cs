@@ -516,6 +516,310 @@ public class CorrectionEngineTests
     Assert.Equal("ghbdtn a", desktop.Screen);
   }
 
+  [Theory]
+  [InlineData(1, ' ', false)]
+  [InlineData(2, ' ', false)]
+  [InlineData(3, ' ', false)]
+  [InlineData(1, '\n', false)]
+  [InlineData(1, '\t', false)]
+  [InlineData(1, ' ', true)]
+  [InlineData(2, '\n', true)]
+  [InlineData(3, '\t', true)]
+  [Trait("Requirement", "FR-68")]
+  public void ChangeFocus_EditorOpensAfterTheFirstLetters_CorrectsTheWholeWord(
+    int lettersInTheGrid, char boundary, bool isCareful)
+  {
+    const string word = "ghbdtn";
+    var desktop = OpenGrid(isCareful ? Careful : null);
+
+    desktop.Type(word[..lettersInTheGrid]);
+    desktop.FocusCell(isEditor: true);
+    desktop.Type(word[lettersInTheGrid..] + boundary);
+
+    Assert.Equal("привет" + boundary, desktop.Screen);
+    Assert.Equal(FakeDesktop.CellField(isEditor: true), Assert.Single(desktop.Replacements).Field);
+    Assert.Empty(desktop.Resets);
+    Assert.False(desktop.AreKeysStuck);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-30")]
+  [Trait("Requirement", "FR-68")]
+  public void ProcessKey_PauseAfterTheEditorOpened_ConvertsTheWholeWord()
+  {
+    var desktop = OpenGrid(Manual);
+
+    desktop.Type("g");
+    desktop.FocusCell(isEditor: true);
+    desktop.Type("hbdtn");
+    desktop.Press(FakeDesktop.Pause);
+
+    Assert.Equal("привет", desktop.Screen);
+  }
+
+  /// <summary>The program has Enter already, while the worker still changes the layout.</summary>
+  [Theory]
+  [InlineData('\n')]
+  [InlineData('\t')]
+  [Trait("Requirement", "FR-14")]
+  [Trait("Requirement", "FR-68")]
+  public void ChangeFocus_GridIsReportedBeforeTheCorrectionIsDone_FinishesItAndCorrectsTheNextCell(char boundary)
+  {
+    var desktop = OpenGrid(Careful);
+    desktop.Type("g");
+    desktop.FocusCell(isEditor: true);
+    desktop.IsWorkerFast = false;
+    desktop.Type("hbdtn" + boundary);
+    Assert.True(desktop.StepWorker());
+    Assert.Equal("привет" + boundary, desktop.Screen);
+
+    desktop.FocusCell(isEditor: false);
+    desktop.Type("рудд");
+    desktop.RunWorker();
+    desktop.FocusCell(isEditor: true);
+    desktop.Type("щ" + boundary);
+    desktop.RunWorker();
+
+    Assert.Equal($"привет{boundary}hello{boundary}", desktop.Screen);
+    Assert.All(desktop.Corrections, report => Assert.Equal(InputOutcome.Completed, report.Outcome));
+    Assert.Equal(2, desktop.Corrections.Count);
+    Assert.Empty(desktop.Resets);
+    Assert.False(desktop.AreKeysStuck);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-68")]
+  public void ChangeFocus_LayoutOfTheGridWasReadBeforeTheCorrection_KeepsTheNewLayout()
+  {
+    var desktop = OpenGrid(Careful);
+    desktop.FocusCell(isEditor: true);
+    desktop.IsWorkerFast = false;
+    desktop.Type("ghbdtn\n");
+    desktop.StepWorker();
+    var observedAt = desktop.Time.GetTimestamp();
+    desktop.Time.Advance(10);
+    desktop.RunWorker();
+
+    // The report waited behind the end of the correction.
+    desktop.FocusCell(isEditor: false, observedAt: observedAt, layout: Language.English);
+    desktop.Type("руддщ ");
+    desktop.RunWorker();
+
+    Assert.Equal("привет\nhello ", desktop.Screen);
+  }
+
+  [Theory]
+  [InlineData('\n', 1)]
+  [InlineData('\n', 3)]
+  [InlineData('\t', 2)]
+  [Trait("Requirement", "FR-68")]
+  public void ChangeFocus_GridIsReportedAfterTheNextLetters_CorrectsTheWholeWord(char boundary, int letters)
+  {
+    const string word = "ghbdtn";
+    var desktop = OpenGrid(Careful);
+    desktop.FocusCell(isEditor: true);
+    desktop.Type("hello" + boundary + word[..letters]);
+
+    desktop.FocusCell(isEditor: false);
+    desktop.FocusCell(isEditor: true);
+    desktop.Type(word[letters..] + " ");
+
+    Assert.Equal($"hello{boundary}привет ", desktop.Screen);
+    Assert.Empty(desktop.Resets);
+  }
+
+  public enum OtherMove
+  {
+    ToTheGridWithoutEnter,
+    ToTheGridAfterAnOldEnter,
+    ToAnotherWorkbook,
+    ToTheFormulaBar,
+    ToTheSameWindowOfAnotherWorkbook,
+  }
+
+  [Theory]
+  [InlineData(OtherMove.ToTheGridWithoutEnter)]
+  [InlineData(OtherMove.ToTheGridAfterAnOldEnter)]
+  [InlineData(OtherMove.ToAnotherWorkbook)]
+  [InlineData(OtherMove.ToTheFormulaBar)]
+  [InlineData(OtherMove.ToTheSameWindowOfAnotherWorkbook)]
+  [Trait("Requirement", "FR-64")]
+  [Trait("Requirement", "FR-68")]
+  public void ChangeFocus_AnotherMoveThanTheOneOfACell_ForgetsTheWord(OtherMove move)
+  {
+    var desktop = OpenGrid(Manual);
+    if (move == OtherMove.ToTheGridAfterAnOldEnter)
+    {
+      desktop.Type("\n");
+    }
+
+    desktop.FocusCell(isEditor: true);
+    desktop.Type("ghbdtn");
+    switch (move)
+    {
+      case OtherMove.ToAnotherWorkbook:
+        desktop.FocusCell(isEditor: false, workbook: 200);
+        break;
+      case OtherMove.ToTheSameWindowOfAnotherWorkbook:
+        desktop.FocusCell(isEditor: true, workbook: 200);
+        break;
+      case OtherMove.ToTheFormulaBar:
+        desktop.Focus(new(108), process: "EXCEL");
+        break;
+      default:
+        desktop.FocusCell(isEditor: false);
+        break;
+    }
+
+    desktop.Press(FakeDesktop.Pause);
+
+    Assert.Equal([BufferResetReason.Focus], desktop.Resets);
+    Assert.Empty(desktop.Replacements);
+  }
+
+  /// <summary>The letter is in the next cell, but the buffer cannot tell that. The rest alone must not be corrected.</summary>
+  [Fact]
+  [Trait("Requirement", "AL-4")]
+  [Trait("Requirement", "FR-68")]
+  public void ChangeFocus_GridIsReportedAfterAnArrowAndALetter_CorrectsFromTheNextWordOn()
+  {
+    const byte right = 0x27;
+    var desktop = OpenGrid(Careful);
+    desktop.FocusCell(isEditor: true);
+    desktop.Type("hello");
+    desktop.Press(right);
+    desktop.Type("vs");
+
+    desktop.FocusCell(isEditor: false);
+    desktop.FocusCell(isEditor: true);
+    desktop.Type("ghbdtn ghbdtn ");
+
+    Assert.Equal("hellovsghbdtn привет ", desktop.Screen);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-64")]
+  [Trait("Requirement", "FR-68")]
+  public void ChangeFocus_GridWithoutEnterWhileACorrectionWaits_EndsIt()
+  {
+    var desktop = OpenGrid(Careful);
+    desktop.FocusCell(isEditor: true);
+    desktop.IsWorkerFast = false;
+    desktop.Type("ghbdtn ");
+
+    desktop.FocusCell(isEditor: false);
+    desktop.RunWorker();
+
+    Assert.Equal("ghbdtn ", desktop.Screen);
+    Assert.Equal(InputOutcome.Interrupted, Assert.Single(desktop.Corrections).Outcome);
+  }
+
+  [Fact]
+  [Trait("Requirement", "NFR-4")]
+  [Trait("Requirement", "FR-68")]
+  public void ChangeFocus_EditorOpensDuringACorrectionInTheGrid_KeepsTheTextIfItFails()
+  {
+    var desktop = OpenGrid(Careful);
+    desktop.IsWorkerFast = false;
+    desktop.Type("ghbdtn ");
+    desktop.Fail = request => request is ReplacementRequest ? InputOutcome.FocusChanged : null;
+
+    desktop.FocusCell(isEditor: true);
+    desktop.RunWorker();
+    Assert.Equal("ghbdtn ", desktop.Screen);
+    Assert.Equal(InputOutcome.FocusChanged, Assert.Single(desktop.Corrections).Outcome);
+
+    desktop.Fail = _ => null;
+    desktop.Type("ghbdtn ");
+    desktop.RunWorker();
+    Assert.Equal("ghbdtn привет ", desktop.Screen);
+    Assert.False(desktop.AreKeysStuck);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-68")]
+  public void ChangeFocus_EditorOpensDuringACorrectionInTheGrid_FinishesIt()
+  {
+    var desktop = OpenGrid(Careful);
+    desktop.IsWorkerFast = false;
+    desktop.Type("ghbdtn ");
+    desktop.StepWorker();
+
+    desktop.FocusCell(isEditor: true);
+    desktop.RunWorker();
+    desktop.Press(FakeDesktop.Pause);
+    desktop.RunWorker();
+
+    // Pause finds the word, so the buffer learned it.
+    Assert.Equal("ghbdtn ", desktop.Screen);
+    Assert.Equal(
+      [InputOutcome.Completed, InputOutcome.Completed], desktop.Corrections.Select(report => report.Outcome));
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-60")]
+  [Trait("Requirement", "FR-68")]
+  public void ChangeFocus_BackspaceOpensAnEmptyEditor_CorrectsTheNextWord()
+  {
+    var desktop = OpenGrid();
+
+    desktop.Type("\b");
+    desktop.FocusCell(isEditor: true);
+    desktop.Type("ghbdtn ");
+
+    Assert.Equal("привет ", desktop.Screen);
+  }
+
+  /// <summary>Between two windows there can be a moment without any, in which keys are not stored.</summary>
+  [Theory]
+  [InlineData(false, "привет привет ")]
+  [InlineData(true, "gsghbdtn привет ")]
+  [Trait("Requirement", "AL-4")]
+  [Trait("Requirement", "FR-68")]
+  public void ChangeFocus_NoFocusBeforeTheEditor_TrustsTheWordOnlyIfNoKeyIsMissing(bool isKeyMissing, string expected)
+  {
+    var desktop = OpenGrid(Careful);
+    desktop.Type("g");
+    desktop.Engine.ChangeFocus(
+      new(
+        FakeDesktop.CellField(isEditor: false),
+        FieldState.Unknown,
+        "EXCEL",
+        FakeDesktop.ToActive(desktop.Layout),
+        Cell: new(100, IsEditor: false)),
+      desktop.Time.GetTimestamp());
+    if (isKeyMissing)
+    {
+      desktop.Type("s");
+    }
+
+    desktop.FocusCell(isEditor: true);
+    desktop.Type(isKeyMissing ? "ghbdtn " : "hbdtn ");
+    desktop.SwitchLayout(Language.English);
+    desktop.Type("ghbdtn ");
+
+    Assert.Equal(expected, desktop.Screen);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-67")]
+  [Trait("Requirement", "FR-68")]
+  public void ProcessKey_PrintScreenInTheEditorAndReturn_KeepsTheWord()
+  {
+    var desktop = OpenGrid(Manual);
+    desktop.Type("g");
+    desktop.FocusCell(isEditor: true);
+    desktop.Type("hbdtn");
+    desktop.Press(0x2C);
+    desktop.Focus(new(7), FieldState.Text, "SnippingTool", isSnipping: true);
+
+    desktop.FocusCell(isEditor: true);
+    desktop.Press(FakeDesktop.Pause);
+
+    Assert.Equal("привет", desktop.Screen);
+    Assert.Empty(desktop.Resets);
+  }
+
   [Fact]
   [Trait("Requirement", "FR-76")]
   public void ProcessKey_AutoCorrectionTurnedOff_HotkeysWork()
@@ -973,6 +1277,21 @@ public class CorrectionEngineTests
       }
     });
     Assert.Equal(0, held);
+  }
+
+  /// <summary>A cell of Excel is selected. Its editor is not open.</summary>
+  private static FakeDesktop OpenGrid(ApplicationBehavior? behavior = null)
+  {
+    var settings = AppSettings.Default;
+    if (behavior is not null)
+    {
+      Assert.True(ProcessName.TryCreate("EXCEL", out var process));
+      settings = settings with { Applications = settings.Applications.With(new(process, behavior)) };
+    }
+
+    var desktop = new FakeDesktop(settings: settings);
+    desktop.FocusCell(isEditor: false);
+    return desktop;
   }
 
   /// <summary>A word in the wrong layout, then Print Screen and its window.</summary>

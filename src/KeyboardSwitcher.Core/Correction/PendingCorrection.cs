@@ -45,8 +45,11 @@ internal sealed class PendingCorrection
   /// <summary>The context for the next word.</summary>
   public PhraseContext Phrase { get; init; }
 
-  /// <summary>True if the focus or the cursor moved while the text was typed.</summary>
+  /// <summary>True if the focus or the cursor moved to another text while this one was typed.</summary>
   public bool IsDetached { get; set; }
+
+  /// <summary>Whether Enter or Tab is the trigger. The worker types this key after the new text.</summary>
+  public bool IsByPhraseEnd => Moment == WordMoment.EndOfWord && Character == KeyboardLayout.NoCharacter;
 
   public bool IsByHotkey => Kind != CorrectionKind.Automatic;
 }

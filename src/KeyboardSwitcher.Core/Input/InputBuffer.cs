@@ -53,10 +53,17 @@ public sealed class InputBuffer
   /// </summary>
   public bool IsWaitingForReturn { get; private set; }
 
-  private WordSlot LastSlot => _current.Length == 0 && _finished.Length > 0 ? _finished : _current;
+  /// <summary>
+  /// Whether Enter or Tab was typed since the last reset or change of the focus. In Excel this key can be the reason for
+  /// the next move of the focus, and the keys after it then belong to the next cell (FR-68).
+  /// </summary>
+  public bool IsPhraseEnded { get; private set; }
 
-  private bool IsEmpty =>
+  /// <summary>Whether a reset would forget nothing. <see cref="WordStart"/> does not count.</summary>
+  internal bool IsEmpty =>
     _current is { Length: 0, IsTooLong: false } && _boundaryLength == 0 && _current.Phrase == default;
+
+  private WordSlot LastSlot => _current.Length == 0 && _finished.Length > 0 ? _finished : _current;
 
   /// <summary>Adds a key that does not end the word.</summary>
   /// <param name="key">The key.</param>
@@ -144,6 +151,7 @@ public sealed class InputBuffer
     if (!IsWaitingForReturn)
     {
       Forget(WordStart.AfterBoundary);
+      IsPhraseEnded = true;
     }
   }
 
@@ -215,7 +223,8 @@ public sealed class InputBuffer
   /// clicks have no effect (FR-67).
   /// </summary>
   /// <param name="reason">
-  /// The reason. Report another field with <see cref="ChangeFocus"/>, which knows when the content can stay.
+  /// The reason. Report another field with <see cref="ChangeFocus"/> or <see cref="ContinueIn"/>, which know when the content
+  /// can stay.
   /// </param>
   /// <param name="start">
   /// What is known about the next key. Give <see cref="WordStart.InsideText"/> if keys were typed that the buffer did
@@ -229,6 +238,7 @@ public sealed class InputBuffer
     }
 
     _isSnippingExpected = false;
+    IsPhraseEnded = false;
     var wasEmpty = IsEmpty;
     Forget(start);
     return wasEmpty ? null : reason;
@@ -240,7 +250,10 @@ public sealed class InputBuffer
   /// </summary>
   public void PressPrintScreen() => _isSnippingExpected = !IsWaitingForReturn;
 
-  /// <summary>The focus is in a window or field now. A report of the same field again changes nothing.</summary>
+  /// <summary>
+  /// The focus is in a window or field now. Another field forgets the content (FR-64). A report of the same field again
+  /// changes nothing.
+  /// </summary>
   /// <param name="field">The field.</param>
   /// <param name="isSnippingWindow">Whether this is the window in which the user selects the area of a screenshot.</param>
   public BufferResetReason? ChangeFocus(FieldIdentity field, bool isSnippingWindow = false)
@@ -260,6 +273,26 @@ public sealed class InputBuffer
 
     _field = field;
     return Reset(BufferResetReason.Focus);
+  }
+
+  /// <summary>
+  /// The focus moved between the grid and the editor of a cell in Excel, and the text goes on there (FR-68). Only the
+  /// field is another one. The content stays, and so does the wait for a window after Print Screen (FR-66).
+  /// </summary>
+  /// <param name="field">The field that has the text now.</param>
+  /// <returns>
+  /// Null, or the reason if the content is forgotten: after the window for a screenshot only the same field continues.
+  /// </returns>
+  public BufferResetReason? ContinueIn(FieldIdentity field)
+  {
+    if (IsWaitingForReturn)
+    {
+      return ChangeFocus(field);
+    }
+
+    _field = field;
+    IsPhraseEnded = false;
+    return null;
   }
 
   /// <summary>Hides the content: typed text must not reach a log (SEC-2).</summary>

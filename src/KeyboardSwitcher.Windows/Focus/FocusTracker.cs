@@ -11,7 +11,7 @@ namespace KeyboardSwitcher.Windows.Focus;
 /// <code>
 /// event, Tab, click, regular check
 ///   |
-/// facts of Windows --> elevated, password style, console: known at once
+/// facts of Windows --> elevated, password style, console, cell of Excel: known at once
 ///   |
 /// "unknown" is reported --> question to UI Automation --> answer --> text or password
 ///                                  |
@@ -71,6 +71,11 @@ internal sealed class FocusTracker(
   private static readonly TimeSpan NeededRefreshInterval = TimeSpan.FromSeconds(1);
 
   internal const string ConsoleClass = "ConsoleWindowClass";
+
+  // The two windows of Excel that take the text of a cell (FR-68). The formula bar has another class.
+  private const string ExcelProcess = "EXCEL";
+  private const string ExcelGridClass = "EXCEL7";
+  private const string ExcelEditorClass = "EXCEL6";
 
   // Browsers of the Chromium family and Electron. The first question makes them build the information about their fields,
   // and until then the answer is only the window.
@@ -308,7 +313,8 @@ internal sealed class FocusTracker(
 
     var isConsole = facts.TopClass == ConsoleClass;
     var isSnipping = SnippingProcesses.Contains(facts.ProcessName, StringComparer.OrdinalIgnoreCase);
-    var knownState = FindKnownState(facts, isConsole);
+    var cell = FindCell(target, facts);
+    var knownState = FindKnownState(facts, isConsole, isCell: cell is not null);
     var isReturning = knownState is null && !isSnipping && IsReturning(target);
     if (!isSnipping && !isReturning)
     {
@@ -322,7 +328,8 @@ internal sealed class FocusTracker(
       FieldState.Unknown,
       isConsole ? BuiltInProfiles.ConsoleHost : facts.ProcessName,
       _current.Layout,
-      isSnipping);
+      isSnipping,
+      cell);
 
     if (isReturning)
     {
@@ -385,7 +392,7 @@ internal sealed class FocusTracker(
     return now < _returnUntil;
   }
 
-  private static FieldState? FindKnownState(WindowFacts facts, bool isConsole) =>
+  private static FieldState? FindKnownState(WindowFacts facts, bool isConsole, bool isCell) =>
     // Our own windows get no keys from the hook, and a question to them could wait for ourselves.
     facts.IsOwn ? FieldState.Unknown
     : facts.IsElevated ? FieldState.Elevated
@@ -393,7 +400,17 @@ internal sealed class FocusTracker(
 
     // A console does not tell that a program inside asks for a password.
     : isConsole ? FieldState.Text
+
+    // Neither window of a cell can be a password field. The focus moves to the editor after the first letter and back
+    // after Enter, and an answer would come only after the next letters, which would be lost (FR-68).
+    : isCell ? FieldState.Text
     : null;
+
+  private static CellPlace? FindCell(FocusTarget target, WindowFacts facts) =>
+    ExcelProcess.Equals(facts.ProcessName, StringComparison.OrdinalIgnoreCase)
+    && facts.FocusedClass is ExcelGridClass or ExcelEditorClass
+      ? new(target.TopWindow, IsEditor: facts.FocusedClass == ExcelEditorClass)
+      : null;
 
   private void LoseFocus()
   {

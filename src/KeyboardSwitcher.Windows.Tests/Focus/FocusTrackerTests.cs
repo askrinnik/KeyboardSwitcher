@@ -13,6 +13,9 @@ public class FocusTrackerTests
   private const nint Browser = 1;
   private const nint Other = 2;
   private const nint Snipping = 3;
+  private const nint Grid = 4;
+  private const nint Editor = 5;
+  private const nint Workbook = 1004;
 
   private readonly FakeTime _time = new();
   private readonly FakeFocusSystem _system = new();
@@ -574,6 +577,119 @@ public class FocusTrackerTests
     Pass(FocusTracker.LayoutInterval);
 
     Assert.Empty(_recorder.Readings);
+  }
+
+  [Theory]
+  [InlineData("EXCEL")]
+  [InlineData("excel")]
+  [Trait("Requirement", "FR-68")]
+  public void Look_GridAndEditorOfACell_AreTextAtOnceWithoutAQuestion(string process)
+  {
+    FocusCell(Grid, "EXCEL7", process);
+    Assert.Equal((new(Grid), new CellPlace(Workbook, IsEditor: false)), (Last.Field, Last.Cell));
+
+    FocusCell(Editor, "EXCEL6", process);
+    Assert.Equal((new(Editor), new CellPlace(Workbook, IsEditor: true)), (Last.Field, Last.Cell));
+
+    FocusCell(Grid, "EXCEL7", process);
+    Pass(FocusTracker.SlowInterval);
+
+    Assert.Equal([FieldState.Text, FieldState.Text, FieldState.Text], _recorder.TakeStates());
+    Assert.Equal(0, _questions.Count);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-68")]
+  public void ExpectChange_Cell_ReportsNothing()
+  {
+    FocusCell(Grid, "EXCEL7");
+    _recorder.Changes.Clear();
+
+    // Enter, Tab or a click, and the event for another cell of the same grid.
+    _tracker.ExpectChange();
+    _tracker.HandleEvent(Grid, isWindowItself: false);
+    Pass(FocusTracker.MoveTime);
+
+    Assert.Empty(_recorder.Changes);
+    Assert.Equal(0, _questions.Count);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-71")]
+  [Trait("Requirement", "FR-68")]
+  public void Look_CellOfAnElevatedExcel_IsElevated()
+  {
+    _system.Focus(
+      Grid, new() { ProcessName = "EXCEL", FocusedClass = "EXCEL7", IsElevated = true }, Workbook);
+
+    _tracker.HandleEvent(Grid, isWindowItself: true);
+
+    Assert.Equal([FieldState.Elevated], _recorder.TakeStates());
+  }
+
+  [Theory]
+  [InlineData("editor", "EXCEL6")]
+  [InlineData("EXCEL", "EXCEL<")]
+  [InlineData("EXCEL", "XLMAIN")]
+  [InlineData(null, "EXCEL7")]
+  [Trait("Requirement", "SEC-4")]
+  [Trait("Requirement", "FR-68")]
+  public void Look_WindowIsNoCell_IsAskedLikeAnyOther(string? process, string focusedClass)
+  {
+    FocusCell(Editor, focusedClass, process);
+
+    Assert.Equal(1, _questions.Count);
+    Answer(element: 0);
+
+    Assert.All(_recorder.Changes, change => Assert.Null(change.Cell));
+    Assert.Equal([FieldState.Unknown, FieldState.Text], _recorder.TakeStates());
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-68")]
+  public void Look_AnotherWindowAfterACell_HasNoCell()
+  {
+    FocusCell(Editor, "EXCEL6");
+
+    _system.Focus(Browser);
+    _tracker.HandleEvent(Browser, isWindowItself: true);
+    Answer(element: 7);
+
+    Assert.Null(Last.Cell);
+  }
+
+  /// <summary>With and without the moment in which only the top window has the focus.</summary>
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  [Trait("Requirement", "FR-67")]
+  [Trait("Requirement", "FR-68")]
+  public void Look_SnippingWindowAndBackToACell_NamesTheSameField(bool isTopWindowFirst)
+  {
+    FocusCell(Editor, "EXCEL6");
+    var before = Last;
+    _system.LoseFocus();
+    _tracker.HandleEvent(0, isWindowItself: true);
+    _system.Focus(Snipping, new() { ProcessName = "SnippingTool" });
+    _tracker.HandleEvent(Snipping, isWindowItself: true);
+    Assert.Equal((true, null), (Last.IsSnippingWindow, Last.Cell));
+    _recorder.Changes.Clear();
+
+    if (isTopWindowFirst)
+    {
+      FocusCell(Workbook, "XLMAIN");
+    }
+
+    FocusCell(Editor, "EXCEL6");
+
+    Assert.All(_recorder.Changes, change => Assert.Equal(new(Editor), change.Field));
+    Assert.Equal(before, Last);
+  }
+
+  private void FocusCell(nint window, string focusedClass, string? process = "EXCEL")
+  {
+    _system.Focus(window, new() { ProcessName = process, TopClass = "XLMAIN", FocusedClass = focusedClass }, Workbook);
+    _tracker.HandleEvent(window, isWindowItself: true);
   }
 
   private void FocusText(long element)

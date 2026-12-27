@@ -63,6 +63,9 @@ public sealed class CorrectionEngine
   private PendingCorrection? _correction;
   private bool _isReleasing;
 
+  // The grid of Excel has the focus, and its cell got letters that the buffer has forgotten (FR-68).
+  private bool _isCellBegun;
+
   // The word that was undone before its end. It is counted when it is complete.
   private bool _isUndoUncounted;
 
@@ -165,7 +168,10 @@ public sealed class CorrectionEngine
     UpdateObstacles();
   }
 
-  /// <summary>The focus moved, or more is known about the same field (FR-64, FR-67).</summary>
+  /// <summary>
+  /// The focus moved, or more is known about the same field (FR-64, FR-67). Between the grid and the editor of a cell in
+  /// Excel the text can go on (FR-68).
+  /// </summary>
   /// <param name="focus">The focus.</param>
   /// <param name="observedAt">
   /// The timestamp of the <see cref="TimeProvider"/> directly before the layout was read, see <see cref="ChangeLayout"/>.
@@ -175,23 +181,41 @@ public sealed class CorrectionEngine
     ArgumentNullException.ThrowIfNull(focus);
 
     var isSameField = focus.Field != default && focus.Field == _focus.Field;
+    var isCellMove = IsCellMove(_focus.Cell, focus.Cell);
+    var isTextContinued = isCellMove && IsTextContinued(isToEditor: focus.Cell is { IsEditor: true });
 
     // The answer tells that the field is another one than assumed. The keys before the answer went there, too, so the
     // next key can be inside a word (AL-4).
     var areKeysMissing = !isSameField
       && _focus.State == FieldState.Unknown
       && focus.State == FieldState.Text
-      && focus.Field.Window == _focus.Field.Window
+      && (focus.Field.Window == _focus.Field.Window || isCellMove)
       && _buffer.CurrentWord.Start == WordStart.InsideText;
+
+    // Escape, an arrow and a click empty the buffer before they close the editor. Letters that are there nevertheless
+    // came after them. The program forgets them, but they are in the next cell already, whose editor opens now.
+    var isCellBegun = isCellMove && !isTextContinued && !_buffer.IsEmpty;
+    areKeysMissing |= isCellBegun
+      || (_isCellBegun && isCellMove && !isTextContinued && _buffer.CurrentWord.Start == WordStart.InsideText);
+    if (!isSameField)
+    {
+      _isCellBegun = isCellBegun;
+    }
+
     _focus = focus;
     _behavior = _configuration.Settings.Applications.GetBehavior(focus.ProcessName);
-    if (!isSameField || observedAt >= _layoutKnownAt)
+
+    // A layout belongs to the thread of a window. Both windows of a cell have the same one, so an old reading is as wrong
+    // there as in the same field.
+    if ((!isSameField && !isCellMove) || observedAt >= _layoutKnownAt)
     {
       _layout = focus.Layout;
       _layoutKnownAt = observedAt;
     }
 
-    Report(_buffer.ChangeFocus(focus.Field, focus.IsSnippingWindow));
+    Report(isTextContinued
+      ? _buffer.ContinueIn(focus.Field)
+      : _buffer.ChangeFocus(focus.Field, focus.IsSnippingWindow));
     if (areKeysMissing)
     {
       Report(_buffer.Reset(BufferResetReason.Focus, WordStart.InsideText));
@@ -202,7 +226,7 @@ public sealed class CorrectionEngine
       Report(_buffer.Reset(BufferResetReason.PasswordField));
     }
 
-    if (!isSameField || focus.State is FieldState.Password or FieldState.Elevated)
+    if ((!isSameField && !isTextContinued) || focus.State is FieldState.Password or FieldState.Elevated)
     {
       Interrupt();
     }
@@ -365,8 +389,24 @@ public sealed class CorrectionEngine
   private static bool IsTextSent(InputOutcome outcome) =>
     outcome is InputOutcome.Completed or InputOutcome.LayoutNotChanged;
 
+  /// <summary>Whether the focus moved between the grid and the editor of a cell in one window of Excel (FR-68).</summary>
+  private static bool IsCellMove(CellPlace? from, CellPlace? to) =>
+    from is { } old && to is { } place && old.Workbook == place.Workbook && old.IsEditor != place.IsEditor;
+
   private static bool Matches(KeyEvent key, Hotkey hotkey) =>
     key.VirtualKey == (int)hotkey.Key && key.Modifiers == hotkey.Modifiers;
+
+  /// <summary>Whether the known text goes on after a move between the grid and the editor of a cell (FR-68).</summary>
+  /// <param name="isToEditor">
+  /// The editor opens with the text that was typed in the grid. The grid gets the focus back after Enter or Tab, and what
+  /// was typed since then belongs to the next cell. If these keys trigger a correction, the program can get them before
+  /// the engine learns that the correction is done.
+  /// </param>
+  private bool IsTextContinued(bool isToEditor) =>
+    (isToEditor || _buffer.IsPhraseEnded || _correction is { IsByPhraseEnd: true })
+
+    // Without a text it is a new field like any other: Backspace in the grid opens an empty editor.
+    && (_correction is not null || !_buffer.IsEmpty);
 
   /// <summary>Decides on one key whose turn has come.</summary>
   /// <param name="key">The key.</param>

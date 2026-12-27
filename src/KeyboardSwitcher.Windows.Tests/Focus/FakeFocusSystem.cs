@@ -18,11 +18,11 @@ internal sealed class FakeFocusSystem : IFocusSystem
 
   public FocusEventHandler? Handler { get; private set; }
 
-  /// <summary>Moves the focus into a window. Its top window has the number plus 1000.</summary>
-  public void Focus(nint window, WindowFacts? facts = null)
+  /// <summary>Moves the focus into a window. Without another number its top window has the number plus 1000.</summary>
+  public void Focus(nint window, WindowFacts? facts = null, nint? topWindow = null)
   {
     _windows[window] = facts ?? new() { ProcessName = "editor", TopClass = "Top", FocusedClass = "Field" };
-    _target = new(window, window + 1000);
+    _target = new(window, topWindow ?? window + 1000);
   }
 
   /// <summary>The top window itself has the focus, and none of its fields.</summary>
