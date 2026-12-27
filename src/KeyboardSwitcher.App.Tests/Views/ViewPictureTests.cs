@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using Xunit.Sdk;
@@ -29,4 +30,32 @@ public sealed class ViewPictureTests
         picture.AssertNoCutTexts();
       }
     });
+
+  /// <summary>Otherwise a test for closed windows would fail if its window is the first one with this theme.</summary>
+  [Theory]
+  [InlineData("Light")]
+  [InlineData("Dark")]
+  [InlineData("HC")]
+  public void LoadTheme_FirstView_LeavesTheMemory(string theme) => InterfaceThread.Run(() =>
+  {
+    var (view, resources) = ShowAndForget(theme);
+
+    ProcessMemory.Collect();
+
+    Assert.False(view.IsAlive);
+    GC.KeepAlive(resources);
+  });
+
+  // Not inlined, so that no variable of it keeps the view.
+  [MethodImpl(MethodImplOptions.NoInlining)]
+  private static (WeakReference View, ResourceDictionary Theme) ShowAndForget(string theme)
+  {
+    var view = new Border { Child = new CheckBox { Content = "Text", IsChecked = true } };
+    var resources = ViewPicture.LoadTheme(theme);
+    view.Resources.MergedDictionaries.Add(resources);
+    view.Measure(new(100, 100));
+    view.Arrange(new(0, 0, 100, 100));
+    ViewPicture.Update(view);
+    return (new(view), resources);
+  }
 }

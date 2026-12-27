@@ -39,10 +39,7 @@ internal sealed class ViewPicture
     VisualTreeHelper.SetRootDpi(view, new(scale, scale));
     if (!Themes.TryGetValue(theme, out var resources))
     {
-      resources = new()
-      {
-        Source = new($"pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.{theme}.xaml"),
-      };
+      resources = LoadTheme(theme);
       Themes.Add(theme, resources);
     }
 
@@ -50,6 +47,21 @@ internal sealed class ViewPicture
     view.Measure(size ?? new(1000, 1000));
     view.Arrange(new(size ?? view.DesiredSize));
     Update(view);
+  }
+
+  /// <summary>Loads a theme that any number of views can share.</summary>
+  /// <remarks>
+  /// Some colours of the theme refer to other ones, and such a reference keeps the first element that uses the theme. The
+  /// first view would stay in the memory as long as the theme, together with its window. An empty element takes this place.
+  /// </remarks>
+  internal static ResourceDictionary LoadTheme(string theme)
+  {
+    var resources = new ResourceDictionary
+    {
+      Source = new($"pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.{theme}.xaml"),
+    };
+    new FrameworkElement().Resources.MergedDictionaries.Add(resources);
+    return resources;
   }
 
   /// <summary>Lets the bindings and the layout finish.</summary>
