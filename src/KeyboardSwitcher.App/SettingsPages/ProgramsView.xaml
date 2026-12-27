@@ -28,8 +28,9 @@
                   Command="{Binding Add}"
                   Content="{Binding Texts.ProgramsAddButton}" />
         </Grid>
-        <pages:MessageText Margin="0,8,0,0"
-                           Style="{StaticResource MessageOrError}"
+        <pages:MessageText x:Name="NewNameMessage"
+                           Margin="0,8,0,0"
+                           IsError="{Binding IsError}"
                            Text="{Binding Message}"
                            Visibility="{Binding HasMessage, Converter={StaticResource ToVisibility}}" />
         <Button Margin="0,8,0,0"

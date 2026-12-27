@@ -26,6 +26,12 @@ internal sealed partial class ProgramsView : UserControl
       _ => ProgramList.ItemContainerGenerator.ContainerFromItem(ProgramList.SelectedItem) as ListBoxItem,
     };
     (target ?? ProgramList).Focus();
+    if (part == ProgramPart.NewName)
+    {
+      // In a small window the page has scrolled to the row, and a field that already has the keyboard does not come back.
+      NewNameMessage.BringIntoView();
+      NewNameBox.BringIntoView();
+    }
   }
 
   /// <summary>The settings of another program begin with its name.</summary>

@@ -301,7 +301,7 @@ internal sealed class ProgramsSection : SettingsSection
     if (FindEntry(process) is { } existing)
     {
       Selected = existing;
-      ShowMessage(texts => texts.ProgramsNameTwice(existing.Title));
+      Refuse(texts => texts.ProgramsNameTwice(existing.Title));
       return;
     }
 

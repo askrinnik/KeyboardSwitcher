@@ -67,7 +67,7 @@
                  Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" />
         <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding Texts.DiagnosticsAddressHint}" />
         <pages:MessageText Margin="0,8,0,0"
-                           Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                           IsError="True"
                            Text="{Binding AddressError}"
                            Visibility="{Binding HasAddressError, Converter={StaticResource ToVisibility}}" />
         <Button x:Name="RestoreButton"

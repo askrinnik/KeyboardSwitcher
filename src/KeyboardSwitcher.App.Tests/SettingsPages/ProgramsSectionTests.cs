@@ -232,7 +232,7 @@ public sealed class ProgramsSectionTests : IDisposable
 
   [Fact]
   [Trait("Requirement", "FR-42")]
-  public void Add_ProgramOfTheList_SelectsItAndChangesNothing() => Run(() =>
+  public void Add_ProgramOfTheList_IsRefusedAndSelected() => Run(() =>
   {
     _section.NewName = "DEVENV.exe";
 
@@ -240,8 +240,12 @@ public sealed class ProgramsSectionTests : IDisposable
 
     Assert.Equal("devenv", _section.Selected?.Process.Value);
     Assert.StartsWith("Visual Studio (devenv) is already in the list", _section.Message, StringComparison.Ordinal);
-    Assert.False(_section.IsError);
+    Assert.Equal((true, "DEVENV.exe"), (_section.IsError, _section.NewName));
+    Assert.Equal([ProgramPart.NewName], _focus);
     Assert.Same(ApplicationProfiles.Default, _desk.Saved.Applications);
+
+    _section.NewName = "DEVENV2.exe";
+    Assert.Equal(("", false, "devenv"), (_section.Message, _section.IsError, _section.Selected?.Process.Value));
   });
 
   [Fact]

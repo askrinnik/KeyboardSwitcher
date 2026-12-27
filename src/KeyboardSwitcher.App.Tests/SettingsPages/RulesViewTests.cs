@@ -182,6 +182,26 @@ public sealed class RulesViewTests
     Assert.Equal((false, "GitHub"), (section.IsError, ((RuleEntry)FindList(view).SelectedItem).Title));
   });
 
+  /// <summary>The same look as in the section "Programs".</summary>
+  [Fact]
+  [Trait("Requirement", "FR-58")]
+  public void Add_WordOfTheList_ShowsAnErrorUntilTheWordChanges() => InterfaceThread.Run(() =>
+  {
+    var (view, section, _) = Create();
+    section.New.Execute(null);
+    section.Word = "VS";
+    section.Add.Execute(null);
+    ViewPicture.Update(view);
+
+    var message = ViewPicture.FindVisible<MessageText>(view).Single(message => message.Text == section.Message);
+    Assert.Same(view.FindResource("SystemFillColorCriticalBrush"), message.Foreground);
+    Assert.Equal(InterfaceIcons.Warning, Assert.Single(ViewPicture.FindVisible<IconText>(message)).Text);
+
+    section.Word = "VSC";
+    ViewPicture.Update(view);
+    Assert.DoesNotContain(ViewPicture.FindVisible<MessageText>(view), message => message.IsError);
+  });
+
   [Fact]
   [Trait("Requirement", "FR-80")]
   public void List_ManyRules_CreatesOnlyTheVisibleRows() => InterfaceThread.Run(() =>

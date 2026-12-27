@@ -50,7 +50,7 @@
         </ListBox>
         <pages:MessageText Margin="0,8,0,0" Text="{Binding EmptyText}">
           <pages:MessageText.Style>
-            <Style TargetType="pages:MessageText">
+            <Style BasedOn="{StaticResource {x:Type pages:MessageText}}" TargetType="pages:MessageText">
               <Style.Triggers>
                 <Trigger Property="Text" Value="">
                   <Setter Property="Visibility" Value="Collapsed" />
@@ -74,7 +74,7 @@
                  Text="{Binding Word, UpdateSourceTrigger=PropertyChanged}" />
         <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" Text="{Binding WordHint}" />
         <pages:MessageText Margin="0,8,0,0"
-                           Style="{StaticResource MessageOrError}"
+                           IsError="{Binding IsError}"
                            Text="{Binding Message}"
                            Visibility="{Binding HasMessage, Converter={StaticResource ToVisibility}}" />
         <Button Margin="0,8,0,0"

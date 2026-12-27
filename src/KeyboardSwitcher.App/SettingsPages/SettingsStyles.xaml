@@ -1,8 +1,10 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:app="clr-namespace:KeyboardSwitcher.App"
                     xmlns:pages="clr-namespace:KeyboardSwitcher.App.SettingsPages">
   <!-- The look of all sections. The colours are the ones of the theme, so they follow Windows and the high contrast. -->
   <BooleanToVisibilityConverter x:Key="ToVisibility" />
+  <pages:UnbrokenHotkeys x:Key="UnbrokenHotkeys" />
 
   <Style x:Key="SectionTitle" TargetType="TextBlock">
     <Setter Property="FontSize" Value="24" />
@@ -137,12 +139,32 @@
     </Style.Triggers>
   </Style>
 
-  <!-- A message that gets the colour of an error when IsError of its data is true. -->
-  <Style x:Key="MessageOrError" TargetType="pages:MessageText">
+  <!-- All messages. An error has an icon too, so that it does not depend on the colour alone. -->
+  <Style TargetType="pages:MessageText">
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="pages:MessageText">
+          <DockPanel>
+            <app:IconText x:Name="Icon"
+                          Margin="0,2,8,0"
+                          VerticalAlignment="Top"
+                          DockPanel.Dock="Left"
+                          Text="{x:Static app:InterfaceIcons.Warning}"
+                          Visibility="Collapsed" />
+            <TextBlock Text="{TemplateBinding Text}" TextWrapping="Wrap" />
+          </DockPanel>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsError" Value="True">
+              <Setter TargetName="Icon" Property="Visibility" Value="Visible" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
     <Style.Triggers>
-      <DataTrigger Binding="{Binding IsError}" Value="True">
+      <Trigger Property="IsError" Value="True">
         <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-      </DataTrigger>
+      </Trigger>
     </Style.Triggers>
   </Style>
 
@@ -154,8 +176,11 @@
   <DataTemplate x:Key="SettingWithHint">
     <StackPanel Margin="4,0,0,0">
       <TextBlock Text="{Binding}" TextWrapping="Wrap" />
-      <TextBlock Style="{StaticResource Hint}"
-                 Text="{Binding Hint, RelativeSource={RelativeSource AncestorType={x:Type pages:SettingCheckBox}}}" />
+      <TextBlock AutomationProperties.Name="{Binding Hint, RelativeSource={RelativeSource AncestorType={x:Type pages:SettingCheckBox}}}"
+                 Style="{StaticResource Hint}"
+                 Text="{Binding Hint,
+                                Converter={StaticResource UnbrokenHotkeys},
+                                RelativeSource={RelativeSource AncestorType={x:Type pages:SettingCheckBox}}}" />
     </StackPanel>
   </DataTemplate>
 </ResourceDictionary>

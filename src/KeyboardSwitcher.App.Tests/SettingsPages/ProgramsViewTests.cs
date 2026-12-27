@@ -1,8 +1,10 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using KeyboardSwitcher.App.SettingsPages;
@@ -480,6 +482,132 @@ public sealed class ProgramsViewTests
 
     static IEnumerable<string> ReadNames(AutomationPeer peer) =>
       (peer.GetChildren() ?? []).SelectMany(ReadNames).Prepend(peer.GetName());
+  });
+
+  /// <summary>4.5 is the limit of WCAG 2 for text. The high contrast has the colours of this computer.</summary>
+  [Theory]
+  [InlineData("Light", false)]
+  [InlineData("Dark", false)]
+  [InlineData("HC", false)]
+  [InlineData("Light", true)]
+  [Trait("Requirement", "FR-42")]
+  [Trait("Requirement", "FR-82")]
+  public void Add_ProgramOfTheList_ShowsAnErrorUntilTheNameChanges(string theme, bool isRunningOne) => InterfaceThread.Run(() =>
+  {
+    var (view, section, _) = Create(theme: theme, running: [new("devenv", null)]);
+    if (isRunningOne)
+    {
+      ShowRunning(section);
+    }
+    else
+    {
+      ViewPicture.FindVisible<TextBox>(view).First().Text = "DEVENV.exe";
+    }
+
+    section.Add.Execute(null);
+    ViewPicture.Update(view);
+
+    var message = Assert.Single(ViewPicture.FindVisible<MessageText>(view));
+    var icon = Assert.Single(ViewPicture.FindVisible<IconText>(message));
+    var color = Assert.IsType<SolidColorBrush>(message.Foreground).Color;
+    Assert.Equal(section.Texts.ProgramsNameTwice("Visual Studio (devenv)"), message.Text);
+    Assert.Equal(InterfaceIcons.Warning, icon.Text);
+    Assert.Same(view.FindResource("SystemFillColorCriticalBrush"), message.Foreground);
+    Assert.All(ViewPicture.FindVisible<TextBlock>(message), text => Assert.Same(message.Foreground, text.Foreground));
+    Assert.InRange(ViewPicture.GetContrast(color, ((SolidColorBrush)view.Background).Color), 4.5, 21);
+
+    ViewPicture.FindVisible<TextBox>(view).First().Text = "devenv2";
+    ViewPicture.Update(view);
+    Assert.Empty(ViewPicture.FindVisible<MessageText>(view));
+  });
+
+  /// <summary>The program is near the end of a long list. In a small window the page must not scroll away from the message.</summary>
+  [Theory]
+  [InlineData(960, 680)]
+  [InlineData(700, 600)]
+  [InlineData(480, 360)]
+  [Trait("Requirement", "FR-42")]
+  public void Add_ProgramOfTheList_ShowsTheMessageAndTheRow(double width, double height) => InterfaceThread.Run(() =>
+  {
+    var (view, section, _) = Create(
+      programs: ApplicationProfiles.Create(Enumerable.Range(0, 100).Select(index => CreateProfile($"program{index:D2}")), []),
+      size: new(width, height));
+    FocusManager.SetIsFocusScope(view, true);
+    var (page, list) = (FindPage(view), FindList(view));
+    ViewPicture.FindVisible<TextBox>(view).First().Focus();
+    Assert.Null(list.ItemContainerGenerator.ContainerFromIndex(90));
+
+    section.NewName = "program90";
+    section.Add.Execute(null);
+    ViewPicture.Update(view);
+
+    var row = GetRow(list);
+    Assert.NotNull(row);
+    Assert.Equal(("program90", true), (((ProgramEntry)row.DataContext).Title, row.IsSelected));
+    var place = GetPlace(row, list);
+    Assert.InRange(place.Top, 0, list.ActualHeight);
+    Assert.InRange(place.Bottom, 0, list.ActualHeight + 1);
+    var message = GetPlace(ViewPicture.FindVisible<MessageText>(view).Single(), page);
+    Assert.InRange(message.Top, 0, page.ViewportHeight);
+    Assert.InRange(message.Bottom, 0, page.ViewportHeight);
+  });
+
+  [Fact]
+  [Trait("Requirement", "FR-42")]
+  public void Add_NewProgram_DoesNotLookLikeAnError() => InterfaceThread.Run(() =>
+  {
+    var (view, section, _) = Create();
+    section.NewName = "zzz";
+    section.Add.Execute(null);
+    ViewPicture.Update(view);
+
+    var message = Assert.Single(ViewPicture.FindVisible<MessageText>(view));
+    Assert.Equal((section.Texts.ProgramsAdded("zzz"), false), (message.Text, message.IsError));
+    Assert.Empty(ViewPicture.FindVisible<IconText>(message));
+    Assert.Equal(view.Foreground.ToString(CultureInfo.InvariantCulture), message.Foreground.ToString(CultureInfo.InvariantCulture));
+  });
+
+  [Fact]
+  [Trait("Requirement", "FR-42")]
+  public void ScreenReader_Refusal_GetsTheTextWithoutTheIcon() => InterfaceThread.Run(() =>
+  {
+    var (view, section, _) = Create();
+    section.NewName = "devenv";
+    section.Add.Execute(null);
+    ViewPicture.Update(view);
+
+    var peer = UIElementAutomationPeer.CreatePeerForElement(ViewPicture.FindVisible<MessageText>(view).Single());
+    Assert.Equal(
+      (section.Message, AutomationLiveSetting.Polite, AutomationControlType.Text),
+      (peer.GetName(), peer.GetLiveSetting(), peer.GetAutomationControlType()));
+    Assert.Null(peer.GetChildren());
+  });
+
+  /// <summary>WPF breaks a line in front of a plus. The width of the window decides where that happens.</summary>
+  [Theory]
+  [InlineData(InterfaceLanguage.English)]
+  [InlineData(InterfaceLanguage.Russian)]
+  [Trait("Requirement", "FR-80")]
+  public void TerminalHint_AnyWidth_KeepsTheHotkeyOnOneLine(InterfaceLanguage language) => InterfaceThread.Run(() =>
+  {
+    var (view, section, _) = Create(language);
+    var box = FindControls(view).OfType<SettingCheckBox>().Single();
+    var hint = ViewPicture.FindVisible<TextBlock>(box).Last();
+    var hotkey = hint.Text.IndexOf("Shift", StringComparison.Ordinal);
+
+    for (var width = 100; width < 500; width += 5)
+    {
+      hint.Width = width;
+      ViewPicture.Update(view);
+      Assert.Equal(GetTop(hotkey), GetTop(hint.Text.IndexOf("Pause", StringComparison.Ordinal)));
+    }
+
+    Assert.Equal(section.TerminalHint, hint.Text.Replace("\u2060", "", StringComparison.Ordinal));
+    Assert.DoesNotContain('\u2060', section.TerminalHint);
+    Assert.Equal(section.TerminalHint, AutomationProperties.GetHelpText(box));
+    Assert.Equal(section.TerminalHint, GetName(hint));
+
+    double GetTop(int index) => hint.ContentStart.GetPositionAtOffset(index + 1)!.GetCharacterRect(LogicalDirection.Forward).Top;
   });
 
   /// <summary>The settings are at the right of the list or below it, so a text must not name one of the places.</summary>

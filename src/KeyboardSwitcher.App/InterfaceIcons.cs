@@ -26,4 +26,7 @@ internal static class InterfaceIcons
 
   /// <summary>A curve of measured values.</summary>
   public const string Diagnostics = "\uE9D9";
+
+  /// <summary>A triangle with an exclamation mark: a message that needs attention.</summary>
+  public const string Warning = "\uE7BA";
 }

@@ -19,7 +19,7 @@
                            Content="{Binding Combination}"
                            Field="{Binding}" />
           <pages:MessageText Margin="0,8,0,0"
-                             Style="{StaticResource MessageOrError}"
+                             IsError="{Binding IsError}"
                              Text="{Binding Message}"
                              Visibility="{Binding HasMessage, Converter={StaticResource ToVisibility}}" />
         </StackPanel>

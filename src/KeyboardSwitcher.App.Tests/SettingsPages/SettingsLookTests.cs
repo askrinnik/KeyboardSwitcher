@@ -30,7 +30,7 @@ public sealed class SettingsLookTests
     Assert.All(fonts, font =>
     {
       Assert.True(new Typeface(font, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal).TryGetGlyphTypeface(out var glyphs));
-      Assert.All(icons, icon => Assert.Contains(Assert.Single(icon), glyphs.CharacterToGlyphMap));
+      Assert.All(icons.Append(InterfaceIcons.Warning), icon => Assert.Contains(Assert.Single(icon), glyphs.CharacterToGlyphMap));
     });
   });
 
