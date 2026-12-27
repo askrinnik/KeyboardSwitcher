@@ -1,14 +1,22 @@
 # KeyboardSwitcher user guide
 
-> **Not released yet.** This guide describes the planned behaviour of version 1.0. It is checked against the
-> application before the release.
+[Русская версия](user-guide.ru.md)
+
+> Version 0.1 is a first test version. It is there to try the application on other computers.
+
+In this guide, names in quotation marks are texts of the application. Names in bold type belong to Windows.
 
 ## Install and start
 
-1. Download one of the two archives from the releases page:
+You need Windows 11 on a 64-bit PC with an Intel or AMD processor (x64). You do not need administrator rights.
+
+1. Download one of the two archives from the [releases page](https://github.com/askrinnik/KeyboardSwitcher/releases).
+   Their names begin with `KeyboardSwitcher-`, the version and `win-x64`:
    - **self-contained:** larger, needs nothing else;
-   - **framework-dependent:** smaller, needs the .NET Desktop Runtime 11.
-2. Unpack it to a folder where you can write files. Settings and logs are kept in the same folder.
+   - **framework-dependent:** smaller, needs the
+     [.NET Desktop Runtime 11 for x64](https://dotnet.microsoft.com/download/dotnet/11.0).
+2. Unpack it to a folder where you can write files, for example in your documents. Settings and logs are kept in the same
+   folder. If Windows warns, see [Warnings of Windows and of an antivirus](#warnings-of-windows-and-of-an-antivirus).
 3. Exit Punto Switcher, if you use it. Two such programs disturb each other.
 4. Start `KeyboardSwitcher.exe`. An icon with the current layout appears in the tray. No window opens, and you can type.
 
@@ -27,6 +35,35 @@ running application. Two cases are different:
 To start the application with Windows, see [Autostart](#autostart). To end it, choose "Exit" in the menu of the icon.
 
 To remove it, turn off autostart in the settings, exit the application and delete the folder.
+
+### Warnings of Windows and of an antivirus
+
+The programs have no digital signature, so Windows does not know who made them. This can lead to warnings:
+
+- The browser can warn about the download. Keep the file only if it comes from the releases page of this project.
+- At the first start, Windows can show the window **Windows protected your PC**. Click **More info** and then
+  **Run anyway**.
+- To avoid this window, open the properties of the archive before you unpack it, select **Unblock** and click **OK**. If
+  there is no such box, Windows has not marked the file.
+- If **Smart App Control** is on in Windows, it can block programs without a signature completely. A rule of your
+  organization can do the same. The application then does not start on this computer.
+
+An antivirus can also react, because the application reads the keyboard and sends key presses to other programs. It needs
+both to find and correct a word. What you type stays in the memory, see [Log](#log) and [Telemetry](#telemetry). You can
+check that yourself in the [source code](https://github.com/askrinnik/KeyboardSwitcher).
+
+### Update to a newer version
+
+The application does not look for new versions itself.
+
+1. Download the new archive.
+2. Exit the application: choose "Exit" in the menu of the tray icon.
+3. In the folder of the application, delete everything except the file `settings.json` and the folder `logs`. If you put
+   your own sound files there, keep them too.
+4. Unpack the new archive, so that `KeyboardSwitcher.exe` is in the same place as before, and start it.
+
+Your settings stay, also if you change between the two kinds of archive. If the folder stays the same, autostart works
+as before.
 
 ## Automatic correction
 
@@ -83,10 +120,10 @@ menu key. `Esc` or a click elsewhere closes the menu. A left click on the icon d
 
 | Item | Action |
 |---|---|
-| Automatic correction | Turns the automatic correction on or off. The hotkeys still work when it is off |
-| Sound effects | Turns all sounds on or off |
-| Settings | Opens the settings |
-| Exit | Ends the application |
+| "Automatic correction" | Turns the automatic correction on or off. The hotkeys still work when it is off |
+| "Sound effects" | Turns all sounds on or off |
+| "Settings" | Opens the settings |
+| "Exit" | Ends the application |
 
 Open messages and the [offer of a rule](#offer-of-a-rule) stand before these items.
 
@@ -97,34 +134,35 @@ keyboard, so you can go on typing.
 
 | Message | What to do |
 |---|---|
-| Punto Switcher is running | Exit Punto Switcher and turn off its start with Windows. The button opens the startup apps of Windows |
-| Choose your layouts; A working layout is missing | Choose the layout in the section "Layouts", or add it again in Windows. Until then the application does not correct text, also not with the hotkeys |
-| No access to the keyboard | Exit the application and start it again. If that does not help, restart the computer. A security program can also be the reason |
-| The language data is missing | Files are missing or damaged. Exit the application, unpack it again into the same folder and start it. The hotkeys work also without the data |
-| The settings were not loaded | The file with the settings is damaged, so the default settings apply. The old file is kept next to it. Check the settings |
-| Some settings were not loaded | The default values apply instead of the values that are not valid. Check the settings |
-| The settings are not saved | Your changes work only until you exit. Check the free space, or move the folder of the application to a place where you can create files |
-| Some rules are not used | Change or delete the rules that the list marks "Not used" |
+| "Punto Switcher is running" | Exit Punto Switcher and turn off its start with Windows. The button opens the startup apps of Windows |
+| "Choose your layouts"; "A working layout is missing" | Choose the layout in the section "Layouts", or add it again in Windows. Until then the application does not correct text, also not with the hotkeys |
+| "No access to the keyboard" | Exit the application and start it again. If that does not help, restart the computer. A security program can also be the reason |
+| "The language data is missing" | Files are missing or damaged. Exit the application, unpack it again into the same folder and start it. The hotkeys work also without the data |
+| "The settings were not loaded" | The file with the settings is damaged or cannot be opened, so the default settings apply. A damaged file is kept as `settings.damaged-1.json` in the same folder. Check the settings |
+| "Some settings were not loaded" | The default values apply instead of the values that are not valid. Before the next change, the old file is copied to `settings.old-1.json`. Check the settings |
+| "The settings are not saved" | Your changes work only until you exit. Check the free space, or move the folder of the application to a place where you can create files |
+| "Some rules are not used" | Change or delete the rules that the list marks "Not used" |
 
 - The window appears about five seconds after the problem, because some problems solve themselves. It closes after 30
-  seconds, later while the mouse is over it, or when the problem is solved.
+  seconds, or when the problem is solved. While the mouse is over it, it stays longer, up to two minutes.
 - Each problem is told once. It is told again only if it was solved and returns, or after a new start.
 - If there are several problems, the window shows the most important one and the number of the others.
 - All messages are in the menu of the tray icon until you answer them or until the problem is solved. That is the way for
   the keyboard and for a screen reader.
-- During a full-screen program or a presentation there is no window. It comes afterwards.
+- During a full-screen program, a presentation or the first hour of a new Windows account there is no window. It comes
+  afterwards.
 
 ## Settings
 
 | Section | What you can change |
 |---|---|
-| General | Automatic correction, Caps Lock correction, interface language, autostart |
-| Layouts | Which installed layouts stand for Russian and English |
-| Hotkeys | Keys for the last word and for the selected text |
-| Programs | Mode, mark for terminals, replacement method, pause and way to switch the layout for each program |
-| Rules | Words with special treatment |
-| Sounds | Each sound and its WAV file |
-| Diagnostics | Log and telemetry |
+| "General" | Automatic correction, Caps Lock correction, interface language, autostart |
+| "Layouts" | Which installed layouts stand for Russian and English |
+| "Hotkeys" | Keys for the last word and for the selected text |
+| "Programs" | Mode, mark for terminals, replacement method, pause and way to switch the layout for each program |
+| "Rules" | Words with special treatment |
+| "Sounds" | Each sound and its WAV file |
+| "Diagnostics" | Log and telemetry |
 
 Each change works at once and is saved; there is no OK button. If the application cannot save, the window tells why and
 what helps. The change then works until you exit the application.
@@ -148,7 +186,8 @@ accessibility settings of Windows.
 
 The application switches only between one Russian and one English layout. If Windows has exactly one for a language, the
 application chooses it itself. The section "Layouts" lists the installed layouts that have all letters of the language, by
-their names in Windows. The lists follow Windows while the section is open.
+their names in Windows. A layout that you chose for one language is not in the list of the other one. The lists follow
+Windows while the section is open.
 
 | Message | What to do |
 |---|---|
@@ -173,12 +212,13 @@ none, choose another combination in the section "Hotkeys", for example `Ctrl+F12
 | Combination | Possible |
 |---|---|
 | `Pause`, `Scroll Lock`, `F1` to `F24`, alone or with other keys | Yes |
-| Letters, digits, arrows and other keys for typing | Only with `Ctrl` or `Alt` |
+| Letters, digits, `Space`, `Enter`, `Backspace`, arrows, the keys around them and the keypad | Only with `Ctrl` or `Alt` |
 | `Ctrl+Alt` with a letter, a digit or the space bar; `Alt` with a digit of the keypad | No, they type characters |
+| Punctuation marks, `Caps Lock`, `Num Lock` and other keys that are not named here | No |
 | Everything with `Win`; `Alt+Tab`, `Alt+F4`, `Ctrl+Esc` and similar | No, Windows needs them |
 | `Ctrl` with `A`, `C`, `S`, `V`, `X`, `Y`, `Z` or `Insert`; `Shift+Insert` | No, almost every program needs them |
 | The combination of the other hotkey | No |
-| Others that programs often use, for example `Ctrl+B` or `F5` | Yes, with a warning: programs no longer get them in text fields |
+| Others that programs often use, for example `Ctrl+B`, `F5` or `Insert` | Yes, with a warning: programs no longer get them in text fields |
 
 The hotkeys work in both layouts. If a letter is on different keys in your two layouts, for example with Dvorak, the hotkey
 follows the letter, like the shortcuts of Windows.
@@ -195,10 +235,10 @@ change its settings on the right. In a narrow window or with large texts, the se
 
 | Mode | Automatic correction | Hotkeys |
 |---|---|---|
-| Normal | Inside a word and at its end | Yes |
-| Careful | Only at the end of a word and only when the error is very clear | Yes |
-| Manual only | No | Yes |
-| Off | No | No |
+| "Normal" | Inside a word and at its end | Yes |
+| "Careful" | Only at the end of a word and only when the error is very clear | Yes |
+| "Manual only" | No | Yes |
+| "Off" | No | No |
 
 In programs with the mark "This is a terminal", the hotkey for the selected text does not work, see [Terminals](#terminals).
 
@@ -216,7 +256,8 @@ elsewhere closes the list. After `Esc`, more letters do not open it again until 
 `Down` key always do.
 
 The application reads the running programs only when the list opens. It shows the names of the programs, never the
-titles of their windows. A program about which Windows tells nothing is missing; enter its name.
+titles of their windows. A program without an open window, or one about which Windows tells nothing, is missing; enter
+its name.
 
 A new program has the normal mode until you choose another one. The settings belong to the name, so all programs with the
 same file name share them.
@@ -243,17 +284,17 @@ If the correction does not work well in one program, select it and change the se
 
 | Problem | Setting |
 |---|---|
-| The corrected word does not appear or has wrong characters | How the text is replaced: "Key presses" |
-| Letters of the old word stay, or the first letters of the new one are missing | Pause before the new text: 10 to 200 ms. Begin with a short one, because it makes each correction slower |
-| The layout changes late or not at all | How the layout is switched: "Shortcut of Windows" |
+| The corrected word does not appear or has wrong characters | "How the text is replaced": "Key presses" |
+| Letters of the old word stay, or the first letters of the new one are missing | "Pause before the new text": 10 to 200 ms. Begin with a short one, because it makes each correction slower |
+| The layout changes late or not at all | "How the layout is switched": "Shortcut of Windows" |
 
-Command Prompt and PowerShell have no windows of their own. For their settings, use "Windows Terminal", or "Console
-windows" for the older window without tabs. An entry with the name `cmd` or `powershell` has no effect.
+Command Prompt and PowerShell have no windows of their own. For their settings, use the entry of Windows Terminal, or
+"Console windows" for the older window without tabs. An entry with the name `cmd` or `powershell` has no effect.
 
 ### Word rules
 
-- **Do not correct:** the word stays as you typed it, both layout and letter case.
-- **Always this variant:** the word is always written as in the rule. With the rule `VS`, both `VS` and `МЫ` give
+- "Do not correct": the word stays as you typed it, both layout and letter case.
+- "Always this variant": the word is always written as in the rule. With the rule `VS`, both `VS` and `МЫ` give
   `VS`, but `мы` and `Мы` stay.
 
 The section "Rules" lists the words in alphabetical order on the left; the search field finds a part of a word. Select a
@@ -269,8 +310,8 @@ menu of the tray icon closes the window in any case.
 
 | Option | Meaning |
 |---|---|
-| Where the rule applies | To the whole word, the beginning or any part. "Always this variant" needs the whole word |
-| Tell capital and small letters apart | If it is on, the rule `VS` does not apply to `vs` |
+| "Where the rule applies" | To the whole word, the beginning or any part. "Always this variant" needs the whole word |
+| "Tell capital and small letters apart" | If it is on, the rule `VS` does not apply to `vs` |
 
 A rule has one word of at most 64 characters. A text that can never match is not saved, for example one with a space, a
 hyphen or a character that your layouts do not have. Two rules must not contradict each other or say the same, also if one
@@ -282,11 +323,14 @@ edited the settings file yourself, the list marks a rule that is "Not used" beca
 If you undo the correction of the same word twice, a small window at the tray icons offers a rule "Do not correct". It
 does not take the keyboard, so you can go on typing.
 
-- The window closes after 20 seconds, later while the mouse is over it. "No" closes it at once.
-- For two minutes, the offer is also in the menu of the tray icon, as the way for the keyboard and for a screen reader.
-- During a full-screen program or a presentation, or while a message about a problem is open, there is only the menu item.
+- The window closes after 20 seconds. While the mouse is over it, it stays longer, up to two minutes. "No" closes it at
+  once.
+- The offer is also in the menu of the tray icon, as the way for the keyboard and for a screen reader. It stays there for
+  two minutes after the window has closed.
+- During a full-screen program, a presentation or the first hour of a new Windows account, or while a message about a
+  problem is open, there is only the menu item.
 - If another of your rules corrects the word, the button shows that rule.
-- A further offer waits until you have answered the open one. Only the last one waits.
+- A further offer waits until the window closes and then takes the place of the first one. Only the last one waits.
 - The window avoids the text cursor. Some programs do not tell Windows where it is; then the window can cover it.
 
 The window shows the word, because you have to know what you agree to. Before you agree, the word is only in the memory of
@@ -298,8 +342,8 @@ Two short, quiet sounds tell that the application changed text:
 
 | Sound | Melody | When |
 |---|---|---|
-| Automatic correction | Rises | The application corrected the layout or the letter case itself |
-| Hotkey | Falls | `Pause` or `Shift+Pause` changed text |
+| "Sound of the automatic correction" | Rises | The application corrected the layout or the letter case itself |
+| "Sound of the hotkeys" | Falls | `Pause` or `Shift+Pause` changed text |
 
 There is no sound if the text did not change or if you only switch the layout. If corrections follow quickly, the new
 sound replaces the old one. The volume is the one of the application in the volume mixer of Windows.
@@ -308,9 +352,9 @@ You can turn off all sounds in the menu, and each sound in the section "Sounds".
 
 | Button | What it does |
 |---|---|
-| Play | Plays the sound, also if it is off. A second click starts it again |
-| Choose a WAV file | Uses your own file: at most 5 seconds and 4 MB, uncompressed, one or two channels, on a disk of this computer |
-| Reset to the built-in sound | Forgets your file. The file itself stays |
+| "Play" | Plays the sound, also if it is off. A second click starts it again |
+| "Choose a WAV file" | Uses your own file: at most 5 seconds and 4 MB, uncompressed, one or two channels, on a disk of this computer |
+| "Reset to the built-in sound" | Forgets your file. The file itself stays |
 
 A file that cannot be used is not saved, and the section tells why. If a file disappears later, the section shows that, and
 the application plays the built-in sound until the file is back. It looks for the file at the start, when you change the
@@ -321,15 +365,15 @@ The log gets the reason but never the path. In the settings file, a path without
 
 The log is in the folder `logs` next to the program. Each day has its own file, for example
 `keyboardswitcher-2026-12-25.log`. When a file reaches the size limit, the day goes on in
-`keyboardswitcher-2026-12-25-2.log`, up to ten files. Files older than 14 days are deleted. In the section "Diagnostics" you
-can turn the log off and change what is written, the number of days (1 to 365) and the size (1 to 100 MB); this works at
-once. A button there opens the folder.
+`keyboardswitcher-2026-12-25-2.log`. After ten full files, the log stops until the next day. Files older than 14 days
+are deleted. In the section "Diagnostics" you can turn the log off and change what is written, the number of days (1 to
+365) and the size of a file (1 to 100 MB, 10 MB at first); this works at once. A button there opens the folder.
 
 | What to write | Entries |
 |---|---|
-| Only errors | Unexpected errors, failures that stop a function or lose keys, settings that were not saved |
-| Errors and warnings | The above, other problems, corrections without the expected result, damaged settings |
-| Everything (default) | The above, start and stop, names of changed settings, every correction with its direction and duration |
+| "Only errors" | Unexpected errors, failures that stop a function or lose keys, settings that were not saved |
+| "Errors and warnings" | The above, other problems, corrections without the expected result, damaged settings |
+| "Everything" (default) | The above, start and stop, names of changed settings, every correction with its direction, the mode of the program and the duration |
 
 The log never has the text that you type, key codes, clipboard content, window titles or names of programs. Typing
 without a correction makes no entries.
@@ -338,12 +382,12 @@ without a correction makes no entries.
 
 Telemetry is for developers and is off by default. When you turn it on in the section "Diagnostics", the application
 sends durations, counters, traces of corrections and all log entries to a receiver on this computer, for example the
-Aspire Dashboard. It uses OTLP over gRPC; the default address is `http://localhost:4317`. Only `localhost`, `127.0.0.1`
-and `[::1]` are accepted; the section refuses another address with a message and keeps the old one. A new address is
-saved when you press `Enter` or leave the field, `Esc` brings the old one back. `localhost` tries IPv4 first and then
-IPv6. With `https`, Windows must trust the certificate of the receiver, and the certificate must be valid for the host
-in the address. The application does not download missing issuer certificates, so the receiver must send them. Changes
-work at once.
+Aspire Dashboard. It sends the log entries also if the log is off or has only errors. It uses OTLP over gRPC; the
+default address is `http://localhost:4317`. Only `localhost`, `127.0.0.1` and `[::1]` are accepted; the section refuses
+another address with a message and keeps the old one. A new address is saved when you press `Enter` or leave the field,
+`Esc` brings the old one back. `localhost` tries IPv4 first and then IPv6. With `https`, Windows must trust the
+certificate of the receiver, and the certificate must be valid for the host in the address. The application does not
+download missing issuer certificates, so the receiver must send them. Changes work at once.
 
 The data never has typed text, key codes, the length of a word, clipboard content or window titles. The names of
 programs are sent only if you turn on "Also send the names of programs", because they show which programs you use. If
@@ -383,6 +427,21 @@ No program is known in which the correction does not work at all. If you find on
 
 ## Checked programs
 
-The correction was tried by hand in these programs: Notepad, Word, Excel, Outlook (new), Visual Studio, Visual Studio Code,
-Windows Terminal, Google Chrome, Microsoft Edge and Telegram. The versions and the steps are in the
-[list of checks](compatibility-checks.md#checked-programs). Other programs probably work too, but nobody has checked them.
+The correction was tried by hand in these programs: Notepad, Word, Excel, Outlook (new), Visual Studio, Visual Studio
+Code, Windows Terminal, Google Chrome, Microsoft Edge and Telegram, in some of them only in parts. The versions and the
+steps are in the [list of checks](compatibility-checks.md#checked-programs). Other programs probably work too, but
+nobody has checked them.
+
+## Report a problem
+
+Write an [issue on GitHub](https://github.com/askrinnik/KeyboardSwitcher/issues), in English or in Russian. Issues are
+public, and you need a GitHub account. Say:
+
+- the version of the application, from the name of the archive, and which of the two archives you use;
+- the version of Windows, and the name and the version of the program in which it happened;
+- what you did, what you expected and what happened, and whether it happens each time;
+- your two layouts and the settings that you changed for this program.
+
+Add the log file of this day from the folder `logs`, see [Log](#log). It has no typed text, but it has the times of your
+corrections and the versions of Windows and .NET. Read it before you attach it. Do not attach `settings.json`: it has
+the words of your rules and the names of your programs. Use an invented example instead of your own text.
