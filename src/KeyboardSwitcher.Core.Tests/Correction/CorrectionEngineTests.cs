@@ -1065,6 +1065,166 @@ public class CorrectionEngineTests
     Assert.Single(desktop.Replacements);
   }
 
+  [Theory]
+  [InlineData("ghbdtn ", "привет ", Language.Russian)]
+  [InlineData("руддщ ", "hello ", Language.English)]
+  [Trait("Requirement", "FR-60")]
+  [Trait("Requirement", "FR-10")]
+  public void ProcessKey_FieldIsClearedWithMoreBackspacesThanCharacters_CorrectsEveryTime(
+    string typed, string expected, Language layout)
+  {
+    foreach (var behavior in new[] { new ApplicationBehavior(), Careful })
+    {
+      var desktop = new FakeDesktop(behavior);
+      for (var round = 0; round < 3; round++)
+      {
+        desktop.SwitchLayout(TypedKeys.LanguageOf(typed));
+        desktop.Type(new string('\b', desktop.Screen.Length + 3) + typed);
+
+        Assert.Equal(expected, desktop.Screen);
+        Assert.Equal(layout, desktop.Layout);
+      }
+
+      Assert.Equal(3, desktop.Corrections.Count);
+      Assert.False(desktop.AreKeysStuck);
+    }
+  }
+
+  [Theory]
+  [InlineData("xnj ghbdtn ", "xnj привет ")]
+  [InlineData("ver ghbdtn ", "ver привет ")]
+  [InlineData("ntcn ghbdtn ", "ntcn привет ")]
+  [InlineData("ашку руддщ ", "ашку hello ")]
+  [InlineData("xnj yt ", "xnj yt ")]
+  [Trait("Requirement", "FR-60")]
+  [Trait("Requirement", "AL-3")]
+  [Trait("Requirement", "AL-4")]
+  public void ProcessKey_ShortWordAfterMoreBackspacesThanCharacters_StaysAndTellsNothingAboutThePhrase(
+    string typed, string expected)
+  {
+    var desktop = new FakeDesktop(layout: TypedKeys.LanguageOf(typed));
+
+    desktop.Type("\b\b" + typed);
+
+    Assert.Equal(expected, desktop.Screen);
+  }
+
+  public enum MissingKeys
+  {
+    ForeignText,
+    FieldWasUnknown,
+    AnswerNamedAnotherField,
+    ReplacementFailed,
+    WorkerWasLate,
+    Recovered,
+    DeadKey,
+    NextCell,
+  }
+
+  /// <summary>A part of the word can be on the screen without the program knowing it, whatever is deleted.</summary>
+  [Theory]
+  [InlineData(MissingKeys.ForeignText)]
+  [InlineData(MissingKeys.FieldWasUnknown)]
+  [InlineData(MissingKeys.AnswerNamedAnotherField)]
+  [InlineData(MissingKeys.ReplacementFailed)]
+  [InlineData(MissingKeys.WorkerWasLate)]
+  [InlineData(MissingKeys.Recovered)]
+  [InlineData(MissingKeys.DeadKey)]
+  [InlineData(MissingKeys.NextCell)]
+  [Trait("Requirement", "FR-60")]
+  [Trait("Requirement", "AL-4")]
+  public void ProcessKey_KeysOfTheWordAreMissing_CorrectsFromTheNextWordOn(MissingKeys reason)
+  {
+    foreach (var deletion in new[] { "", "\b", "\b\b\b\b\b\b\b\b", "vs\b\b\b" })
+    {
+      var desktop = reason == MissingKeys.NextCell ? OpenGrid() : new FakeDesktop();
+      LoseKeys(desktop, reason);
+      var corrections = desktop.Corrections.Count;
+
+      desktop.Type(deletion + "ghbdtn ");
+      Assert.EndsWith("ghbdtn ", desktop.Screen, StringComparison.Ordinal);
+      Assert.Equal(corrections, desktop.Corrections.Count);
+
+      desktop.Type("ghbdtn ");
+      Assert.EndsWith("ghbdtn привет ", desktop.Screen, StringComparison.Ordinal);
+    }
+  }
+
+  /// <summary>The deletion went to the new field too, so what is left there is even less certain.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-60")]
+  [Trait("Requirement", "FR-64")]
+  public void ChangeFocus_AnswerNamesAnotherFieldAfterADeletion_CorrectsFromTheNextWordOn()
+  {
+    var desktop = new FakeDesktop();
+    desktop.Type("\b");
+    desktop.Focus(FakeDesktop.Field, FieldState.Unknown);
+    desktop.Focus(new(FakeDesktop.Field.Window, 5));
+
+    desktop.Type("ghbdtn ghbdtn ");
+
+    Assert.Equal("ghbdtn привет ", desktop.Screen);
+  }
+
+  [Theory]
+  [InlineData("ПРивет ", Language.Russian)]
+  [InlineData("GHbdtn ", Language.English, "ПРивет ")]
+  [InlineData("МЫ ", Language.Russian)]
+  [Trait("Requirement", "FR-60")]
+  [Trait("Requirement", "FR-21")]
+  [Trait("Requirement", "FR-50")]
+  public void ProcessKey_AfterMoreBackspacesThanCharacters_LetterCaseAndRulesDoNotAct(
+    string typed, Language layout, string? expected = null)
+  {
+    var desktop = new FakeDesktop(layout: layout);
+    desktop.Type(typed);
+    Assert.NotEqual(expected ?? typed, desktop.Screen);
+
+    desktop.SwitchLayout(layout);
+    desktop.Type(new string('\b', desktop.Screen.Length + 1) + typed);
+
+    Assert.Equal(expected ?? typed, desktop.Screen);
+  }
+
+  [Theory]
+  [InlineData("ghbdtn", "")]
+  [InlineData("ghbdtn ", " ")]
+  [Trait("Requirement", "FR-30")]
+  [Trait("Requirement", "FR-18")]
+  [Trait("Requirement", "FR-60")]
+  public void ProcessKey_PauseAfterACorrectionAfterADeletion_UndoesItAndBringsItBack(string typed, string after)
+  {
+    var desktop = new FakeDesktop();
+    desktop.Type("\b" + typed);
+
+    desktop.Press(FakeDesktop.Pause);
+    Assert.Equal("ghbdtn" + after, desktop.Screen);
+    Assert.Equal(Language.English, desktop.Layout);
+
+    desktop.Press(FakeDesktop.Pause);
+    Assert.Equal("привет" + after, desktop.Screen);
+
+    desktop.Press(FakeDesktop.Pause);
+    desktop.Type(" ");
+    Assert.Equal("ghbdtn" + after + " ", desktop.Screen);
+    Assert.Equal(
+      [CorrectionKind.Automatic, CorrectionKind.Undo, CorrectionKind.Manual, CorrectionKind.Manual],
+      desktop.Corrections.Select(report => report.Kind));
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-30")]
+  [Trait("Requirement", "FR-60")]
+  public void ProcessKey_PauseOnAShortWordAfterADeletion_ConvertsIt()
+  {
+    var desktop = new FakeDesktop();
+    desktop.Type("\bxnj ");
+
+    desktop.Press(FakeDesktop.Pause);
+
+    Assert.Equal("что ", desktop.Screen);
+  }
+
   [Fact]
   [Trait("Requirement", "FR-11")]
   public void ProcessKey_UserChangedTheLayoutAfterTheWord_CorrectsTheWord()
@@ -1277,6 +1437,61 @@ public class CorrectionEngineTests
       }
     });
     Assert.Equal(0, held);
+  }
+
+  /// <summary>Lets the program miss some keys of the word that the user is typing.</summary>
+  private static void LoseKeys(FakeDesktop desktop, MissingKeys reason)
+  {
+    const byte right = 0x27;
+    switch (reason)
+    {
+      case MissingKeys.ForeignText:
+        desktop.Engine.ReceiveForeignText();
+        break;
+      case MissingKeys.FieldWasUnknown:
+        desktop.Focus(new(2), FieldState.Unknown);
+        desktop.Type("vs");
+        desktop.Focus(new(2));
+        break;
+      case MissingKeys.AnswerNamedAnotherField:
+        desktop.Focus(new(2, 1), FieldState.Unknown);
+        desktop.Type("vs");
+        desktop.Focus(new(2, 5));
+        break;
+      case MissingKeys.ReplacementFailed:
+        desktop.Fail = request => request is ReplacementRequest ? InputOutcome.FocusChanged : null;
+        desktop.Type("ghbdtn");
+        Assert.Single(desktop.Corrections);
+        desktop.Fail = _ => null;
+        break;
+      case MissingKeys.WorkerWasLate:
+        desktop.IsWorkerFast = false;
+        desktop.Type("ghbdtn");
+        desktop.Time.Advance((int)CorrectionEngine.TimeLimit.TotalMilliseconds);
+        desktop.Engine.CheckTime();
+        desktop.RunWorker();
+        desktop.IsWorkerFast = true;
+        break;
+      case MissingKeys.Recovered:
+        desktop.Type("gh");
+        Assert.Empty(desktop.Engine.Recover());
+        break;
+      case MissingKeys.DeadKey:
+        desktop.SwitchLayout(null);
+        desktop.Type("gh`\b");
+        desktop.SwitchLayout(Language.English);
+        break;
+      case MissingKeys.NextCell:
+        desktop.FocusCell(isEditor: true);
+        desktop.Type("hello");
+        desktop.Press(right);
+        desktop.Type("vs");
+        desktop.FocusCell(isEditor: false);
+        desktop.FocusCell(isEditor: true);
+        break;
+      default:
+        throw new ArgumentOutOfRangeException(nameof(reason));
+    }
   }
 
   /// <summary>A cell of Excel is selected. Its editor is not open.</summary>

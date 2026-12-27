@@ -104,7 +104,8 @@ internal sealed class TypingSimulator(WorkingLayouts layouts, Decide decide, App
     PhraseContext Correct(ReadOnlySpan<KeyStroke> typed, WordMoment moment)
     {
       Span<char> text = stackalloc char[typed.Length];
-      var verdict = decide(typed, new CorrectionSituation(active, state.Phrase, moment, surroundings, mode), text);
+      var situation = new CorrectionSituation(active, state.Phrase, moment, surroundings, mode, MayBePart: state.MayBePart);
+      var verdict = decide(typed, situation, text);
       if (verdict.CorrectedTo is { } corrected)
       {
         screen = new string(text);

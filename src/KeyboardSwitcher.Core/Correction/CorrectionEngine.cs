@@ -185,18 +185,19 @@ public sealed class CorrectionEngine
     var isTextContinued = isCellMove && IsTextContinued(isToEditor: focus.Cell is { IsEditor: true });
 
     // The answer tells that the field is another one than assumed. The keys before the answer went there, too, so the
-    // next key can be inside a word (AL-4).
+    // next key can be inside a word (AL-4). After a deletion of unknown text it is not certain either what is left.
+    var isStartUncertain = _buffer.CurrentWord.Start is WordStart.InsideText or WordStart.AfterDeletion;
     var areKeysMissing = !isSameField
       && _focus.State == FieldState.Unknown
       && focus.State == FieldState.Text
       && (focus.Field.Window == _focus.Field.Window || isCellMove)
-      && _buffer.CurrentWord.Start == WordStart.InsideText;
+      && isStartUncertain;
 
     // Escape, an arrow and a click empty the buffer before they close the editor. Letters that are there nevertheless
     // came after them. The program forgets them, but they are in the next cell already, whose editor opens now.
     var isCellBegun = isCellMove && !isTextContinued && !_buffer.IsEmpty;
     areKeysMissing |= isCellBegun
-      || (_isCellBegun && isCellMove && !isTextContinued && _buffer.CurrentWord.Start == WordStart.InsideText);
+      || (_isCellBegun && isCellMove && !isTextContinued && isStartUncertain);
     if (!isSameField)
     {
       _isCellBegun = isCellBegun;
@@ -636,7 +637,8 @@ public sealed class CorrectionEngine
         word.GetSurroundings(after),
         _behavior.Mode,
         _configuration.Settings.IsLetterCaseCorrectionOn,
-        _isCapsLockOn),
+        _isCapsLockOn,
+        MayBePart: word.Start == WordStart.AfterDeletion),
       text);
 
   private void StartAutomatic(

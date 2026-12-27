@@ -27,6 +27,12 @@ public sealed record DetectionOptions
   /// <summary>A correction inside a word needs at least so many letters (FR-10).</summary>
   public int MinInsideWordLetters { get; init; } = 4;
 
+  /// <summary>
+  /// A correction of keys that can be the rest of a longer word needs a known word with at least so many letters (AL-4).
+  /// The rest of a correct word is rarely a word of the other language, and with this length almost never.
+  /// </summary>
+  public int MinPartLetters { get; init; } = 5;
+
   /// <summary>Added to the reading in the language of the previous words (AL-3).</summary>
   public double ContextBonus { get; init; } = 3;
 
@@ -91,6 +97,7 @@ public sealed record DetectionOptions
 
     // Shorter words have their own rule (AL-6), which needs the whole word.
     Check(MinInsideWordLetters > LanguageDetector.MaxShortWordLetters, nameof(MinInsideWordLetters));
+    Check(MinPartLetters > LanguageDetector.MaxShortWordLetters, nameof(MinPartLetters));
     Check(ContextBonus is >= 0 and < double.PositiveInfinity, nameof(ContextBonus));
     Check(double.IsFinite(UnknownWordMaximum), nameof(UnknownWordMaximum));
     Check(KnownWordMinimum >= UnknownWordMaximum && double.IsFinite(KnownWordMinimum), nameof(KnownWordMinimum));

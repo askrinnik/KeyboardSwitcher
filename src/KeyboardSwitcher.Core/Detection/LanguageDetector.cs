@@ -110,6 +110,11 @@ public sealed class LanguageDetector
       return false;
     }
 
+    if (situation.MayBePart && !(result is { IsKnown: true, IsPrefix: false } && result.Letters >= _options.MinPartLetters))
+    {
+      return false;
+    }
+
     if (situation.Moment == WordMoment.InsideWord)
     {
       return situation.Strictness == DetectionStrictness.Normal
@@ -145,6 +150,7 @@ public sealed class LanguageDetector
     var score = 0.0;
     var rarestWord = double.PositiveInfinity;
     var isKnown = true;
+    var isPrefix = false;
     var previousLength = 0;
     for (var i = 0; i < text.Length;)
     {
@@ -172,13 +178,11 @@ public sealed class LanguageDetector
       letters += length;
       previousLength = length;
       var isUnfinished = moment == WordMoment.InsideWord && i == text.Length;
-      var isWordKnown = isUnfinished
-        ? TryRatePrefix(model, word, out var wordScore)
-        : TryRateWord(model, word, out wordScore);
-      isKnown &= isWordKnown;
-      if (!isWordKnown)
+      if (!TryRateWord(model, word, out var wordScore))
       {
-        wordScore = RateUnknown(model.Trigrams, word, isUnfinished);
+        isPrefix = isUnfinished && model.Words.HasPrefix(word);
+        isKnown &= isPrefix;
+        wordScore = isPrefix ? _options.KnownWordMinimum : RateUnknown(model.Trigrams, word, isUnfinished);
       }
 
       score += wordScore;
@@ -186,8 +190,8 @@ public sealed class LanguageDetector
     }
 
     return letters > 0
-      ? new Reading(score, letters, isKnown, rarestWord)
-      : new Reading(score + _options.UnknownWordMaximum, 0, IsKnown: false, _options.UnknownWordMaximum);
+      ? new Reading(score, letters, isKnown, isPrefix, rarestWord)
+      : new Reading(score + _options.UnknownWordMaximum, 0, IsKnown: false, IsPrefix: false, _options.UnknownWordMaximum);
   }
 
   /// <summary>Returns the penalty of the characters around the words.</summary>
@@ -227,17 +231,6 @@ public sealed class LanguageDetector
     score = Math.Max(info.LogFrequency, minimum);
 
     return isKnown;
-  }
-
-  private bool TryRatePrefix(LanguageModel model, ReadOnlySpan<char> prefix, out double score)
-  {
-    if (TryRateWord(model, prefix, out score))
-    {
-      return true;
-    }
-
-    score = _options.KnownWordMinimum;
-    return model.Words.HasPrefix(prefix);
   }
 
   private double RateUnknown(TrigramModel trigrams, ReadOnlySpan<char> word, bool isUnfinished)
@@ -289,6 +282,7 @@ public sealed class LanguageDetector
   /// The dictionary has the word, or inside a word the dictionary has a word that continues it. It is false if digits
   /// or symbols stand next to the letters.
   /// </param>
+  /// <param name="IsPrefix">Whether the last word is only the beginning of a word of the dictionary.</param>
   /// <param name="RarestWord">The lowest score of its words, without the marks.</param>
-  private readonly record struct Reading(double Score, int Letters, bool IsKnown, double RarestWord);
+  private readonly record struct Reading(double Score, int Letters, bool IsKnown, bool IsPrefix, double RarestWord);
 }
