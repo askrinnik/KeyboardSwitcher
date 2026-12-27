@@ -173,4 +173,33 @@ One row for each program and version. "Settings" names what had to be changed fo
 | 2026-12-27 | Windows 11 desktop | S3, S4 | OK | default | - |
 | 2026-12-27 | Windows 11 desktop | S1, S2, S5 to S7: not tested yet | - | - | - |
 
-The programs with the result "OK" are the list of checked programs of NFR-7.
+Before version 0.1 the hotkey for the selected text was `Ctrl+Pause`. The rows of 2026-12-27 checked B6 and B7 with it. Since
+then only the keys have changed, to `Shift+Pause`; the input tests cover them in the test window.
+
+## Checked programs
+
+The list of NFR-7: the programs in which the correction worked, with their default settings. "In parts" means that not every
+step of the section was done.
+
+| Program | Version | Checked |
+|---|---|---|
+| Notepad | 11.2609.11.0 | Completely |
+| Word | 16.0.20625.20254 | Completely |
+| Excel | 16.0.20625.20254 | Completely, but the selected text in a cell is open |
+| Outlook (new) | 1.2026.1207.200 | Completely |
+| Visual Studio Community 2026 | 18.13.12514.329 | In parts |
+| Visual Studio Code | 1.149.0 | In parts |
+| Windows Terminal | 1.25.3131.0 | In parts |
+| Google Chrome | 159.0.8154.113 | Address bar and search fields |
+| Microsoft Edge | 159.0.4402.78 | Address bar and search fields |
+| Telegram | 7.5.4.0 | Completely |
+
+## Open checks
+
+| Steps | What is missing |
+|---|---|
+| B6, B7 | A cell of Excel in the edit mode (`F2`) |
+| D1, D2, D4, D6, D8, D9 | Done only as a part of general use, not step by step |
+| S1, S2, S5, S6 | Not done yet. S6 needs a released version |
+| S7 | Not planned. The unit tests check the names that a screen reader gets, not its speech |
+| G1 to G5 | Not possible yet |
