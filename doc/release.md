@@ -1,16 +1,16 @@
 # How to make a release
 
-`eng/Build-Release.ps1` builds both variants, packs them and checks the archives. The owner publishes the release.
-
-You need Windows x64, PowerShell 7.4 or later, the .NET SDK of `global.json` and, for the draft, the GitHub CLI.
+A version tag starts the workflow `release.yml`. It runs `eng/Build-Release.ps1`, which builds both variants, packs them
+and checks the archives, and prepares a draft on GitHub (CI-5). The owner tests the draft and publishes it.
 
 ## Steps
 
-The example is for version 0.1.0.
+The example is for version 0.2.0.
 
-1. Choose the version: three numbers, for example `0.1.0`. No file holds it. The script gets it as a parameter, and the
-   tag records it.
-2. Take the up-to-date `main` without local changes, and check that CI is green for this commit:
+1. Choose the version: three numbers, for example `0.2.0`. No file holds it. The tag records it, and the script gets it
+   as a parameter.
+2. Take the up-to-date `main` without local changes, and check that CI is green for this commit. The workflow does not
+   check that:
 
    ```shell
    git switch main
@@ -19,36 +19,46 @@ The example is for version 0.1.0.
    gh run list --branch main --limit 3
    ```
 
-3. Create the tag `vX.Y.Z`:
+3. Create the tag `vX.Y.Z` and push it:
 
    ```shell
-   git tag -a v0.1.0 -m "KeyboardSwitcher 0.1.0"
+   git tag -a v0.2.0 -m "KeyboardSwitcher 0.2.0"
+   git push origin v0.2.0
    ```
 
-4. Build the release:
+4. Wait for the workflow. It creates the draft with both archives and `SHA256SUMS.txt`:
 
    ```shell
-   pwsh -NoProfile -File eng/Build-Release.ps1 -Version 0.1.0
+   gh run list --workflow release.yml --limit 1
    ```
 
-   The result is in `artifacts/release/0.1.0`: two archives and `SHA256SUMS.txt`. `-OutputPath` chooses another folder.
-   If something is wrong, the script writes the problem, ends with exit code 1 and leaves no archives. Do not publish a
-   build with the warning about uncommitted changes.
+   It stops without a draft if the commit is not on `main`, a release or a draft for the tag exists already, or a check of
+   the script fails. A version that starts with 0 becomes a pre-release.
+5. Read the notes of the draft. The first part comes from `eng/release-notes.md`, the list of changes from GitHub. Add the
+   known limits.
+6. Test the archives by hand, see [What is checked](#what-is-checked).
+7. The owner publishes the draft. Until then only people with write access see it.
 
-5. Test the archives by hand, see [What is checked](#what-is-checked).
-6. Push the tag and create the draft:
+If something is wrong before step 7, delete the draft and the tag, fix the problem and start again:
 
-   ```shell
-   git push origin v0.1.0
-   gh release create v0.1.0 --draft --verify-tag --title "KeyboardSwitcher 0.1.0" --notes-file <file with the notes> artifacts/release/0.1.0/KeyboardSwitcher-0.1.0-win-x64-framework-dependent.zip artifacts/release/0.1.0/KeyboardSwitcher-0.1.0-win-x64-self-contained.zip artifacts/release/0.1.0/SHA256SUMS.txt
-   ```
+```shell
+gh release delete v0.2.0 --cleanup-tag
+git tag -d v0.2.0
+```
 
-   Add `--prerelease` for a test version. The notes say which archive to take, what changed and that the program is not
-   signed.
-7. The owner reads the draft on GitHub and publishes it. Until then only people with write access see it.
+Do not move a tag of a published release: make a new version.
 
-If a test fails before step 6, delete the local tag with `git tag -d v0.1.0`, fix the problem and start again. Do not move
-a tag of a published release: make a new version.
+## Build on your own computer
+
+You need Windows x64, PowerShell 7.4 or later and the .NET SDK of `global.json`:
+
+```shell
+pwsh -NoProfile -File eng/Build-Release.ps1 -Version 0.2.0
+```
+
+The result is in `artifacts/release/0.2.0`: two archives and `SHA256SUMS.txt`. `-OutputPath` chooses another folder. If
+something is wrong, the script writes the problem, ends with exit code 1 and leaves no archives. Do not publish a build
+with the warning about uncommitted changes.
 
 ## What is checked
 
