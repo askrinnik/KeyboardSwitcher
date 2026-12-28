@@ -69,7 +69,7 @@ Section 12 of the PRD. "Proven" means: by the named proofs, with the limits abov
 | CI-1 | It is a setting of GitHub Actions | `ci.yml` runs for each pull request to `main` and each push to `main` |
 | CI-2 | It is a setting of the repository on GitHub | The branch protection of `main` requires `build-test` and `input-tests`. The owner may push directly |
 | CI-3 | It is a setting of GitHub Actions | The jobs `input-tests-part` and `input-tests` in `ci.yml` |
-| CI-5 | Only a real version tag shows it | Open until the first tag. See [release.md](release.md) |
+| CI-5 | Only a real version tag shows it | `release.yml`. Open until the first tag that starts it. See [release.md](release.md) |
 | TST-1 | It is a rule about the tests themselves | The rows of FR-1 to FR-24, FR-50 to FR-68, AL-1 to AL-6 and CFG-1 to CFG-2 have unit tests |
 | TST-4 | People do it by hand | [Checked programs](compatibility-checks.md#checked-programs) and [Open checks](compatibility-checks.md#open-checks) |
 

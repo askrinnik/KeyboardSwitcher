@@ -1,0 +1,65 @@
+name: Release
+
+# A version tag builds both variants and prepares a draft. The owner reads and publishes it, see doc/release.md.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    name: draft
+    runs-on: windows-latest
+    timeout-minutes: 15
+    # Only this job may write, and only its GitHub CLI steps get the token.
+    permissions:
+      contents: write
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+      DOTNET_NOLOGO: "true"
+      TAG: ${{ github.ref_name }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The next step needs the history of main.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check that the commit is on main
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          if ($LASTEXITCODE -ne 0) { throw "The commit of the tag $env:TAG is not on main." }
+      - name: Check that the version has no release yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The list has drafts too. A second draft for the same tag would be confusing.
+          $tags = gh release list --repo $env:GITHUB_REPOSITORY --limit 1000 --json tagName --jq '.[].tagName'
+          if ($LASTEXITCODE -ne 0) { throw 'The list of the releases is not available.' }
+          if ($tags -contains $env:TAG) { throw "A release or a draft for $env:TAG exists already. Nothing was changed." }
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build and check both variants
+        run: ./eng/Build-Release.ps1 -Version $env:TAG.Substring(1) -OutputPath "$env:RUNNER_TEMP/release"
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = $env:TAG.Substring(1)
+          $files = (Get-ChildItem -LiteralPath "$env:RUNNER_TEMP/release" -File).FullName
+          if ($files.Count -ne 3) { throw "Expected two archives and the checksums, found $($files.Count) files." }
+          $options = @('--draft', '--verify-tag', '--generate-notes', '--title', "KeyboardSwitcher $version")
+          $options += '--notes-file', 'eng/release-notes.md'
+          # A version before 1.0 is a test version.
+          if ($version.StartsWith('0.')) { $options += '--prerelease' }
+          gh release create $env:TAG @files @options --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE -ne 0) { throw 'The draft was not created.' }
