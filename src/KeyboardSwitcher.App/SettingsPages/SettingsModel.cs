@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.App.Texts;
 using KeyboardSwitcher.Core.Rules;
+using KeyboardSwitcher.Core.Settings;
 
 namespace KeyboardSwitcher.App.SettingsPages;
 
@@ -27,6 +28,9 @@ internal sealed class SettingsModel : ObservableObject, IDisposable
 
   /// <summary>Tells a screen reader which voice it needs.</summary>
   public XmlLanguage Language => XmlLanguage.GetLanguage(Texts.Culture.IetfLanguageTag);
+
+  /// <summary>The remembered size of the window (FR-85).</summary>
+  public WindowSettings Window => _changes.Settings.Window;
 
   public IReadOnlyList<SettingsSection> Sections { get; }
 
@@ -93,6 +97,15 @@ internal sealed class SettingsModel : ObservableObject, IDisposable
     }
 
     return true;
+  }
+
+  /// <summary>Remembers the size of the window. If that fails, the user gets no message, because it is no real loss.</summary>
+  public void SaveWindow(WindowSettings window)
+  {
+    if (window != Window)
+    {
+      _changes.Apply(settings => settings with { Window = window }, isQuiet: true);
+    }
   }
 
   /// <summary>Called when the user comes to the window.</summary>

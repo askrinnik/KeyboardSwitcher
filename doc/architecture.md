@@ -177,6 +177,9 @@ menu, settings window, offer --> new snapshot, shown at once --> thread pool: en
 - The menu and the settings window show the same snapshot and change only the value that the user changed. A change
   works without a restart, also if the file cannot be written (FR-84).
 - The settings window exists only while it is open. Its texts and those of the menu follow the language at once.
+- When the window closes, its size and the maximised state go into `settings.json` (FR-85), in units that depend neither on
+  the scaling nor on larger texts. Only a length that the user changed is new, so a small monitor does not shrink the
+  window for the others. This change does not reach the engine or the log, and an error gives no message.
 - An option of the settings works at once. A word of a rule that cannot be saved is never dropped silently: the window
   names it, and stays open once when the user closes it. "Exit" does not wait.
 - After the second undo of a word the engine offers a rule (FR-54). A window shows it for 20 seconds, then it stays in

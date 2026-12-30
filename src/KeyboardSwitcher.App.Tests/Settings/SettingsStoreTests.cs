@@ -210,6 +210,33 @@ public sealed class SettingsStoreTests : IDisposable
     Assert.Contains("settings.old-1.json", FileNames());
   }
 
+  /// <summary>The first line is the file of the version before, which had no window.</summary>
+  [Theory]
+  [InlineData("", 960, 680, false)]
+  [InlineData(""", "window": null""", 960, 680, false)]
+  [InlineData(""", "window": {}""", 960, 680, false)]
+  [InlineData(""", "window": { "width": 1200, "height": 700, "isMaximized": true }""", 1200, 700, true)]
+  [InlineData(""", "window": { "width": 480, "height": 20000 }""", 480, 20000, false)]
+  [InlineData(""", "window": 5""", 960, 680, false, "window")]
+  [InlineData(""", "window": { "width": 479, "height": 700, "isMaximized": true }""", 960, 680, true, "window.width")]
+  [InlineData(""", "window": { "width": 1200, "height": -700 }""", 960, 680, false, "window.height")]
+  [InlineData(""", "window": { "width": 1200.5, "height": 20001 }""", 960, 680, false, "window.width", "window.height")]
+  [InlineData(""", "window": { "width": 1e99, "height": "700" }""", 960, 680, false, "window.width", "window.height")]
+  [InlineData(""", "window": { "width": 1200, "height": 700, "isMaximized": 1 }""", 1200, 700, false, "window.isMaximized")]
+  [Trait("Requirement", "FR-85")]
+  [Trait("Requirement", "CFG-2")]
+  public void Load_SizeOfTheWindow_IsNormalIfItIsMissingOrImpossible(
+    string window, int width, int height, bool isMaximized, params string[] problems)
+  {
+    File.WriteAllText(FilePath, $$"""{ "schemaVersion": 1, "isAutoCorrectionOn": false{{window}} }""");
+
+    var result = _store.Load();
+
+    Assert.Equal(new() { Width = width, Height = height, IsMaximized = isMaximized }, result.Settings.Window);
+    Assert.Equal(problems, result.Problems.Select(problem => problem.Setting));
+    Assert.Equal((SettingsLoadStatus.Loaded, false), (result.Status, result.Settings.IsAutoCorrectionOn));
+  }
+
   [Theory]
   [InlineData("layouts", """{ "russian": "00000409", "english": "00000409" }""", SettingsProblemReason.Duplicate)]
   [InlineData("hotkeys", """{ "convertWord": "Shift+Pause" }""", HotkeyError.UsedTwice)]
@@ -415,6 +442,7 @@ public sealed class SettingsStoreTests : IDisposable
       Sounds = new SoundSettings { IsOn = false, AutoCorrection = new(false, first), Hotkey = new(false, second) },
       Log = new LogSettings { IsOn = false, Level = LogSeverity.Error, DaysToKeep = 3, FileSizeLimitMegabytes = 50 },
       Telemetry = new TelemetrySettings { IsOn = true, Address = address, AreProcessNamesAllowed = true },
+      Window = new WindowSettings { Width = 1200, Height = 700, IsMaximized = true },
     };
   }
 

@@ -19,7 +19,8 @@ internal sealed record SettingsDocument(
   IReadOnlyList<WordRuleSection> WordRules,
   SoundsSection Sounds,
   LogSection Log,
-  TelemetrySection Telemetry);
+  TelemetrySection Telemetry,
+  WindowSection Window);
 
 internal sealed record LayoutsSection(string? Russian, string? English);
 
@@ -41,5 +42,7 @@ internal sealed record SoundsSection(bool IsOn, SoundEventSection AutoCorrection
 internal sealed record SoundEventSection(bool IsOn, string? File);
 
 internal sealed record LogSection(bool IsOn, LogSeverity Level, int DaysToKeep, int FileSizeLimitMegabytes);
+
+internal sealed record WindowSection(int Width, int Height, bool IsMaximized);
 
 internal sealed record TelemetrySection(bool IsOn, string Address, bool AreProcessNamesAllowed);

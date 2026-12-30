@@ -65,7 +65,6 @@ Section 12 of the PRD. "Proven" means: by the named proofs, with the limits abov
 
 | Requirement | Why there is no test | Other proof |
 |---|---|---|
-| FR-85 | The settings window does not remember its size yet | Open until #155 |
 | DEP-4 | It is a rule for the maintenance and not a behaviour of the program | Follow [release.md](release.md) when .NET gets a security update |
 | CI-1 | It is a setting of GitHub Actions | `ci.yml` runs for each pull request to `main` and each push to `main` |
 | CI-2 | It is a setting of the repository on GitHub | The branch protection of `main` requires `build-test` and `input-tests`. The owner may push directly |
@@ -182,6 +181,7 @@ Section 12 of the PRD. "Proven" means: by the named proofs, with the limits abov
 | FR-82 | The windows are readable in light, dark and high contrast. The change of the theme while a window is open is not tested | Unit: `AllWindowsTests`, `LayoutsAndHotkeysViewTests`, `ProgramsViewTests`, `RuleOfferViewTests`, `RulesViewTests`, `RunningProgramFieldTests`, `SettingsLookTests`, `SettingsViewTests`, `SoundsAndDiagnosticsViewTests`, `TextScaleTests`, `TrayMenuIconsTests`, `TrayMenuTests`, `ViewPictureTests` | S2 |
 | FR-83 | Autostart is off at first, writes the right path and follows a moved folder. The tests use a registry key of their own | Unit: `AutostartTests`, `GeneralSectionTests`, `ProgramLogTests`, `RunKeyTests`, `TrayIconTests` | S6 |
 | FR-84 | Each change works at once | Unit: `CorrectionEngineTests`, `DiagnosticsSectionTests`, `GeneralSectionTests`, `HotkeyFieldsSectionTests`, `LayoutsAndHotkeysViewTests`, `ProgramsSectionTests`, `ProgramsViewTests`, `RuleOfferModelTests`, `RulesSectionTests`, `RulesViewTests`, `SettingsChangesTests`, `SettingsViewTests`, `SoundEffectsTests`, `SoundFieldsSectionTests`, `SoundsAndDiagnosticsViewTests`, `SwitcherProgramTests`, `TelemetryExportTests`, `TrayMenuModelTests`, `WorkingLayoutsSectionTests` | - |
+| FR-85 | The settings window has its last size and state, also after a restart | Unit: `SettingsChangesTests`, `SettingsStoreTests`, `SettingsWindowTests`, `SwitcherProgramTests`<br>Input: `SettingsWindowSizeTests` | - |
 
 ### Sounds
 

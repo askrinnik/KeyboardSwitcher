@@ -38,4 +38,7 @@ public sealed record AppSettings
   public LogSettings Log { get; init; } = LogSettings.Default;
 
   public TelemetrySettings Telemetry { get; init; } = TelemetrySettings.Default;
+
+  /// <summary>The settings window. It changes nothing in the work of the program.</summary>
+  public WindowSettings Window { get; init; } = WindowSettings.Default;
 }

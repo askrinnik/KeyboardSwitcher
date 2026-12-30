@@ -204,6 +204,7 @@ public sealed class ProgramLogTests : IDisposable
       Sounds = new SoundSettings { IsOn = false },
       Log = new LogSettings { IsOn = false },
       Telemetry = new TelemetrySettings { IsOn = true },
+      Window = new WindowSettings { IsMaximized = true },
     };
 
     // A new setting without a name would be missed by the comparison, so this test has to fail for it.
