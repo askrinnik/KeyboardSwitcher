@@ -65,6 +65,7 @@ Section 12 of the PRD. "Proven" means: by the named proofs, with the limits abov
 
 | Requirement | Why there is no test | Other proof |
 |---|---|---|
+| FR-85 | The settings window does not remember its size yet | Open until #155 |
 | DEP-4 | It is a rule for the maintenance and not a behaviour of the program | Follow [release.md](release.md) when .NET gets a security update |
 | CI-1 | It is a setting of GitHub Actions | `ci.yml` runs for each pull request to `main` and each push to `main` |
 | CI-2 | It is a setting of the repository on GitHub | The branch protection of `main` requires `build-test` and `input-tests`. The owner may push directly |
