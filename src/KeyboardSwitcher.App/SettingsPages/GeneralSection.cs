@@ -5,7 +5,10 @@ using KeyboardSwitcher.Windows.Startup;
 
 namespace KeyboardSwitcher.App.SettingsPages;
 
-/// <summary>The section "General": automatic correction, letter case, language and autostart (FR-23, FR-81, FR-83).</summary>
+/// <summary>
+/// The section "General": automatic correction, letter case, language, autostart and the version (FR-23, FR-81, FR-83,
+/// FR-86).
+/// </summary>
 internal sealed class GeneralSection : SettingsSection
 {
   private readonly Autostart _autostart;
@@ -93,6 +96,8 @@ internal sealed class GeneralSection : SettingsSection
   public bool IsAutostartBlocked => _autostartState == AutostartState.BlockedByWindows;
 
   public IRelayCommand OpenStartupPage { get; }
+
+  public string Version => Texts.GeneralVersion(ProgramVersion.Current);
 
   /// <summary>The last access to the autostart. It never fails.</summary>
   internal Task LastAutostart { get; private set; } = Task.CompletedTask;

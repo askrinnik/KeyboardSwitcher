@@ -82,6 +82,17 @@ public sealed class SettingsViewTests
     Assert.All(boxes, box => Assert.NotEqual("", GetName(box)));
   });
 
+  [Theory]
+  [InlineData(InterfaceLanguage.English, "Version ")]
+  [InlineData(InterfaceLanguage.Russian, "Версия ")]
+  [Trait("Requirement", "FR-86")]
+  public void Version_Language_IsShownAtTheEnd(InterfaceLanguage language, string label) => InterfaceThread.Run(() =>
+  {
+    var view = Create(language, "Light", SettingsWindow.NormalSize);
+
+    Assert.Contains(ViewPicture.FindVisible<TextBlock>(view), text => text.Text == label + ProgramVersion.Current);
+  });
+
   /// <summary>The order is the one of the Tab key, because no control changes it.</summary>
   [Fact]
   [Trait("Requirement", "FR-80")]

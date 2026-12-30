@@ -105,6 +105,9 @@
   <data name="GeneralAutostartHint" xml:space="preserve">
     <value>Приложение запускается при входе в систему. Права администратора не нужны.</value>
   </data>
+  <data name="GeneralVersion" xml:space="preserve">
+    <value>Версия {0}</value>
+  </data>
   <data name="AutostartBlocked" xml:space="preserve">
     <value>Windows не запускает приложение: оно отключено в диспетчере задач или в параметрах Windows. Включите его там.</value>
   </data>

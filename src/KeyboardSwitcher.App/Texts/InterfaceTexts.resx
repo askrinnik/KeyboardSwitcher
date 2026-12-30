@@ -108,6 +108,10 @@
   <data name="GeneralAutostartHint" xml:space="preserve">
     <value>The application starts when you sign in. Administrator rights are not needed.</value>
   </data>
+  <data name="GeneralVersion" xml:space="preserve">
+    <value>Version {0}</value>
+    <comment>{0} is the version of the application, for example 0.3.0.</comment>
+  </data>
   <data name="AutostartBlocked" xml:space="preserve">
     <value>Windows does not start the application, because it is turned off in the Task Manager or in the settings of Windows. Turn it on there.</value>
   </data>
