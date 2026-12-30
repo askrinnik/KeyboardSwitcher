@@ -78,16 +78,202 @@ public class CorrectionEngineTests
 
   [Fact]
   [Trait("Requirement", "FR-13")]
-  public void ProcessKey_MarkEndsTheWord_IsTypedAsTheCharacterOfTheOldLayout()
+  public void ProcessKey_MarkEndsTheWord_IsSentAsTheCharacterOfTheNewLayout()
   {
     var desktop = new FakeDesktop(Careful);
 
     desktop.Type("ghbdtn?");
 
-    // In the Russian layout the same key types a comma.
-    Assert.Equal("привет?", desktop.Screen);
-    Assert.Equal('?', Assert.Single(desktop.Replacements).BoundaryMark);
+    Assert.Equal("привет,", desktop.Screen);
+    var request = Assert.Single(desktop.Replacements);
+    Assert.Equal(',', request.BoundaryMark);
+    Assert.Null(request.BoundaryKey);
     Assert.False(desktop.AreKeysStuck);
+  }
+
+  /// <summary>
+  /// The marks whose keys type another character in the other layout. "^" and "$" are symbols, so they do not end the
+  /// word, but they are read with it.
+  /// </summary>
+  [Theory]
+  [InlineData("ghbdtn?", "привет,")]
+  [InlineData("ghbdtn/", "привет.")]
+  [InlineData("ghbdtn&", "привет?")]
+  [InlineData("ghbdtn^", "привет:")]
+  [InlineData("ghbdtn$", "привет;")]
+  [InlineData("ghbdtn@", "привет\"")]
+  [InlineData("ghbdtn!", "привет!")]
+  [InlineData("ghbdtn-", "привет-")]
+  [InlineData("руддщ,", "hello?")]
+  [InlineData("руддщ.", "hello/")]
+  [InlineData("руддщ?", "hello&")]
+  [InlineData("руддщ!", "hello!")]
+  [Trait("Requirement", "FR-13")]
+  [Trait("Requirement", "FR-4")]
+  [Trait("Requirement", "FR-30")]
+  [Trait("Requirement", "FR-31")]
+  public void ProcessKey_MarkInTheWrongLayoutToo_FollowsTheWordAndPause(string typed, string expected)
+  {
+    var desktop = new FakeDesktop(Careful, layout: TypedKeys.LanguageOf(typed));
+
+    foreach (var boundary in new[] { ' ', '\n', '\t' })
+    {
+      desktop.SwitchLayout(TypedKeys.LanguageOf(typed));
+      var before = desktop.Screen;
+      desktop.Type(typed + boundary);
+      Assert.Equal(before + expected + boundary, desktop.Screen);
+    }
+
+    var converted = desktop.Screen;
+    desktop.SwitchLayout(TypedKeys.LanguageOf(typed));
+    desktop.Type(typed + " ");
+    foreach (var variant in new[] { typed, expected, typed })
+    {
+      desktop.Press(FakeDesktop.Pause);
+      Assert.Equal(converted + variant + " ", desktop.Screen);
+    }
+
+    Assert.False(desktop.AreKeysStuck);
+  }
+
+  [Theory]
+  [InlineData("rnj?", "кто,")]
+  [InlineData("rnj?! ", "кто,! ")]
+  [InlineData("rnj??& ", "кто,,? ")]
+  [InlineData("Lf? ", "Да, ")]
+  [InlineData("црщ, ", "who? ")]
+  [Trait("Requirement", "FR-30")]
+  [Trait("Requirement", "FR-31")]
+  [Trait("Requirement", "FR-32")]
+  public void ProcessKey_PauseAfterAWordAndMarks_ConvertsAllMarksAndBringsThemBack(string typed, string expected)
+  {
+    var desktop = new FakeDesktop(Manual, layout: TypedKeys.LanguageOf(typed));
+    desktop.Type(typed);
+
+    foreach (var variant in new[] { expected, typed, expected, typed })
+    {
+      desktop.Press(FakeDesktop.Pause);
+      Assert.Equal(variant, desktop.Screen);
+    }
+  }
+
+  /// <summary>Only the first mark is typed before the correction. The others come in the new layout already.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-13")]
+  [Trait("Requirement", "FR-30")]
+  public void ProcessKey_SeveralMarksAfterACorrection_AreAllRight()
+  {
+    var desktop = new FakeDesktop(Careful);
+    desktop.Type("ghbdtn??& ");
+    Assert.Equal("привет,,? ", desktop.Screen);
+
+    desktop.Press(FakeDesktop.Pause);
+    Assert.Equal("ghbdtn??& ", desktop.Screen);
+    desktop.Press(FakeDesktop.Pause);
+    Assert.Equal("привет,,? ", desktop.Screen);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-13")]
+  [Trait("Requirement", "FR-30")]
+  [Trait("Requirement", "FR-31")]
+  public void ProcessKey_MarkTypedAfterAChangeOfTheLayout_Stays()
+  {
+    foreach (var behavior in new[] { Careful, Manual })
+    {
+      var desktop = new FakeDesktop(behavior);
+      desktop.Type("ghbdtn");
+      desktop.SwitchLayout(Language.Russian);
+      desktop.Press(0xBF, 0x35);
+      if (behavior == Manual)
+      {
+        Assert.Equal("ghbdtn.", desktop.Screen);
+        desktop.Press(FakeDesktop.Pause);
+      }
+
+      Assert.Equal("привет.", desktop.Screen);
+      desktop.Press(FakeDesktop.Pause);
+      Assert.Equal("ghbdtn.", desktop.Screen);
+      desktop.Press(FakeDesktop.Pause);
+      Assert.Equal("привет.", desktop.Screen);
+    }
+  }
+
+  [Theory]
+  [InlineData("HEllo? ", "Hello? ", Language.English)]
+  [InlineData("ПРивет, ", "Привет, ", Language.Russian)]
+  [Trait("Requirement", "FR-13")]
+  [Trait("Requirement", "FR-24")]
+  public void ProcessKey_OnlyTheLetterCaseIsCorrected_KeepsTheMark(string typed, string expected, Language layout)
+  {
+    var desktop = new FakeDesktop(layout: layout);
+
+    desktop.Type(typed);
+    Assert.Equal(expected, desktop.Screen);
+
+    desktop.Press(FakeDesktop.Pause);
+    Assert.Equal(typed, desktop.Screen);
+  }
+
+  /// <summary>The mark follows the layout of the variant, so it stays if the variant is in the layout that was typed.</summary>
+  [Theory]
+  [InlineData("МЫ, ", "VS? ", Language.Russian)]
+  [InlineData("VS? ", "VS? ", Language.English)]
+  [Trait("Requirement", "FR-13")]
+  [Trait("Requirement", "FR-56")]
+  public void ProcessKey_RuleReplacesTheWord_TheMarkFollowsTheLayoutOfTheVariant(
+    string typed, string expected, Language layout)
+  {
+    var desktop = new FakeDesktop(layout: layout);
+
+    desktop.Type(typed);
+
+    Assert.Equal(expected, desktop.Screen);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-13")]
+  [Trait("Requirement", "FR-60")]
+  public void ProcessKey_ConvertedMarkIsDeletedAndTypedAgain_IsTheOneOfTheNewLayout()
+  {
+    var desktop = new FakeDesktop(Careful);
+    desktop.Type("ghbdtn?");
+    Assert.Equal("привет,", desktop.Screen);
+
+    desktop.Type("\b/ ");
+
+    Assert.Equal("привет. ", desktop.Screen);
+  }
+
+  /// <summary>The marks before the word were typed for the text before it.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-13")]
+  [Trait("Requirement", "FR-30")]
+  public void ProcessKey_MarkBeforeTheWord_Stays()
+  {
+    var desktop = new FakeDesktop(Manual);
+    desktop.Type("&ghbdtn&");
+
+    desktop.Press(FakeDesktop.Pause);
+
+    Assert.Equal("&привет?", desktop.Screen);
+  }
+
+  /// <summary>Protected text is judged by the marks that were typed (FR-17).</summary>
+  [Theory]
+  [InlineData("cmd/")]
+  [InlineData("hello/")]
+  [InlineData("hello?")]
+  [Trait("Requirement", "FR-13")]
+  [Trait("Requirement", "FR-17")]
+  public void ProcessKey_MarkAfterAWordInTheRightLayout_Stays(string typed)
+  {
+    var desktop = new FakeDesktop();
+
+    desktop.Type(typed);
+
+    Assert.Equal(typed, desktop.Screen);
+    Assert.Empty(desktop.Replacements);
   }
 
   [Theory]

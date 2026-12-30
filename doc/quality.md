@@ -309,8 +309,8 @@ variable `KEYBOARDSWITCHER_MEMORY_ROUNDS` sets another number.
 - The user is simulated: takes back a false correction at once, and goes on in the right layout after a correction. A line is one phrase. Editing, `Pause` and Caps Lock are not simulated.
 - Words that no layout can type, such as "naïve", do not count: 40 in the final sentences. Numbers and marks without a
   letter do not count either.
-- A fixed word may have a wrong mark after it: 1.3% of them. The key that ends a word keeps its character (FR-13), for
-  example the Russian comma is `?` in the English layout.
+- The mark after a fixed word is always right in the samples, because it follows the layout of the word (FR-13). Before
+  this change 1.3% of the fixed words had a wrong mark after them. A mark that is meant as typed changes too, see below.
 
 ## Known errors
 
@@ -322,7 +322,8 @@ variable `KEYBOARDSWITCHER_MEMORY_ROUNDS` sets another number.
 | `AEneas` | Becomes `Aeneas` in the normal mode | The shape of a long Shift, and the word list has the name with one capital |
 | `руку`, `луны`; `here` in a Russian phrase | Stay in the wrong layout | The keys are a frequent word of the other language: `here`, `keys`, `руку` |
 | `США`, `TV`, `OK` | Often stay in the wrong layout | A short word in capitals is protected as an abbreviation (FR-17) |
-| `"Да`, `"Я` | The word is fixed after Russian text, but the mark before it stays `@` | The mark is a boundary and keeps its character, like the one after a word (FR-13) |
+| `"Да`, `"Я` | The word is fixed after Russian text, but the mark before it stays `@` | The mark is a boundary, and only the marks after a word follow it (FR-13) |
+| `ntcn/file` at the start of a phrase | Becomes `тест.`, and the rest is typed in the Russian layout | The first part of the path is a frequent word in the other layout, and the mark follows it (FR-13) |
 | `"Да` at the start of a phrase, `"да`, `"ДА` | Stay in the wrong layout | Two letters need a context (AL-6). A small letter or capitals after `@` can be a user name or an abbreviation |
 | `@Yt` in a Russian phrase | Becomes `@Не` | A short name with a capital letter that has the keys of a very frequent word |
 | `сап` in an English phrase | Becomes `cfg` | The term is more probable there than the rare word |

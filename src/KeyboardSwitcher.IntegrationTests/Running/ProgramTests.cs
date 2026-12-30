@@ -105,6 +105,36 @@ public sealed partial class ProgramTests(InputDesktop desktop) : LiveTest(deskto
     Assert.Contains("Correction Selection: Completed", log, StringComparison.Ordinal);
   }
 
+  /// <summary>The key of "?" types a comma in the Russian layout. The mode corrects at the mark and not before it.</summary>
+  [Fact(Explicit = true)]
+  [Trait("Requirement", "FR-13")]
+  [Trait("Requirement", "FR-30")]
+  [Trait("Requirement", "FR-31")]
+  public void Type_MarkAfterAWrongWord_FollowsTheWordAndPause()
+  {
+    using var folder = new ProgramFolder(CreateSettings(CarefulMode));
+    var process = folder.StartAndWaitForHook();
+    TypeUntilCorrected(folder);
+    Begin(English);
+
+    TestInput.Type("ghbdtn");
+    TestInput.Send(TestInput.Shift, isDown: true);
+    TestInput.Press(TestInput.Slash);
+    TestInput.Send(TestInput.Shift, isDown: false);
+    Desktop.AssertTextAndCursor("привет,|", folder.ReadLog);
+    AssertLayout(Russian, folder);
+    TestInput.Type(" ");
+    Desktop.AssertTextAndCursor("привет, |", folder.ReadLog);
+
+    TestInput.Press(TestInput.Pause);
+    Desktop.AssertTextAndCursor("ghbdtn? |", folder.ReadLog);
+    AssertLayout(English, folder);
+    TestInput.Press(TestInput.Pause);
+    Desktop.AssertTextAndCursor("привет, |", folder.ReadLog);
+    AssertLayout(Russian, folder);
+    folder.Stop(process);
+  }
+
   [Fact(Explicit = true)]
   [Trait("Requirement", "FR-30")]
   [Trait("Requirement", "FR-36")]

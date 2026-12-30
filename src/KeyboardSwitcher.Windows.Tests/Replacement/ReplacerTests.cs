@@ -109,12 +109,12 @@ public class ReplacerTests
   {
     var desk = new ReplacementDesk();
 
-    // The key of this mark types another one in the Russian layout.
+    // The key of this mark types a comma in the Russian layout, but the layout can change before or after the key.
     desk.Type("ghbdtn?");
     desk.RunWorker();
 
-    Assert.Equal("привет?", desk.Program.Screen);
-    Assert.Contains("?", desk.Program.Calls[0]);
+    Assert.Equal("привет,", desk.Program.Screen);
+    Assert.Contains(",", desk.Program.Calls[0]);
     Assert.False(desk.AreKeysStuck);
   }
 
@@ -365,7 +365,7 @@ public class ReplacerTests
     desk.Type("Ghbdtn? ");
     desk.RunWorker();
 
-    Assert.Equal("Привет? ", desk.Program.Screen);
+    Assert.Equal("Привет, ", desk.Program.Screen);
     Assert.Equal(1, requestsBeforeText);
     Assert.False(desk.AreKeysStuck);
   }

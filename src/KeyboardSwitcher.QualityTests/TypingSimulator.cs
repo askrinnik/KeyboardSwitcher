@@ -46,7 +46,7 @@ internal sealed class TypingSimulator(WorkingLayouts layouts, Decide decide, App
         continue;
       }
 
-      // The key at the new position is the boundary. Its character stays also if the word is corrected (FR-13).
+      // The key at the new position is the boundary. Its character follows the layout of the word (FR-13).
       (state, position, var endMark) = TypeWord(keys, position, language, state, surroundings, outcomes);
       surroundings = new WordSurroundings(Before: endMark, JoinedLayout: GetActive(language, state));
     }
@@ -77,10 +77,18 @@ internal sealed class TypingSimulator(WorkingLayouts layouts, Decide decide, App
     }
 
     var endMark = end == keys.Length ? KeyboardLayout.NoCharacter : layouts[active].GetCharacter(keys[end]);
-    var isEndMarkRight = end == keys.Length || endMark == layouts[language].GetCharacter(keys[end]);
     var word = keys.AsSpan(start..end);
     surroundings = surroundings with { After = endMark };
+    var markLayout = active;
     var phrase = Correct(word, WordMoment.EndOfWord);
+    if (end < keys.Length
+      && active != markLayout
+      && layouts[active].GetCharacter(keys[end]) is not KeyboardLayout.NoCharacter and var mark)
+    {
+      endMark = mark;
+    }
+
+    var isEndMarkRight = end == keys.Length || endMark == layouts[language].GetCharacter(keys[end]);
 
     var meant = Read(word, language);
     if (meant.Any(char.IsLetter))

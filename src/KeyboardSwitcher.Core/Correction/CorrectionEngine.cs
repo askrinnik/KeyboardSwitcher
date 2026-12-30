@@ -489,7 +489,7 @@ public sealed class CorrectionEngine
       case KeyClass.Text or KeyClass.Enter or KeyClass.Tab:
         // Enter would run the changed command (FR-15).
         var isCommandEnd = keyClass == KeyClass.Enter && _behavior.IsTerminal;
-        return EndWord(key, character, mayCorrect && !isCommandEnd, mayStart);
+        return EndWord(key, stroke, character, mayCorrect && !isCommandEnd, mayStart);
       case KeyClass.Backspace:
         _buffer.Backspace();
         return KeyStep.Pass;
@@ -559,7 +559,7 @@ public sealed class CorrectionEngine
   }
 
   /// <summary>A key that ends the word. Enter and Tab have no character.</summary>
-  private KeyStep EndWord(KeyEvent key, char character, bool mayCorrect, bool mayStart)
+  private KeyStep EndWord(KeyEvent key, KeyStroke stroke, char character, bool mayCorrect, bool mayStart)
   {
     var word = _buffer.CurrentWord;
     var phrase = word.Phrase;
@@ -582,7 +582,7 @@ public sealed class CorrectionEngine
 
         ReportDecision(WordMoment.EndOfWord, skipReason: null, start);
         StartAutomatic(
-          key, stroke: default, character, WordMoment.EndOfWord, decision, start, typedLayout, word.Length, text);
+          key, stroke, character, WordMoment.EndOfWord, decision, start, typedLayout, word.Length, text);
         return KeyStep.Start;
       }
 
@@ -603,7 +603,7 @@ public sealed class CorrectionEngine
       }
     }
 
-    TypeBoundary(character, phrase);
+    TypeBoundary(stroke, character, _layout.Language, phrase);
     return KeyStep.Pass;
   }
 
@@ -657,13 +657,15 @@ public sealed class CorrectionEngine
     var newText = text.ToString();
     var isEnd = moment == WordMoment.EndOfWord;
     var isKey = character is KeyboardLayout.NoCharacter or ' ';
+    var mark = new BoundaryMark(character, _layout.Language, stroke)
+      .Follow(typedLayout, decision.Language, isUndo: false, _configuration.Layouts!);
     var request = new ReplacementRequest
     {
       Field = _focus.Field,
       CharactersToDelete = charactersToDelete,
       Text = newText,
       BoundaryKey = isEnd && isKey ? key : null,
-      BoundaryMark = isEnd && !isKey ? character : KeyboardLayout.NoCharacter,
+      BoundaryMark = isEnd && !isKey ? mark.Text : KeyboardLayout.NoCharacter,
 
       // The layout was right if only the letter case is wrong, and the user may have changed it since.
       TargetLayout = decision.Reason == CorrectionReason.LetterCase ? _layout.Language : decision.Language,
@@ -683,6 +685,7 @@ public sealed class CorrectionEngine
       Detection = detection,
       Stroke = stroke,
       Character = character,
+      TriggerLayout = _layout.Language,
       Phrase = decision.Phrase,
     });
     _commands.Replace(request);
@@ -713,7 +716,8 @@ public sealed class CorrectionEngine
       return KeyStep.Wait;
     }
 
-    var after = _buffer.TextAfterLastWord;
+    Span<char> after = stackalloc char[_buffer.TextAfterLastWord.Length];
+    _buffer.ReadTextAfterReplacement(layout, _configuration.Layouts!, after);
     var isUndo = word.LastChange == WordChange.Automatic;
     var request = new ReplacementRequest
     {
@@ -847,10 +851,15 @@ public sealed class CorrectionEngine
       _buffer.TypeKey(correction.Stroke, correction.Character, correction.TypedLayout);
     }
 
-    _buffer.ReplaceLastWord(correction.Word, correction.TextLayout, correction.Change);
     if (correction.Moment == WordMoment.EndOfWord)
     {
-      TypeBoundary(correction.Character, correction.Phrase);
+      TypeBoundary(correction.Stroke, correction.Character, correction.TriggerLayout, correction.Phrase);
+    }
+
+    // Enter and Tab end the phrase, and the buffer has forgotten the word.
+    if (!correction.IsByPhraseEnd)
+    {
+      _buffer.ReplaceLastWord(correction.Word, correction.TextLayout, correction.Change, _configuration.Layouts!);
     }
 
     if (correction.Kind == CorrectionKind.Undo)
@@ -948,7 +957,7 @@ public sealed class CorrectionEngine
     }
   }
 
-  private void TypeBoundary(char character, PhraseContext phrase)
+  private void TypeBoundary(KeyStroke stroke, char character, Language? layout, PhraseContext phrase)
   {
     if (character == KeyboardLayout.NoCharacter)
     {
@@ -956,7 +965,7 @@ public sealed class CorrectionEngine
     }
     else
     {
-      Report(_buffer.TypeBoundary(character, phrase));
+      Report(_buffer.TypeBoundary(character, phrase, stroke, layout));
     }
   }
 

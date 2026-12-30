@@ -99,12 +99,12 @@ public class QualityMeasurementTests
   }
 
   [Theory]
-  [InlineData("привет, мир", Language.Russian, "ghbdtn", false)]
+  [InlineData("привет, мир", Language.Russian, "ghbdtn", true)]
   [InlineData("привет-мир", Language.Russian, "ghbdtn", true)]
   [InlineData("hello, world", Language.English, "руддщб", true)]
   [Trait("Requirement", "FR-13")]
-  public void Run_MarkAfterAFixedWord_IsReportedApartFromTheWord(
-    string sentence, Language language, string typed, bool isMarkRight)
+  [Trait("Requirement", "TST-3")]
+  public void Run_MarkAfterAFixedWord_FollowsTheWord(string sentence, Language language, string typed, bool isMarkRight)
   {
     var word = Run(sentence, language, new ScriptedDetector(typed)).SingleWrong[0];
 

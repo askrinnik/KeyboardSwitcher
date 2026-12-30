@@ -72,6 +72,9 @@ plays a sound. Very clear cases are corrected inside the word, the others after 
 Tab. In terminals, Enter never triggers a correction, so that a command does not change at the moment you run it. The
 application knows many terminals; you can [mark others](#terminals) yourself.
 
+A punctuation mark that you typed directly after the word in the same wrong layout is corrected with it: `ghbdtn?` becomes
+`привет,`, because the key of `?` types a comma in the Russian layout.
+
 In the mode "Normal", the application also corrects the letter case at the end of a word:
 
 | You typed | Result | When |
@@ -87,7 +90,7 @@ corrections, use "Correct accidental Caps Lock" in the section "General" of the 
 
 | Key | Action |
 |---|---|
-| `Pause` | Undo the last correction, or convert the last word. Press again to go back |
+| `Pause` | Undo the last correction, or convert the last word together with the punctuation marks after it. Press again to go back |
 | `Shift+Pause` | Convert the selected text. Off in [terminals](#terminals) |
 
 `Pause` works until you move the cursor, click, or change the window. After that, select the text and press

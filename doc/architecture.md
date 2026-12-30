@@ -102,7 +102,8 @@ an address, a path or an identifier needs a stronger proof (FR-17).
 2. The replacement thread checks that the same window and field still have the focus, and checks it again directly
    before the input. If not, it cancels (NFR-4).
 3. It sends one `SendInput` call: Backspace for each character, the new text as Unicode input, then the boundary. A mark
-   is sent as Unicode too, because the key could change its character with the layout. Space, Enter and Tab stay keys.
+   that was typed in the wrong layout too becomes the character of the same key in the new layout (FR-13). It is sent as
+   Unicode, because the key could change its character with the layout. Space, Enter and Tab stay keys.
 4. It requests the new layout and checks that the layout changed.
 5. It reports the result to the input thread, which decides on the held keys in their order. The replacement thread
    replays them, or one of them starts the next correction. When no key is held, normal work goes on.

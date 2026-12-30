@@ -18,6 +18,8 @@ public sealed class InputBuffer
 {
   private const int BoundaryCapacity = 64;
 
+  // The marks with their history, and their characters alone as the text on the screen.
+  private readonly BoundaryMark[] _marks = GC.AllocateArray<BoundaryMark>(BoundaryCapacity, pinned: true);
   private readonly char[] _boundary = GC.AllocateArray<char>(BoundaryCapacity, pinned: true);
   private int _boundaryLength;
 
@@ -94,16 +96,19 @@ public sealed class InputBuffer
   }
 
   /// <summary>
-  /// Adds white space or a mark that ends a word (FR-13). If the word is corrected at this moment, report it first with
-  /// <see cref="ReplaceLastWord"/>.
+  /// Adds white space or a mark that ends a word (FR-13). If the word is corrected at this moment, report it afterwards
+  /// with <see cref="ReplaceLastWord"/>, so that the mark follows the word.
   /// </summary>
   /// <param name="character">The character. Enter and Tab have none, see <see cref="EndPhrase"/>.</param>
   /// <param name="phrase">
   /// The context after the word, from the decision about it. Without a current word it is not used.
   /// </param>
+  /// <param name="key">The key.</param>
+  /// <param name="layout">The language of the layout that is on, or null for a foreign one (FR-5).</param>
   /// <returns><see cref="BufferResetReason.Overflow"/> if there are too many boundary characters after a word.</returns>
   /// <exception cref="ArgumentException">There is no character.</exception>
-  public BufferResetReason? TypeBoundary(char character, PhraseContext phrase)
+  public BufferResetReason? TypeBoundary(
+    char character, PhraseContext phrase, KeyStroke key = default, Language? layout = null)
   {
     if (character == KeyboardLayout.NoCharacter)
     {
@@ -135,7 +140,7 @@ public sealed class InputBuffer
       (_current, _finished) = (_finished, _current);
     }
 
-    _boundary[_boundaryLength++] = character;
+    SetMark(_boundaryLength++, new BoundaryMark(character, layout, key));
     _current.Phrase = phrase;
     BeginWordAfterBoundary();
     return reason;
@@ -186,7 +191,7 @@ public sealed class InputBuffer
     }
     else
     {
-      _boundary[--_boundaryLength] = default;
+      SetMark(--_boundaryLength, default);
       if (_boundaryLength > 0)
       {
         BeginWordAfterBoundary();
@@ -199,22 +204,56 @@ public sealed class InputBuffer
     }
   }
 
-  /// <summary>The program replaced <see cref="LastWord"/> on the screen. The text after it is the same as before.</summary>
+  /// <summary>
+  /// Writes <see cref="TextAfterLastWord"/> as it has to be after a replacement of <see cref="LastWord"/>: the marks
+  /// that were typed in the layout of the word follow it (FR-30).
+  /// </summary>
+  /// <param name="layout">The layout of the new text of the word, or null for a foreign one.</param>
+  /// <param name="layouts">The working layouts.</param>
+  /// <param name="destination">Gets the text. It has the same length as before.</param>
+  public void ReadTextAfterReplacement(Language? layout, WorkingLayouts layouts, Span<char> destination)
+  {
+    ArgumentNullException.ThrowIfNull(layouts);
+    var count = TextAfterLastWord.Length;
+    if (destination.Length < count)
+    {
+      throw new ArgumentException("The destination is shorter than the text.", nameof(destination));
+    }
+
+    for (var i = 0; i < count; i++)
+    {
+      destination[i] = _marks[i].Follow(LastSlot.Layout, layout, IsReplaced(LastSlot), layouts).Text;
+    }
+  }
+
+  /// <summary>
+  /// The program replaced <see cref="LastWord"/> on the screen, and the marks after it as
+  /// <see cref="ReadTextAfterReplacement"/> tells.
+  /// </summary>
   /// <param name="text">The new text, one character for each key. It may be the previous text of the word.</param>
   /// <param name="layout">The language of the layout that this text belongs to, or null for a foreign one.</param>
   /// <param name="change">The kind of the replacement.</param>
+  /// <param name="layouts">The working layouts.</param>
   /// <exception cref="ArgumentException">The text does not have one character for each key.</exception>
-  public void ReplaceLastWord(ReadOnlySpan<char> text, Language? layout, WordChange change)
+  public void ReplaceLastWord(ReadOnlySpan<char> text, Language? layout, WordChange change, WorkingLayouts layouts)
   {
+    ArgumentNullException.ThrowIfNull(layouts);
     var word = LastSlot;
     if (text.Length != word.Length)
     {
       throw new ArgumentException("The text does not have one character for each key.", nameof(text));
     }
 
+    var oldLayout = word.Layout;
+    var isUndo = IsReplaced(word);
     word.Replace(text, layout, change);
     if (word == _finished)
     {
+      for (var i = 0; i < _boundaryLength; i++)
+      {
+        SetMark(i, _marks[i].Follow(oldLayout, layout, isUndo, layouts));
+      }
+
       _current.Phrase = layout is { } language ? word.Phrase.After(language, word.Text) : word.Phrase;
       BeginWordAfterBoundary();
     }
@@ -303,6 +342,15 @@ public sealed class InputBuffer
   private static bool IsInput(BufferResetReason reason) => reason is
     BufferResetReason.Navigation or BufferResetReason.Shortcut or BufferResetReason.OtherKey or BufferResetReason.Mouse;
 
+  // The second variant of such a word is its previous text and not a new reading of the keys.
+  private static bool IsReplaced(WordSlot word) => !word.PreviousText.IsEmpty;
+
+  private void SetMark(int index, BoundaryMark mark)
+  {
+    _marks[index] = mark;
+    _boundary[index] = mark.Text;
+  }
+
   /// <summary>Updates what the boundary characters tell about the word after them.</summary>
   private void BeginWordAfterBoundary()
   {
@@ -324,6 +372,7 @@ public sealed class InputBuffer
   private void ClearFinished()
   {
     _finished.Clear();
+    Array.Clear(_marks);
     Array.Clear(_boundary);
     _boundaryLength = 0;
   }
