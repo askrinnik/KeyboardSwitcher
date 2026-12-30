@@ -17,6 +17,11 @@ namespace KeyboardSwitcher.Core.Correction;
 /// rules nor the letter case, which are about whole words, change anything. The letter case follows only if the layout of
 /// the word is corrected too, because then the known word is a whole one.
 /// </param>
+/// <param name="IsPhraseStart">
+/// Whether no word of the phrase stands before this one, and the application is no terminal. Then a very frequent short
+/// word needs no context in the normal mode (AL-6).
+/// </param>
+/// <param name="IsBeforeSpace">Whether a space ends the word, and not Enter, Tab or a mark.</param>
 /// <param name="IsLayoutCorrected">Whether the program has corrected the layout of this word already (FR-10).</param>
 public readonly record struct CorrectionSituation(
   Language? ActiveLayout,
@@ -27,4 +32,6 @@ public readonly record struct CorrectionSituation(
   bool IsLetterCaseCorrectionOn = true,
   bool IsCapsLockOn = false,
   bool MayBePart = false,
-  bool IsLayoutCorrected = false);
+  bool IsLayoutCorrected = false,
+  bool IsPhraseStart = false,
+  bool IsBeforeSpace = false);

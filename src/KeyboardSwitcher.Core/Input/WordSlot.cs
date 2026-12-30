@@ -41,6 +41,9 @@ internal sealed class WordSlot
 
   public PhraseContext Phrase { get; set; }
 
+  /// <summary>Whether another word of the phrase stands before this one, also one that tells no language.</summary>
+  public bool HasWordBefore { get; set; }
+
   /// <summary>What touches the word on its left side. It is known before the first key of the word.</summary>
   public WordSurroundings Surroundings { get; set; }
 
@@ -125,6 +128,7 @@ internal sealed class WordSlot
     ClearKeys();
     Start = WordStart.Unknown;
     Phrase = default;
+    HasWordBefore = false;
     Surroundings = default;
   }
 

@@ -143,7 +143,13 @@ public sealed class WordCorrector(LanguageDetector detector)
     var detection = _detector.Decide(
       keys,
       layouts,
-      new WordSituation(active, phrase.Language, situation.Moment, strictness, situation.MayBePart));
+      new WordSituation(
+        active,
+        phrase.Language,
+        situation.Moment,
+        strictness,
+        situation.MayBePart,
+        IsFrequencyEnough: PhraseStart.IsFrequencyEnough(typed, other, active, layouts, situation)));
 
     var isWholeWord = isEndOfWord && !situation.MayBePart;
     var isOtherBetter = detection.Language is { } better && better != active;

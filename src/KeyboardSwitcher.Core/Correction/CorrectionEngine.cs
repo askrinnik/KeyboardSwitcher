@@ -639,7 +639,9 @@ public sealed class CorrectionEngine
         _configuration.Settings.IsLetterCaseCorrectionOn,
         _isCapsLockOn,
         MayBePart: word.Start == WordStart.AfterDeletion,
-        IsLayoutCorrected: word.LastChange == WordChange.Automatic && word.PreviousLayout != word.Layout),
+        IsLayoutCorrected: word.LastChange == WordChange.Automatic && word.PreviousLayout != word.Layout,
+        IsPhraseStart: !word.HasWordBefore && !_behavior.IsTerminal,
+        IsBeforeSpace: after == ' '),
       text);
 
   private void StartAutomatic(

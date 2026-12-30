@@ -199,6 +199,25 @@ public class LanguageDetectorTests
   }
 
   [Theory]
+  [InlineData("d", true)]
+  [InlineData("vs", true)]
+  [InlineData("j,", true)]
+  [InlineData("ф", true)]
+  [InlineData("\"{", false)]
+  [Trait("Requirement", "AL-6")]
+  public void Decide_ShortWordWithoutAContextButWithEnoughFrequency_IsJustifiedOnlyForAFrequentWord(
+    string typed, bool isJustified)
+  {
+    var keys = Keys(typed, LanguageOf(typed));
+    var active = LanguageOf(typed);
+
+    Assert.False(Detector.Decide(keys, StandardLayouts.Both, new(active)).IsCorrectionJustified);
+    Assert.Equal(
+      isJustified,
+      Detector.Decide(keys, StandardLayouts.Both, new(active, IsFrequencyEnough: true)).IsCorrectionJustified);
+  }
+
+  [Theory]
   [InlineData("er", Language.Russian)]
   [InlineData("c++", Language.Russian)]
   [InlineData("d3", Language.Russian)]

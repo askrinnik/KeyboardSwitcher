@@ -33,6 +33,12 @@ public sealed record DetectionOptions
   /// </summary>
   public int MinPartLetters { get; init; } = 5;
 
+  /// <summary>
+  /// A word of one or two letters needs no context at the start of a phrase if its score is at least this value (AL-6).
+  /// It is about 730 uses per million, such as "во" or "us". See <c>doc/quality.md</c> for the measurement.
+  /// </summary>
+  public double PhraseStartMinimum { get; init; } = 13.5;
+
   /// <summary>Added to the reading in the language of the previous words (AL-3).</summary>
   public double ContextBonus { get; init; } = 3;
 
@@ -98,6 +104,9 @@ public sealed record DetectionOptions
     // Shorter words have their own rule (AL-6), which needs the whole word.
     Check(MinInsideWordLetters > LanguageDetector.MaxShortWordLetters, nameof(MinInsideWordLetters));
     Check(MinPartLetters > LanguageDetector.MaxShortWordLetters, nameof(MinPartLetters));
+    Check(
+      PhraseStartMinimum >= KnownWordMinimum && double.IsFinite(PhraseStartMinimum),
+      nameof(PhraseStartMinimum));
     Check(ContextBonus is >= 0 and < double.PositiveInfinity, nameof(ContextBonus));
     Check(double.IsFinite(UnknownWordMaximum), nameof(UnknownWordMaximum));
     Check(KnownWordMinimum >= UnknownWordMaximum && double.IsFinite(KnownWordMinimum), nameof(KnownWordMinimum));

@@ -17,7 +17,7 @@ namespace KeyboardSwitcher.Core.Detection;
 /// </remarks>
 public sealed class LanguageDetector
 {
-  /// <summary>Words up to this length need the dictionary and the context (AL-6).</summary>
+  /// <summary>Words up to this length need the dictionary and the context, or a high frequency (AL-6).</summary>
   internal const int MaxShortWordLetters = 2;
 
   // Longer input is not a word. The limit keeps the readings on the stack.
@@ -124,7 +124,9 @@ public sealed class LanguageDetector
         && margin > _options.InsideWordThreshold;
     }
 
-    if (result.Letters <= MaxShortWordLetters && !(result.IsKnown && situation.PhraseLanguage == language))
+    var isSupported = situation.PhraseLanguage == language
+      || (situation.IsFrequencyEnough && result.RarestWord >= _options.PhraseStartMinimum);
+    if (result.Letters <= MaxShortWordLetters && !(result.IsKnown && isSupported))
     {
       return false;
     }

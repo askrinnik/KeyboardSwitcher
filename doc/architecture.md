@@ -94,7 +94,8 @@ time limit: the decision only reads tables in memory. The replacement itself run
 exists only in the normal mode (FR-40).
 
 A full decision asks in this order: mode and layout, word rules, language detection, letter case. Text that looks like
-an address, a path or an identifier needs a stronger proof (FR-17).
+an address, a path or an identifier needs a stronger proof (FR-17). A word of one or two letters needs the context of the
+phrase; for the first word of a phrase a high frequency replaces it in the normal mode (AL-6, `PhraseStart`).
 
 ### Replacement
 
