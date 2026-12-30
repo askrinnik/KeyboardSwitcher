@@ -22,6 +22,9 @@ internal static partial class TestInput
   public const ushort Tab = 0x09;
   public const ushort F9 = 0x78;
 
+  /// <summary>The key with "/" and "?" in the English layout.</summary>
+  public const ushort Slash = 0xBF;
+
   private const uint Keyboard = 1;
   private const uint KeyUp = 0x2;
   private const uint ByScanCode = 0x8;

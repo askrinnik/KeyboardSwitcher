@@ -2,6 +2,7 @@ using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Input;
 using KeyboardSwitcher.Core.Layouts;
 using KeyboardSwitcher.Core.Tests.Correction;
+using KeyboardSwitcher.Core.Tests.Layouts;
 
 namespace KeyboardSwitcher.Core.Tests.Input;
 
@@ -382,11 +383,13 @@ public class InputBufferTests
     TypeText("one пРИВЕТ ");
     Replace("Привет", Language.Russian, WordChange.Automatic);
 
-    _buffer.ReplaceLastWord(_buffer.LastWord.PreviousText, _buffer.LastWord.PreviousLayout, WordChange.Undone);
+    _buffer.ReplaceLastWord(
+      _buffer.LastWord.PreviousText, _buffer.LastWord.PreviousLayout, WordChange.Undone, StandardLayouts.Both);
     Assert.Equal("пРИВЕТ", _buffer.LastWord.Text);
     Assert.Equal("Привет", _buffer.LastWord.PreviousText);
 
-    _buffer.ReplaceLastWord(_buffer.LastWord.PreviousText, _buffer.LastWord.PreviousLayout, WordChange.Manual);
+    _buffer.ReplaceLastWord(
+      _buffer.LastWord.PreviousText, _buffer.LastWord.PreviousLayout, WordChange.Manual, StandardLayouts.Both);
     Assert.Equal("Привет", _buffer.LastWord.Text);
     Assert.Equal("пРИВЕТ", _buffer.LastWord.PreviousText);
     Assert.Equal(WordChange.Manual, _buffer.LastWord.LastChange);
@@ -732,7 +735,7 @@ public class InputBufferTests
       }
 
       _buffer.TypeBoundary('-', _buffer.CurrentWord.Phrase);
-      _buffer.ReplaceLastWord("привет", Language.Russian, WordChange.Automatic);
+      _buffer.ReplaceLastWord("привет", Language.Russian, WordChange.Automatic, StandardLayouts.Both);
       _buffer.CurrentWord.GetSurroundings();
       _buffer.Backspace();
       _buffer.Backspace();
@@ -779,7 +782,8 @@ public class InputBufferTests
     Assert.Null(_buffer.ChangeFocus(Snipping, isSnippingWindow: true));
   }
 
-  private void Replace(string text, Language? layout, WordChange change) => _buffer.ReplaceLastWord(text, layout, change);
+  private void Replace(string text, Language? layout, WordChange change) =>
+    _buffer.ReplaceLastWord(text, layout, change, StandardLayouts.Both);
 
   private void Backspace(int count)
   {

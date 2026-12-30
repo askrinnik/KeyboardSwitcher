@@ -12,8 +12,8 @@ namespace KeyboardSwitcher.QualityTests;
 /// <param name="IsCorrectedInside">Whether it changed the word before the last key.</param>
 /// <param name="IsLetterCaseCorrected">Whether it changed only the letter case and kept the layout (FR-20, FR-21).</param>
 /// <param name="IsEndMarkRight">
-/// False if the key that ended the word typed another character than the user meant. The program keeps that character
-/// (FR-13), so this is a fact about the layouts and not a decision of the program.
+/// False if the mark after the word is another character than the user meant. It follows a correction at the end of the
+/// word (FR-13).
 /// </param>
 /// <param name="HasMarkKeyAtEdge">
 /// Whether the first or last key is a letter in the Russian layout and a mark in the English one (FR-16).

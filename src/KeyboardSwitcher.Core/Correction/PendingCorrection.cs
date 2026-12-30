@@ -36,11 +36,14 @@ internal sealed class PendingCorrection
   /// <summary>The process at the start.</summary>
   public string? ProcessName { get; set; }
 
-  /// <summary>The trigger inside a word. The buffer gets it together with the new text.</summary>
+  /// <summary>The key that triggered an automatic correction. The buffer gets it together with the new text.</summary>
   public KeyStroke Stroke { get; init; }
 
-  /// <summary>The character of the trigger.</summary>
+  /// <summary>The character of the trigger in the layout that was on.</summary>
   public char Character { get; init; } = KeyboardLayout.NoCharacter;
+
+  /// <summary>The layout that was on when the trigger was pressed. It can be another one than that of the word.</summary>
+  public Language? TriggerLayout { get; init; }
 
   /// <summary>The context for the next word.</summary>
   public PhraseContext Phrase { get; init; }
