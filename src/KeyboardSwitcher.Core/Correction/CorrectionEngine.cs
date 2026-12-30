@@ -638,7 +638,8 @@ public sealed class CorrectionEngine
         _behavior.Mode,
         _configuration.Settings.IsLetterCaseCorrectionOn,
         _isCapsLockOn,
-        MayBePart: word.Start == WordStart.AfterDeletion),
+        MayBePart: word.Start == WordStart.AfterDeletion,
+        IsLayoutCorrected: word.LastChange == WordChange.Automatic && word.PreviousLayout != word.Layout),
       text);
 
   private void StartAutomatic(
