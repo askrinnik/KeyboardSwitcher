@@ -182,6 +182,7 @@ Section 12 of the PRD. "Proven" means: by the named proofs, with the limits abov
 | FR-83 | Autostart is off at first, writes the right path and follows a moved folder. The tests use a registry key of their own | Unit: `AutostartTests`, `GeneralSectionTests`, `ProgramLogTests`, `RunKeyTests`, `TrayIconTests` | S6 |
 | FR-84 | Each change works at once | Unit: `CorrectionEngineTests`, `DiagnosticsSectionTests`, `GeneralSectionTests`, `HotkeyFieldsSectionTests`, `LayoutsAndHotkeysViewTests`, `ProgramsSectionTests`, `ProgramsViewTests`, `RuleOfferModelTests`, `RulesSectionTests`, `RulesViewTests`, `SettingsChangesTests`, `SettingsViewTests`, `SoundEffectsTests`, `SoundFieldsSectionTests`, `SoundsAndDiagnosticsViewTests`, `SwitcherProgramTests`, `TelemetryExportTests`, `TrayMenuModelTests`, `WorkingLayoutsSectionTests` | - |
 | FR-85 | The settings window has its last size and state, also after a restart | Unit: `SettingsChangesTests`, `SettingsStoreTests`, `SettingsWindowTests`, `SwitcherProgramTests`<br>Input: `SettingsWindowSizeTests` | - |
+| FR-86 | The section "General" shows the version without the commit, in both languages | Unit: `ProgramVersionTests`, `SettingsViewTests` | - |
 
 ### Sounds
 

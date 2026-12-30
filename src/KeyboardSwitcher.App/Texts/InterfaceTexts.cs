@@ -486,6 +486,8 @@ internal sealed class InterfaceTexts
 
   public string TrayWorksNot(string reasons) => string.Format(Culture, Get(), reasons);
 
+  public string GeneralVersion(string version) => string.Format(Culture, Get(), version);
+
   public string LayoutsMissingName(string name) => string.Format(Culture, Get(), name);
 
   public string HotkeysNeedsModifier(string hotkey) => string.Format(Culture, Get(), hotkey);

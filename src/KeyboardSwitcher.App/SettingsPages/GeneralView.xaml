@@ -42,5 +42,6 @@
                 Visibility="{Binding IsAutostartBlocked, Converter={StaticResource ToVisibility}}" />
       </StackPanel>
     </GroupBox>
+    <TextBlock Style="{StaticResource Hint}" Text="{Binding Version, Mode=OneWay}" />
   </StackPanel>
 </UserControl>
