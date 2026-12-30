@@ -23,6 +23,9 @@ internal abstract class SettingsSection(SettingsChanges changes) : ObservableObj
   /// <summary>The icon in front of the name, one of <see cref="InterfaceIcons"/>.</summary>
   public abstract string Icon { get; }
 
+  /// <summary>Whether the content is a list next to its details, see <see cref="ListWithDetails"/>. It gets more width.</summary>
+  public virtual bool HasColumns => false;
+
   protected SettingsChanges Changes { get; } = changes;
 
   /// <summary>Shows the settings again after any change of them, also of the language.</summary>

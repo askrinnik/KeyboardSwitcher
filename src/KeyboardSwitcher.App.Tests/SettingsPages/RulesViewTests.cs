@@ -20,6 +20,7 @@ public sealed class RulesViewTests
 
   /// <summary>Too narrow for two columns.</summary>
   private static readonly Size NarrowWindow = new(700, 600);
+  private static readonly Size WideWindow = new(1600, 900);
   private static readonly Size SmallMonitor = new(944, 470);
 
   private static readonly string LongWord = new('ж', WordRule.MaxTextLength);
@@ -54,6 +55,12 @@ public sealed class RulesViewTests
     Add(russian, "Dark", new(NarrowWindow.Width, 1000), section => section.Remove.Execute(null), rules: [Rules[0]]);
     Add(russian, "Light", SmallMonitor, _ => { }, 2);
 
+    Add(russian, "Light", WideWindow, _ => { });
+    Add(russian, "Dark", SettingsWindow.NormalSize, _ => { });
+    Add(english, "Dark", WideWindow, _ => { });
+    Add(english, "Light", SettingsWindow.NormalSize, _ => { });
+
+    ViewPicture.Save("settings-rules-wide", pictures[11..], columns: 2);
     ViewPicture.Save("settings-rules", [.. pictures[..6], .. pictures[8..10]], columns: 3);
     ViewPicture.Save("settings-rules-200", [.. pictures[6..8], pictures[10]], columns: 2);
 
