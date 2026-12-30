@@ -118,6 +118,30 @@ public class InputBufferTests
   }
 
   [Fact]
+  [Trait("Requirement", "AL-6")]
+  public void HasWordBefore_WordsMarksAndDeletions_TellsWhetherThePhraseHasBegun()
+  {
+    _buffer.TypeBoundary('(', default);
+    Assert.False(_buffer.CurrentWord.HasWordBefore);
+
+    Type("one");
+    Assert.False(_buffer.CurrentWord.HasWordBefore);
+    _buffer.TypeBoundary(' ', default);
+    _buffer.TypeBoundary('(', default);
+    Assert.True(_buffer.CurrentWord.HasWordBefore);
+
+    // Back in the first word, and then forward again.
+    Backspace(2);
+    Assert.Equal("one", _buffer.CurrentWord.Text);
+    Assert.False(_buffer.CurrentWord.HasWordBefore);
+    _buffer.TypeBoundary(' ', default);
+    Assert.True(_buffer.CurrentWord.HasWordBefore);
+
+    _buffer.EndPhrase();
+    Assert.False(_buffer.CurrentWord.HasWordBefore);
+  }
+
+  [Fact]
   [Trait("Requirement", "SEC-4")]
   public void Reset_KeysAreMissing_MarksTheNextWordAsAPart()
   {

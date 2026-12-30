@@ -209,7 +209,7 @@ Section 12 of the PRD. "Proven" means: by the named proofs, with the limits abov
 | AL-3 | The language of the previous words counts | Unit: `CorrectionEngineTests`, `InputBufferTests`, `LanguageDetectorTests`, `WordCorrectorTests`<br>Quality: `DetectionQualityTests`, `QualityMeasurementTests` | - |
 | AL-4 | Without a clear margin the text stays | Unit: `CorrectionEngineTests`, `FocusTrackerTests`, `InputBufferTests`, `InputHandlerTests`, `LanguageDetectorTests`, `LetterCaseCorrectorTests`, `ShippedDataTests`, `WordCorrectorTests`, `WordRuleSetTests`<br>Quality: `DetectionQualityTests`, `RestOfWordTests` | K2 |
 | AL-5 | Inside a word and in the careful mode the margin is higher | Unit: `DetectionOptionsTests`, `LanguageDetectorTests`, `WordCorrectorTests` | - |
-| AL-6 | A short word needs the dictionary and the context | Unit: `LanguageDetectorTests` | - |
+| AL-6 | A short word needs the dictionary and the context. At the start of a phrase in the normal mode a high frequency is enough, but not in the careful mode or in a terminal | Unit: `CorrectionEngineTests`, `InputBufferTests`, `LanguageDetectorTests` | - |
 | AL-7 | The same sources give the same files, and damaged files are refused. The tests use small sources; no test builds the shipped files again | Unit: `DataBuilderTests`, `FrequencyListTests`, `HunspellExpanderTests`, `LanguageModelTests`, `ShippedDataTests`, `SourceCacheTests`, `TrigramModelTests`, `WordListTests` | - |
 | AL-8 | The files, the authors and the licences are in the program folder. That no code comes from a GPL project is a matter of the review | Unit: `DataBuilderTests`, `ShippedDataTests`, `SoundSynthesizerTests`, `SwitcherProgramTests` | - |
 

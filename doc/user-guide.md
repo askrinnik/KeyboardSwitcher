@@ -75,6 +75,10 @@ application knows many terminals; you can [mark others](#terminals) yourself.
 A punctuation mark that you typed directly after the word in the same wrong layout is corrected with it: `ghbdtn?` becomes
 `привет,`, because the key of `?` types a comma in the Russian layout.
 
+A word of one or two letters fits both languages more often, so the words before it decide. At the beginning of a phrase,
+the mode "Normal" corrects only very frequent ones: `yt` becomes `не`, and `b` before a space becomes `и`. In the mode
+"Careful" and in terminals such a word stays there. If the application changes one that you want to keep, press `Pause`.
+
 In the mode "Normal", the application also corrects the letter case at the end of a word:
 
 | You typed | Result | When |

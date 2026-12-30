@@ -67,6 +67,12 @@ public readonly ref struct BufferedWord
   /// <summary>The context that the previous words of the phrase give to this word (AL-3).</summary>
   public PhraseContext Phrase => _slot.Phrase;
 
+  /// <summary>
+  /// Whether another word stands before this one in the phrase. A number counts too, although <see cref="Phrase"/> does
+  /// not know its language.
+  /// </summary>
+  public bool HasWordBefore => _slot.HasWordBefore;
+
   /// <summary>Returns what touches the word (FR-17).</summary>
   /// <param name="after">
   /// The character of the boundary key that is about to end the word, or <see cref="KeyboardLayout.NoCharacter"/> for

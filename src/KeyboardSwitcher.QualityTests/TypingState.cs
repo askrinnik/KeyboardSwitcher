@@ -8,4 +8,5 @@ namespace KeyboardSwitcher.QualityTests;
 /// The context that the last decision returned. It can be wrong, because the program does not know what the user meant.
 /// </param>
 /// <param name="MayBePart">Whether the next word can be the rest of a longer one, after the deletion of unknown text.</param>
-internal readonly record struct TypingState(bool IsLayoutWrong, PhraseContext Phrase, bool MayBePart = false);
+/// <param name="HasWordBefore">Whether the sentence has begun, also with a word that tells no language.</param>
+internal readonly record struct TypingState(bool IsLayoutWrong, PhraseContext Phrase, bool MayBePart = false, bool HasWordBefore = false);

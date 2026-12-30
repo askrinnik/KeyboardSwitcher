@@ -26,8 +26,9 @@ The numbers are from the `final` sentences, which were not used for the tuning. 
 | | Careful | 98.48% | 98.60% |
 
 A false correction is any change of a word that was typed correctly, also of the letter case only. Without context, so at
-the start of a sentence, 60% of the Russian and 65% of the English words of 2-3 letters are fixed, and no word of one
-letter. After a start in the wrong layout, 66% of the sentences are right from the first word and 99.8% by the second.
+the start of a sentence, 98% of the words of 2-3 letters and 99% of the words of one letter are fixed in both languages,
+see [Short words at the start of a phrase](#short-words-at-the-start-of-a-phrase). After a start in the wrong layout, 99%
+of the sentences are right from the first word and 99.8% by the second.
 
 ## Technical text
 
@@ -42,12 +43,12 @@ visible: at most 1% false corrections in the normal and 0.5% in the careful mode
 | Addresses | 0 of 34 | 0 of 34 | 93% | 93% |
 | Identifiers | 0 of 82 | 0 of 82 | 78% | 75% |
 | Versions | 0 of 32 | 0 of 32 | 48% | 48% |
-| Code | 0 of 149 | 0 of 149 | 77% | 74% |
+| Code | 0 of 149 | 0 of 149 | 79% | 74% |
 | Log lines | 0 of 74 | 0 of 74 | 96% | 96% |
-| Chat | 0 of 216 | 0 of 216 | 87% | 85% |
-| **All** | **0.00% (0 of 841)** | **0.00% (0 of 841)** | **81%** | **80%** |
+| Chat | 0 of 216 | 0 of 216 | 88% | 85% |
+| **All** | **0.00% (0 of 841)** | **0.00% (0 of 841)** | **82%** | **80%** |
 
-The tuning part gives nearly the same: 0.11% and 0% false corrections, 82% and 81% fixed. No constant of the core was
+The tuning part gives nearly the same: 0.11% and 0% false corrections, 83% and 81% fixed. No constant of the core was
 changed after this measurement.
 
 ## Long Shift
@@ -74,6 +75,42 @@ is in it.
   its layout is corrected too and the word is known. Measured once with the tuning part, typed in the wrong layout too:
   2,240 of 2,314 Russian and 1,782 of 1,886 English words of 5 letters and more are repaired, before nearly none. Of
   638,924 ends of correct words, each in both layouts, none got a wrong letter case.
+
+## Short words at the start of a phrase
+
+The first word of a phrase has no context. A word of one or two letters is corrected there in the normal mode if the
+other reading has a score of 13.5 or more, which is about 730 uses per million, and the usual margin of 4 (AL-6). The
+condition was found with the tuning part:
+
+| Keys | Meant | Score | Score of the keys as English text | Margin |
+|---|---|---|---|---|
+| `b` | и | 16.8 | not known | 28.0 |
+| `lf` | да | 15.8 | not known | 18.3 |
+| `yt` | не | 17.2 | 3.8 | 13.3 |
+| `ns` | ты | 16.7 | 6.0 | 10.7 |
+| `vs` | мы | 15.8 | 7.0 | 8.8 |
+| `bp` | из | 14.8 | 8.3 | 6.5 |
+| `ye` | ну | 14.8 | 9.5 | 5.3 |
+
+`ye` is in the English word list, but none of the 6,000 English sentences begins with it or with another row of the
+table, while 11 of the 6,000 Russian sentences begin with "ну".
+
+| Both languages, normal mode | Tuning, before | Tuning, after | Final, before | Final, after |
+|---|---|---|---|---|
+| Fixed, 2-3 letters without context | 60.5% | 97.6% | 62.6% | 98.0% |
+| Fixed, 1 letter without context | 0% | 99.1% | 0% | 98.6% |
+| Wrong start: right at word 1 | 65.0% | 98.7% | 66.3% | 98.8% |
+| False corrections, sentences | 4 | 4 | 3 | 3 |
+| False corrections, technical text | 1 | 1 | 0 | 0 |
+
+- One letter is corrected only before a space. `b` with a mark or before Enter can be an answer or an item of a list.
+- After two letters also Enter, Tab and a mark are possible, but the key must type `.`, `,`, `?`, `!`, `:` or `;` in the
+  other layout. So `yt-dlp` stays.
+- The Russian short forms `шт`, `ща`, `гы` and `гр` stay, because the samples do not have them but chats do. The price:
+  the English "in", "of" and "us" are not fixed at the start of a phrase. "In" and "of" begin 1% of the English tuning
+  sentences.
+- As a stricter test, every word of the tuning text was typed as if it began a phrase. Of 19,608 words of one or two
+  letters 5 were changed wrongly: `C`, `B`, `c`, `kb` and `ns`.
 
 ## Reduction of the known errors
 
@@ -324,12 +361,13 @@ variable `KEYBOARDSWITCHER_MEMORY_ROUNDS` sets another number.
 | `США`, `TV`, `OK` | Often stay in the wrong layout | A short word in capitals is protected as an abbreviation (FR-17) |
 | `"Да`, `"Я` | The word is fixed after Russian text, but the mark before it stays `@` | The mark is a boundary, and only the marks after a word follow it (FR-13) |
 | `ntcn/file` at the start of a phrase | Becomes `тест.`, and the rest is typed in the Russian layout | The first part of the path is a frequent word in the other layout, and the mark follows it (FR-13) |
-| `"Да` at the start of a phrase, `"да`, `"ДА` | Stay in the wrong layout | Two letters need a context (AL-6). A small letter or capitals after `@` can be a user name or an abbreviation |
+| `"Да` at the start of a phrase, `"да`, `"ДА` | Stay in the wrong layout | After the mark `@` two letters need a context. A small letter or capitals after `@` can be a user name or an abbreviation |
 | `@Yt` in a Russian phrase | Becomes `@Не` | A short name with a capital letter that has the keys of a very frequent word |
 | `сап` in an English phrase | Becomes `cfg` | The term is more probable there than the rare word |
 | `ire`, `oat`, `cis` and other rare words of 2-3 letters | Stay in the wrong layout | A short unknown word is only changed to a word with one use per million or more |
-| `за` in `Из-за` at the start of a phrase | Stays in the wrong layout | `Из` has no context and stays, and then the hyphen looks like a part of an identifier |
-| `x`, `n`, `v22`, `3f9c1b7` | Stay in the wrong layout | One letter needs a context, and words with digits are protected (FR-17). They are two thirds of the technical words that are not fixed |
+| `Из-за` at the start of a phrase | Stays in the wrong layout | A hyphen after two letters can belong to an identifier such as `yt-dlp`, so `Из` needs a context (AL-6) |
+| `kb`, `ns`, `c` at the start of a phrase | Become `ли`, `ты`, `с` in the normal mode | The keys are a very frequent Russian word (AL-6). After a number or an English word they stay |
+| `x`, `n`, `v22`, `3f9c1b7` | Stay in the wrong layout | `x` and `n` are the keys of rare words, and words with digits are protected (FR-17). They are two thirds of the technical words that are not fixed |
 
 A user can protect such words with a rule "do not correct" (FR-50), or add developer programs to the careful mode
 (FR-40).

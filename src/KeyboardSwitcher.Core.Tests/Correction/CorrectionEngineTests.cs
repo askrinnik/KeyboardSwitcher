@@ -1313,6 +1313,127 @@ public class CorrectionEngineTests
     Assert.Equal(expected, desktop.Screen);
   }
 
+  [Theory]
+  [InlineData("Lf ", "Да ")]
+  [InlineData("Lf? ", "Да, ")]
+  [InlineData("Lf! ", "Да! ")]
+  [InlineData("Lf\n", "Да\n")]
+  [InlineData("lf\t", "да\t")]
+  [InlineData("b ", "и ")]
+  [InlineData("Z ", "Я ")]
+  [InlineData("yt ", "не ")]
+  [InlineData("Yt ", "Не ")]
+  [InlineData("vs ", "мы ")]
+  [InlineData("bp ", "из ")]
+  [InlineData("Ye ", "Ну ")]
+  [InlineData("Ye? ", "Ну, ")]
+  [InlineData("t` ", "её ")]
+  [InlineData("ше ", "it ")]
+  [InlineData("Ш ", "I ")]
+  [Trait("Requirement", "AL-6")]
+  [Trait("Requirement", "FR-30")]
+  [Trait("Requirement", "FR-31")]
+  public void ProcessKey_FrequentShortWordAtTheStartOfAPhrase_IsCorrected(string typed, string expected)
+  {
+    var desktop = new FakeDesktop(layout: TypedKeys.LanguageOf(typed));
+
+    desktop.Type(typed);
+    Assert.Equal(expected, desktop.Screen);
+
+    // Enter ends a phrase, so the next word is a first one again. A key such as Pause has nothing to undo after it.
+    if (typed[^1] == ' ')
+    {
+      desktop.Press(FakeDesktop.Pause);
+      Assert.Equal(typed, desktop.Screen);
+      desktop.Press(FakeDesktop.Pause);
+      Assert.Equal(expected, desktop.Screen);
+    }
+  }
+
+  [Fact]
+  [Trait("Requirement", "AL-6")]
+  public void ProcessKey_PhraseThatBeginsWithAShortWord_IsRightFromTheFirstWord()
+  {
+    var desktop = new FakeDesktop();
+
+    desktop.Type("Lf? rjytxyj\n");
+    desktop.SwitchLayout(Language.English);
+    desktop.Type("b ye ");
+
+    Assert.Equal("Да, конечно\nи ну ", desktop.Screen);
+  }
+
+  /// <summary>One letter is often an answer, an item of a list or a name. Other text is no frequent word or no sentence.</summary>
+  [Theory]
+  [InlineData("b\n")]
+  [InlineData("b\t")]
+  [InlineData("b? ")]
+  [InlineData("(b ")]
+  [InlineData("x ")]
+  [InlineData("yt-dlp ")]
+  [InlineData("yt_")]
+  [InlineData("@yt ")]
+  [InlineData("LF ")]
+  [InlineData("ls ")]
+  [InlineData("cd ")]
+  [InlineData("gh ")]
+  [InlineData("in ")]
+  [InlineData("ok ")]
+  [InlineData("шт ")]
+  [InlineData("Ща ")]
+  [InlineData("гы ")]
+  [InlineData("гр ")]
+  [InlineData("не ")]
+  [InlineData("я ")]
+  [Trait("Requirement", "AL-6")]
+  [Trait("Requirement", "AL-4")]
+  [Trait("Requirement", "FR-17")]
+  public void ProcessKey_OtherShortTextAtTheStartOfAPhrase_Stays(string typed)
+  {
+    var desktop = new FakeDesktop(layout: TypedKeys.LanguageOf(typed));
+
+    desktop.Type(typed);
+
+    Assert.Equal(typed, desktop.Screen);
+    Assert.Empty(desktop.Replacements);
+  }
+
+  /// <summary>A number tells no language, but the phrase has begun: "10 kb" is a size.</summary>
+  [Theory]
+  [InlineData("hello b ")]
+  [InlineData("hello yt ")]
+  [InlineData("10 yt ")]
+  [InlineData("10 kb ")]
+  [InlineData("v22 b ")]
+  [Trait("Requirement", "AL-6")]
+  [Trait("Requirement", "AL-3")]
+  public void ProcessKey_ShortWordAfterAnotherWord_StillNeedsTheContext(string typed)
+  {
+    var desktop = new FakeDesktop();
+
+    desktop.Type(typed);
+
+    Assert.Equal(typed, desktop.Screen);
+  }
+
+  [Theory]
+  [InlineData("yt ")]
+  [InlineData("b ")]
+  [Trait("Requirement", "AL-6")]
+  [Trait("Requirement", "FR-40")]
+  [Trait("Requirement", "FR-15")]
+  public void ProcessKey_ShortWordInTheCarefulModeOrInATerminal_NeedsTheContext(string typed)
+  {
+    foreach (var behavior in new[] { Careful, new ApplicationBehavior { IsTerminal = true }, Terminal })
+    {
+      var desktop = new FakeDesktop(behavior);
+
+      desktop.Type(typed);
+
+      Assert.Equal(typed, desktop.Screen);
+    }
+  }
+
   public enum MissingKeys
   {
     ForeignText,

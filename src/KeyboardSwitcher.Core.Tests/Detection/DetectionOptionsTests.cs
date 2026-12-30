@@ -17,6 +17,8 @@ public class DetectionOptionsTests
     Default with { CarefulThreshold = double.PositiveInfinity },
     Default with { MinInsideWordLetters = 2 },
     Default with { MinPartLetters = 2 },
+    Default with { PhraseStartMinimum = 2 },
+    Default with { PhraseStartMinimum = double.PositiveInfinity },
     Default with { ContextBonus = -1 },
     Default with { UnknownWordMaximum = double.NaN },
     Default with { UnknownWordMaximum = 3.5 },

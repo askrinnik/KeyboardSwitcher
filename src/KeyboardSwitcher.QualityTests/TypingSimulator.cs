@@ -108,7 +108,7 @@ internal sealed class TypingSimulator(WorkingLayouts layouts, Decide decide, App
 
     // A user who typed correctly sees a false correction and takes it back.
     var isLayoutWrong = state.IsLayoutWrong && active != language;
-    return (new TypingState(isLayoutWrong, phrase), end, endMark);
+    return (new TypingState(isLayoutWrong, phrase, HasWordBefore: true), end, endMark);
 
     PhraseContext Correct(ReadOnlySpan<KeyStroke> typed, WordMoment moment)
     {
@@ -120,7 +120,9 @@ internal sealed class TypingSimulator(WorkingLayouts layouts, Decide decide, App
         surroundings,
         mode,
         MayBePart: state.MayBePart,
-        IsLayoutCorrected: firstCorrection is not null && active != typedLayout);
+        IsLayoutCorrected: firstCorrection is not null && active != typedLayout,
+        IsPhraseStart: !state.HasWordBefore,
+        IsBeforeSpace: end == keys.Length);
       var verdict = decide(typed, situation, text);
       if (verdict.CorrectedTo is { } corrected)
       {

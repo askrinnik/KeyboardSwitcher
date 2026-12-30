@@ -126,6 +126,7 @@ public sealed class InputBuffer
       phrase = _current.Phrase;
     }
 
+    var hasWordBefore = hasWord || _current.IsTooLong || _current.HasWordBefore;
     BufferResetReason? reason = null;
     if (_boundaryLength == BoundaryCapacity && !hasWord)
     {
@@ -142,6 +143,7 @@ public sealed class InputBuffer
 
     SetMark(_boundaryLength++, new BoundaryMark(character, layout, key));
     _current.Phrase = phrase;
+    _current.HasWordBefore = hasWordBefore;
     BeginWordAfterBoundary();
     return reason;
   }
