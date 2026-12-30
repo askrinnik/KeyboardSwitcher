@@ -586,17 +586,30 @@ public class WordCorrectorTests
 
   [Theory]
   [InlineData("ghbdtn", "привет")]
-  [InlineData("GHbdtn", "ПРивет")]
   [InlineData("k.,k.", "люблю")]
   [InlineData("руддщ", "hello")]
   [Trait("Requirement", "FR-60")]
   [Trait("Requirement", "FR-10")]
-  public void Decide_PossiblePartIsALongKnownWord_CorrectsOnlyTheLayout(string typed, string expected)
+  public void Decide_PossiblePartIsALongKnownWord_CorrectsTheLayout(string typed, string expected)
   {
     var decision = AssertCorrected(expected, typed, CorrectionReason.Algorithm, Part(typed));
     AssertCorrected(expected, typed, CorrectionReason.Algorithm, Part(typed) with { Moment = WordMoment.InsideWord });
 
     Assert.Equal(decision.Language, decision.Phrase.Language);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-60")]
+  [Trait("Requirement", "FR-21")]
+  public void Decide_LongShiftInAPossiblePart_CorrectsTheLetterCaseOnlyWithTheLayout()
+  {
+    AssertCorrected("Привет", "GHbdtn", CorrectionReason.Algorithm, Part("GHbdtn"));
+    AssertCorrected("ПРивет", "GHbdtn", CorrectionReason.Algorithm, Part("GHbdtn") with { Moment = WordMoment.InsideWord });
+    AssertCorrected("Привет", "ПРивет", CorrectionReason.LetterCase, Part("ПРивет") with { IsLayoutCorrected = true });
+
+    AssertSkipped(NotNeeded, "ПРивет", Part("ПРивет"));
+    AssertSkipped(
+      NotNeeded, "ПРивет", Part("ПРивет") with { IsLayoutCorrected = true, Moment = WordMoment.InsideWord });
   }
 
   /// <summary>Each of them would be changed or would tell the language of the phrase if it were certainly a whole word.</summary>

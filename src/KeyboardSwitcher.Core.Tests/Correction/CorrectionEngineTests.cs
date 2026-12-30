@@ -1185,23 +1185,86 @@ public class CorrectionEngineTests
   }
 
   [Theory]
-  [InlineData("ПРивет ", Language.Russian)]
-  [InlineData("GHbdtn ", Language.English, "ПРивет ")]
-  [InlineData("МЫ ", Language.Russian)]
+  [InlineData("ПРивет ")]
+  [InlineData("МЫ ")]
   [Trait("Requirement", "FR-60")]
   [Trait("Requirement", "FR-21")]
   [Trait("Requirement", "FR-50")]
-  public void ProcessKey_AfterMoreBackspacesThanCharacters_LetterCaseAndRulesDoNotAct(
-    string typed, Language layout, string? expected = null)
+  public void ProcessKey_RightLayoutAfterMoreBackspacesThanCharacters_LetterCaseAndRulesDoNotAct(string typed)
   {
-    var desktop = new FakeDesktop(layout: layout);
+    var desktop = new FakeDesktop(layout: Language.Russian);
     desktop.Type(typed);
-    Assert.NotEqual(expected ?? typed, desktop.Screen);
+    Assert.NotEqual(typed, desktop.Screen);
 
-    desktop.SwitchLayout(layout);
+    desktop.SwitchLayout(Language.Russian);
     desktop.Type(new string('\b', desktop.Screen.Length + 1) + typed);
 
-    Assert.Equal(expected ?? typed, desktop.Screen);
+    Assert.Equal(typed, desktop.Screen);
+  }
+
+  public enum Deletion
+  {
+    SwitchThenDelete,
+    DeleteThenSwitch,
+    SelectAll,
+    OneBackspaceMore,
+  }
+
+  /// <summary>A long known word in the wrong layout is a whole word, so its letter case is corrected with it.</summary>
+  [Theory]
+  [InlineData(Deletion.SwitchThenDelete)]
+  [InlineData(Deletion.DeleteThenSwitch)]
+  [InlineData(Deletion.SelectAll)]
+  [InlineData(Deletion.OneBackspaceMore)]
+  [Trait("Requirement", "FR-60")]
+  [Trait("Requirement", "FR-62")]
+  [Trait("Requirement", "FR-21")]
+  [Trait("Requirement", "FR-30")]
+  public void ProcessKey_LongShiftInTheWrongLayoutAfterADeletion_CorrectsLayoutAndLetterCase(Deletion deletion)
+  {
+    var desktop = new FakeDesktop();
+    desktop.Type("GHbdtn ");
+    Assert.Equal("Привет ", desktop.Screen);
+    var backspaces = new string('\b', desktop.Screen.Length);
+
+    switch (deletion)
+    {
+      case Deletion.SwitchThenDelete:
+        SwitchByShortcut(desktop);
+        desktop.Type(backspaces);
+        break;
+      case Deletion.DeleteThenSwitch:
+        desktop.Type(backspaces);
+        SwitchByShortcut(desktop);
+        break;
+      case Deletion.SelectAll:
+        // The fake field has no selection, so more Backspaces delete the text.
+        desktop.Press(FakeDesktop.Ctrl, () => desktop.Press(0x41));
+        desktop.Type(backspaces);
+        desktop.SwitchLayout(Language.English);
+        break;
+      default:
+        desktop.Type(backspaces + "\b");
+        desktop.SwitchLayout(Language.English);
+        break;
+    }
+
+    desktop.Type("GHbdtn ");
+
+    Assert.Equal("Привет ", desktop.Screen);
+    Assert.Equal(Language.Russian, desktop.Layout);
+
+    // The layout was corrected inside the word, so the last correction is the one of the letter case.
+    desktop.Press(FakeDesktop.Pause);
+    Assert.Equal("ПРивет ", desktop.Screen);
+    desktop.Press(FakeDesktop.Pause);
+    Assert.Equal("Привет ", desktop.Screen);
+
+    static void SwitchByShortcut(FakeDesktop desktop)
+    {
+      desktop.Press(FakeDesktop.Win, () => desktop.Press(0x20));
+      desktop.SwitchLayout(Language.English);
+    }
   }
 
   [Theory]

@@ -63,6 +63,7 @@ internal sealed class TypingSimulator(WorkingLayouts layouts, Decide decide, App
     List<WordOutcome> outcomes)
   {
     var active = GetActive(language, state);
+    var typedLayout = active;
     var screen = "";
     int? firstCorrection = null;
     var isLetterCaseCorrected = false;
@@ -104,7 +105,14 @@ internal sealed class TypingSimulator(WorkingLayouts layouts, Decide decide, App
     PhraseContext Correct(ReadOnlySpan<KeyStroke> typed, WordMoment moment)
     {
       Span<char> text = stackalloc char[typed.Length];
-      var situation = new CorrectionSituation(active, state.Phrase, moment, surroundings, mode, MayBePart: state.MayBePart);
+      var situation = new CorrectionSituation(
+        active,
+        state.Phrase,
+        moment,
+        surroundings,
+        mode,
+        MayBePart: state.MayBePart,
+        IsLayoutCorrected: firstCorrection is not null && active != typedLayout);
       var verdict = decide(typed, situation, text);
       if (verdict.CorrectedTo is { } corrected)
       {

@@ -151,7 +151,7 @@ Section 12 of the PRD. "Proven" means: by the named proofs, with the limits abov
 
 | Requirement | What is checked | Automatic tests | By hand |
 |---|---|---|---|
-| FR-60 | Backspace removes the last character. After the deletion of unknown text only certain corrections are made | Unit: `CorrectionEngineTests`, `HeldKeysTests`, `InputBufferTests`, `KeyClassifierTests`, `WordCorrectorTests`<br>Quality: `RestOfWordTests` | - |
+| FR-60 | Backspace removes the last character. After the deletion of unknown text only certain corrections are made | Unit: `CorrectionEngineTests`, `HeldKeysTests`, `InputBufferTests`, `KeyClassifierTests`, `ShippedDataTests`, `WordCorrectorTests`<br>Quality: `RestOfWordTests` | - |
 | FR-61 | Delete and the navigation keys reset the buffer | Unit: `CorrectionEngineTests`, `InputBufferTests`, `KeyClassifierTests`, `KeyTranslatorTests` | - |
 | FR-62 | A shortcut resets the buffer and reaches the program. AltGr is no shortcut | Unit: `CorrectionEngineTests`, `InputBufferTests`, `KeyTranslatorTests` | - |
 | FR-63 | A mouse click resets the buffer | Unit: `HeldKeysTests`, `InputBufferTests`, `InputHandlerTests`<br>Input: `InputThreadTests` | - |

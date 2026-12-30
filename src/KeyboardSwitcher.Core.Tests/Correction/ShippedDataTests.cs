@@ -56,6 +56,18 @@ public class ShippedDataTests(ShippedDataTests.ShippedData data) : IClassFixture
     Assert.Equal("AEneas", Decide("AEneas", rules: rules).Text);
   }
 
+  [Theory]
+  [InlineData("GJbob", "Поищи")]
+  [InlineData("ПОищи", "Поищи")]
+  [InlineData("ШУтгьукфиду", "ШУтгьукфиду")]
+  [InlineData("ШВшызщыфиду", "ШВшызщыфиду")]
+  [InlineData("IEnumerable", "IEnumerable")]
+  [InlineData("IDisposable", "IDisposable")]
+  [Trait("Requirement", "FR-21")]
+  [Trait("Requirement", "FR-60")]
+  public void Decide_LongShiftAfterADeletion_GivesOneCapitalOnlyToAKnownWord(string typed, string expected) =>
+    Assert.Equal(expected, Decide(typed, mayBePart: true).Text);
+
   // Acceptance criterion 18 of the PRD.
   [Theory]
   [InlineData("IEnumerable")]
@@ -255,14 +267,14 @@ public class ShippedDataTests(ShippedDataTests.ShippedData data) : IClassFixture
     Assert.Equal(expected, Decide(typed).Text);
 
   private (CorrectionDecision Decision, string Text) Decide(
-    string typed, PhraseContext phrase = default, WordSurroundings surroundings = default, WordRuleSet? rules = null)
+    string typed, PhraseContext phrase = default, WordSurroundings surroundings = default, WordRuleSet? rules = null, bool mayBePart = false)
   {
     var text = typed.ToCharArray();
     var decision = data.Corrector.Decide(
       TypedKeys.Of(typed),
       StandardLayouts.Both,
       rules ?? data.DefaultRules,
-      new(TypedKeys.LanguageOf(typed), phrase, Surroundings: surroundings),
+      new(TypedKeys.LanguageOf(typed), phrase, Surroundings: surroundings, MayBePart: mayBePart, IsLayoutCorrected: mayBePart),
       text);
 
     return (decision, new string(text));

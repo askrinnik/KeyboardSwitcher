@@ -70,6 +70,10 @@ is in it.
 - The tuning part gives nearly the same: 99.91% before and 97.02% after in Russian, 99.80% and 94.82% in English.
 - In the technical text, 41 instead of 43 of 77 words are repaired. Most of the others are parts of names with marks or
   terms, which stay on purpose. In return, no correct word is changed any more: 0 instead of 2 of 841.
+- After the deletion of unknown text a word can be the rest of a longer one (FR-60). Its letter case is corrected only if
+  its layout is corrected too and the word is known. Measured once with the tuning part, typed in the wrong layout too:
+  2,240 of 2,314 Russian and 1,782 of 1,886 English words of 5 letters and more are repaired, before nearly none. Of
+  638,924 ends of correct words, each in both layouts, none got a wrong letter case.
 
 ## Reduction of the known errors
 

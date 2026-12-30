@@ -16,8 +16,8 @@ namespace KeyboardSwitcher.Core.Correction;
 /// 3. detection         the other reading is better by the threshold; protected text also needs a proof
 /// 4. letter case       of the reading that step 3 chose, only at the end of a word in the normal mode
 /// </code>
-/// Keys that can be the rest of a longer word are changed only by step 3, and only to a long known word. Without a
-/// change they tell nothing about the language of the phrase.
+/// Keys that can be the rest of a longer word are changed only by step 3, and only to a long known word. Such a word is
+/// then a whole one, so step 4 follows. Without a change they tell nothing about the language of the phrase.
 /// </remarks>
 /// <param name="detector">The detector with the data of both languages.</param>
 public sealed class WordCorrector(LanguageDetector detector)
@@ -167,8 +167,11 @@ public sealed class WordCorrector(LanguageDetector detector)
 
     var language = isOtherBetter ? OtherThan(active) : active;
     var text = isOtherBetter ? other : typed;
-    var letterCase = isWholeWord && MayCorrectLetterCase(situation, active, isOtherBetter)
-      ? CorrectLetterCase(text, keys, language, destination)
+
+    // A rest of a longer word does not become a long known word by accident, so the correction proves a whole word.
+    var isCaseDecidable = isWholeWord || (isEndOfWord && (isOtherBetter || situation.IsLayoutCorrected));
+    var letterCase = isCaseDecidable && MayCorrectLetterCase(situation, active, isOtherBetter)
+      ? CorrectLetterCase(text, keys, language, mustBeKnown: situation.MayBePart, destination)
       : LetterCaseCorrection.None;
     if (letterCase == LetterCaseCorrection.None)
     {
@@ -209,6 +212,7 @@ public sealed class WordCorrector(LanguageDetector detector)
     ReadOnlySpan<char> text,
     ReadOnlySpan<KeyStroke> keys,
     Language language,
+    bool mustBeKnown,
     Span<char> destination)
   {
     Span<char> corrected = stackalloc char[text.Length];
@@ -235,7 +239,7 @@ public sealed class WordCorrector(LanguageDetector detector)
       // Names of types such as "IEnumerable" have the shape of a long Shift too (FR-21).
       LetterCaseCorrection.LongShift => isKnown,
       LetterCaseCorrection.PossibleLongShift => info.LogFrequency >= UsualWord,
-      _ => true,
+      _ => isKnown || !mustBeKnown,
     };
     if (isOwnSpelling || !isProven)
     {
