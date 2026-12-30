@@ -411,8 +411,10 @@ the receiver does not answer, the data is dropped.
   desktops have not been tested yet.
 - After you move the cursor, `Pause` cannot correct the word any more. Select the word and press `Shift+Pause`.
 - If you press `Backspace` more often than you typed characters, for example to clear a field, the application does not know
-  whether a part of a word is left. The next word is corrected only if it has at least five letters and is a known one. For a
-  shorter word, press `Pause`.
+  whether a part of a word is left. It then asks the program with the field what stands before the cursor. If the field is
+  empty, or a space or a new line is there, the next word is corrected as usual. Some programs do not answer, or you type
+  on too fast. Then the next word is corrected only if it has at least five letters and is a known one. For a shorter
+  word, press `Pause`.
 - If you type a phrase in capital letters with Shift, and it begins with the Russian word `МЫ`, the built-in rule changes it
   to `VS`. Press `Pause` to undo it, or delete the rule.
 - Visual Studio Code counts as an editor. In its built-in terminal, `Enter` can correct a word before the command runs. If

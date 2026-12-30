@@ -22,17 +22,83 @@ public class FocusTrackerTests
   private readonly FakeLayoutSystem _layouts = FakeLayoutSystem.With(FakeLayoutSystem.English, FakeLayoutSystem.Russian);
   private readonly FocusRecorder _recorder = new();
   private readonly Questions _questions;
+  private readonly Questions _cursorQuestions;
   private readonly FocusTracker _tracker;
 
   public FocusTrackerTests()
   {
     _layouts.Active = FakeLayoutSystem.English;
     _questions = new(_recorder);
+    _cursorQuestions = new(_recorder);
     var settings = LayoutSettings.Default;
-    _tracker = new(_system, _questions, new LayoutReader(settings, _time, _layouts), settings, _recorder, _time);
+    _tracker = new(
+      _system,
+      _questions,
+      _cursorQuestions,
+      new LayoutReader(settings, _time, _layouts),
+      settings,
+      _recorder,
+      _time);
   }
 
   private FocusSnapshot Last => _recorder.Changes.Last();
+
+  /// <summary>A held Backspace repeats faster than this, so only its last character leads to a question.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-60")]
+  public void AskAboutCursor_SeveralTimes_PassesOnlyTheLastQuestionOnAfterAPause()
+  {
+    FocusText(element: 7);
+    for (var question = 1; question <= 3; question++)
+    {
+      _tracker.AskAboutCursor(question);
+      Pass(TimeSpan.FromMilliseconds(30));
+    }
+
+    Assert.Equal(0, _cursorQuestions.Count);
+    Assert.InRange(_tracker.TimeToNextCheck, TimeSpan.Zero, FocusTracker.DeletionTime);
+    Pass(FocusTracker.DeletionTime);
+    Assert.Equal((1, 3, Browser), (_cursorQuestions.Count, _cursorQuestions.Last, _cursorQuestions.Window));
+
+    AnswerCursor(2);
+    Assert.Empty(_recorder.Cursors);
+    AnswerCursor(3);
+    Assert.Equal((3, CursorPlace.LineStart), Assert.Single(_recorder.Cursors));
+  }
+
+  [Theory]
+  [InlineData(8, false, CursorPlace.LineStart)]
+  [InlineData(7, true, CursorPlace.LineStart)]
+  [InlineData(7, false, CursorPlace.Unknown)]
+  [Trait("Requirement", "FR-60")]
+  [Trait("Requirement", "SEC-4")]
+  public void ReceiveCursor_OtherFieldPasswordOrNoAnswer_ReportsNothing(long element, bool isPassword, CursorPlace place)
+  {
+    FocusText(element: 7);
+    _tracker.AskAboutCursor(1);
+    Pass(FocusTracker.DeletionTime);
+
+    AnswerCursor(1, element, isPassword, place);
+
+    Assert.Empty(_recorder.Cursors);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-60")]
+  [Trait("Requirement", "FR-64")]
+  public void AskAboutCursor_FocusMoves_AsksAndReportsNothing()
+  {
+    FocusText(element: 7);
+    _tracker.AskAboutCursor(1);
+    Pass(FocusTracker.DeletionTime);
+    _system.Focus(Other);
+    AnswerCursor(1);
+    Assert.Empty(_recorder.Cursors);
+
+    _tracker.AskAboutCursor(2);
+    Pass(FocusTracker.DeletionTime);
+    Assert.Equal(1, _cursorQuestions.Count);
+  }
 
   [Theory]
   [InlineData(false, FieldState.Text)]
@@ -1007,6 +1073,10 @@ public class FocusTrackerTests
     _time.Advance((int)span.TotalMilliseconds);
     _tracker.RunDue();
   }
+
+  private void AnswerCursor(
+    long question, long element = 7, bool isPassword = false, CursorPlace place = CursorPlace.LineStart) =>
+    _tracker.ReceiveCursor(question, new(FieldAnswerKind.Field, element, isPassword, Cursor: place));
 
   private void Answer(long element, bool isPassword = false, FieldRole role = FieldRole.Other) =>
     _tracker.Receive(_questions.Last, new(FieldAnswerKind.Field, element, isPassword, role));

@@ -9,12 +9,12 @@ internal sealed class TestThreadWindow : IDisposable
   private readonly ManualResetEvent _stop = new(initialState: false);
   private readonly Thread _thread;
 
-  public TestThreadWindow(string className, uint style = 0, bool isHanging = false)
+  public TestThreadWindow(string className, uint style = 0, bool isHanging = false, string? text = null)
   {
     using var created = new ManualResetEventSlim();
     _thread = new(() =>
     {
-      Handle = TestNative.CreateWindowEx(0, className, null, style, 0, 0, 10, 10, 0, 0, 0, 0);
+      Handle = TestNative.CreateWindowEx(0, className, text, style, 0, 0, 10, 10, 0, 0, 0, 0);
       created.Set();
       if (isHanging)
       {

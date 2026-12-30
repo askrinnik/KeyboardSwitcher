@@ -8,6 +8,7 @@ using KeyboardSwitcher.App.Tests.Logging;
 using KeyboardSwitcher.App.Tests.Telemetry;
 using KeyboardSwitcher.App.Tests.Tray;
 using KeyboardSwitcher.Core.Correction;
+using KeyboardSwitcher.Core.Input;
 using KeyboardSwitcher.Core.Rules;
 using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.Core.Tests.Correction;
@@ -126,6 +127,26 @@ public sealed class SwitcherProgramTests : IDisposable
     Guard.WaitFor(() => _interface.Problems.Contains(ProgramProblem.DataNotLoaded));
     _directory.End(_program);
     Assert.Contains("[ERR] Language data not loaded: ", _directory.ReadAll(), StringComparison.Ordinal);
+  }
+
+  /// <summary>The engine asks, the focus thread reads the field, and the answer comes back to the engine.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-60")]
+  public void Start_FieldClearedWithBackspace_ShortWordIsCorrected()
+  {
+    var hasAnswer = false;
+    _windows.Cursor = CursorPlace.LineStart;
+    _windows.OnCursorFound = () => Volatile.Write(ref hasAnswer, true);
+    Assert.True(_program.Start());
+    _windows.WaitForField();
+
+    _windows.Press(virtualKey: 0x08, scanCode: 0x0E);
+    _windows.WaitUntilIdle();
+    Guard.WaitFor(() => Volatile.Read(ref hasAnswer));
+    _windows.Type("yj ");
+    _windows.WaitUntilIdle();
+
+    Assert.Equal("но ", _windows.Program.Screen);
   }
 
   [Fact]

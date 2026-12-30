@@ -61,6 +61,10 @@ internal sealed class EngineWarmUp : ICorrectionCommands, ICorrectionEvents
   {
   }
 
+  public void AskAboutCursor(long question)
+  {
+  }
+
   public void OfferRule(RuleOffer offer)
   {
   }

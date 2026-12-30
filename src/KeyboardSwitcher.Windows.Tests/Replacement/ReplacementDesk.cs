@@ -212,6 +212,10 @@ internal sealed class ReplacementDesk : ICorrectionCommands, ICorrectionEvents
 
   void ICorrectionCommands.Release(ReadOnlyMemory<KeyEvent> keys) => Assert.True(_sender.SendUserKeys(keys.Span));
 
+  void ICorrectionCommands.AskAboutCursor(long question)
+  {
+  }
+
   void ICorrectionCommands.OfferRule(RuleOffer offer)
   {
   }

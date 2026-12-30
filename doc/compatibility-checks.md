@@ -61,6 +61,7 @@ Terminals are different in B5 to B7, see [Development and terminals](#developmen
 | K9 | Listen to both sounds, also with music | Short and quiet. You can tell them apart. No crackle and no delay while you type | FR-90, FR-93 |
 | K10 | Turn off "Sound effects" in the menu of the icon, do B1, turn it on again | No sound | FR-91 |
 | K11 | Turn off "Automatic correction" in the menu, do B1, press `Pause`, turn it on again | Grey icon, no correction. `Pause` still converts the word | FR-71, FR-76 |
+| K12 | Type some words, click behind them, and hold `Backspace` until the field is empty. Turn on the English layout, type `yj` and a space. Do it in Notepad, a browser and a messenger | `но ` | FR-60 |
 
 ## Office
 

@@ -3,15 +3,15 @@ using System.Runtime.InteropServices;
 namespace KeyboardSwitcher.Windows.Native;
 
 /// <summary>
-/// The few methods of the COM client of UI Automation that the program needs. It has no member for names, values or
-/// other content of a field (SEC-3).
+/// The few methods of the COM client of UI Automation that the program needs. It has no member for names or values of a
+/// field, and only <see cref="FindCursorPlace"/> looks at its text (SEC-3).
 /// </summary>
 /// <remarks>
 /// The methods are called by their position in the interface, which never changes in COM. A declaration of the whole
 /// interfaces would be ten times longer, and the managed client of .NET needs WPF and has no time limits. The positions
 /// come from the type library in UIAutomationCore.dll.
 /// </remarks>
-internal static unsafe class UiAutomation
+internal static unsafe partial class UiAutomation
 {
   internal const int IsPasswordProperty = 30019;
   internal const int NativeWindowProperty = 30020;

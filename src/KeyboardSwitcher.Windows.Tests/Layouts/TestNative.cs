@@ -27,6 +27,11 @@ internal static partial class TestNative
   [return: MarshalAs(UnmanagedType.Bool)]
   internal static partial bool DestroyWindow(nint window);
 
+  /// <summary>Selects text in an edit control.</summary>
+  [LibraryImport("user32.dll", EntryPoint = "SendMessageW")]
+  [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+  internal static partial nint SendMessage(nint window, uint message, nint wParam, nint lParam);
+
   /// <summary>Tells the listeners about an event. It changes nothing.</summary>
   [LibraryImport("user32.dll")]
   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

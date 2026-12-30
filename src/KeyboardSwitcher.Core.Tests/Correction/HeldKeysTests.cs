@@ -602,6 +602,8 @@ public class HeldKeysTests
 
     public void Release(ReadOnlyMemory<KeyEvent> keys) => throw new InvalidOperationException();
 
+    public void AskAboutCursor(long question) => throw new InvalidOperationException();
+
     public void OfferRule(RuleOffer offer) => throw new InvalidOperationException();
   }
 }

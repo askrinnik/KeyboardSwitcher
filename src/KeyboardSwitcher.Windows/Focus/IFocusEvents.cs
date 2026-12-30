@@ -22,6 +22,11 @@ public interface IFocusEvents
   /// <summary>The keyboard list or a working layout changed, so the engine needs another configuration (FR-6).</summary>
   public void OnLayoutsChanged(LayoutSnapshot layouts);
 
+  /// <summary>The answer to <see cref="FocusThread.AskAboutCursor"/>. Without a useful one nothing is reported.</summary>
+  /// <param name="question">The number of the question.</param>
+  /// <param name="place">What stands before the cursor.</param>
+  public void OnCursorFound(long question, CursorPlace place);
+
   /// <summary>Something failed. The focus thread goes on.</summary>
   /// <param name="problem">The problem.</param>
   /// <param name="exceptionType">

@@ -9,7 +9,10 @@ public enum WordStart
   /// </summary>
   Unknown,
 
-  /// <summary>A boundary was typed directly before the word, so the word is whole.</summary>
+  /// <summary>
+  /// A boundary was typed directly before the word, or the program with the text told that one is there, so the word is
+  /// whole.
+  /// </summary>
   AfterBoundary,
 
   /// <summary>

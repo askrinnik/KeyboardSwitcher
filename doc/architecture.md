@@ -58,7 +58,7 @@ the threads.
 | Replacement | Sends corrections, switches the layout, replays held keys | Touch the buffer directly |
 | Clipboard | STA thread with messages for the selected text | Touch the buffer directly |
 | Focus | Window, layout, password style and elevation checks | Wait for another program |
-| Focus questions | Up to four threads that ask UI Automation about the field, because a program can take long to answer | - |
+| Focus questions | Up to four threads that ask UI Automation about the field, and as many for the text cursor, because a program can take long to answer | - |
 | UI | WPF windows, tray icon | Call the engine directly |
 | Sounds, Log | One thread each, because the audio service or the disk can hang | - |
 | Thread pool | Settings file, reports to the interface, autostart | - |
@@ -81,7 +81,8 @@ low-level keyboard hook (input thread)
    |-- password, unknown or elevated field, mode Off -> reset the buffer, pass on
    |-- hotkey ---------------------------------------> hold, manual correction
    |-- navigation key, shortcut ---------------------> reset the buffer, pass on
-   |-- Backspace ------------------------------------> remove the last key from the buffer, pass on
+   |-- Backspace ------------------------------------> remove the last key from the buffer, pass on;
+   |                                                    in unknown text: ask what is before the cursor
    |-- letter ----> early check ---------------+
    |-- boundary --> full decision -------------+
                                                |
@@ -139,6 +140,7 @@ about two seconds more, so that the old content comes back at the right moment.
 | Password fields | Window style first, UI Automation second; no correction until the answer. A program that reacts but gives no useful answer counts as text after one second | UI Automation can be slow | Some programs do not mark the field. While a program hangs, there is no correction |
 | Cells of Excel | The grid and the cell editor, two windows, count as one place for the text (FR-68); both are known by the process and their class and are not asked | The focus moves after the first letter, and an answer would come after the next ones | The window classes are not documented |
 | Fields with suggestions | In a combo box, the entry of a list that UI Automation names as the focused element counts as the same field (FR-64); an event there asks again without the state "unknown" | A page moves this focus after almost every letter, but the text cursor stays in the field | If a script moves the focus without Tab, Enter or a click, the old field stays known until the answer, at most about one second |
+| Deletion of unknown text | 50 ms after the last Backspace UI Automation is asked what stands before the cursor (FR-60). Nothing, a new line or white space means that the next word is whole; otherwise only long known words are corrected | The buffer cannot tell an empty field from the rest of a word | A program without the text pattern, or an answer after the next key, changes nothing. A field that is hidden or tiny does not count, because its editor draws the text elsewhere |
 | Selected text | Copy, convert, paste, restore the clipboard; own content is excluded from the clipboard history | Works in most programs | Only formats that are plain data are restored (FR-34). In terminals the hotkey is off by default, because Ctrl+C can end a command (FR-33) |
 | Tray icon | `NotifyIcon` of Windows Forms with a WPF menu | Part of the Desktop Runtime | After the logon the Explorer can refuse the icon, so it is added again several times |
 | Tray picture | Drawn by the program in the real size of the icon, with the lines of the letters on whole pixels (FR-74); each picture is kept | Sharp at every scaling, and any language code is possible (FR-70) | - |
@@ -214,6 +216,10 @@ Typed text lives only in memory: in the buffer, in held keys, in short-lived req
 the engine counts for the offer of a rule. A word gets into the settings file only if the user agrees (SEC-2). Types
 that hold text do not show it in `ToString()`, so that it cannot reach a log or an exception by accident. A test runs
 typical input with log and telemetry on and searches the output for the text (TST-6).
+
+One method reads text of another program without a command of the user: `UiAutomation.FindCursorPlace` gets the character
+before the cursor after a deletion of unknown text. It returns only the kind of the character (`CursorPlace`) and
+overwrites the memory. It never reads a field that is marked as a password field.
 
 The log has at most the type, the number and the stack of an error, because a message can contain text. After an
 unhandled error the program ends its process itself: .NET would write the message to the event log of Windows. Decisions

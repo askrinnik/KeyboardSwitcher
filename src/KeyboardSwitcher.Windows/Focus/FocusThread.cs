@@ -13,10 +13,10 @@ namespace KeyboardSwitcher.Windows.Focus;
 /// <remarks>
 /// <code>
 /// events of Windows ----------------\
-/// Expect..., ChangeSettings ---------+--> FocusTracker --> IFocusEvents
+/// Expect..., Ask..., ChangeSettings -+--> FocusTracker --> IFocusEvents
 /// regular check --------------------/        |     ^
 ///                                            v     |
-///                                       FieldQuestions --> UI Automation
+///                                       FieldQuestions (field, cursor) --> UI Automation
 /// </code>
 /// </remarks>
 public sealed class FocusThread : IDisposable
@@ -27,8 +27,9 @@ public sealed class FocusThread : IDisposable
   private readonly IFocusEvents _events;
   private readonly FocusTracker _tracker;
   private readonly FieldQuestions _questions;
+  private readonly FieldQuestions _cursorQuestions;
 
-  // Bounded: there is at most one entry for each thread that answers questions, and one for a failed reader.
+  // Bounded: there is at most one entry for each thread that answers questions, and one for each failed reader.
   private readonly ConcurrentQueue<Action> _work = new();
   private readonly AutoResetEvent _wake = new(initialState: false);
   private readonly Lock _lock = new();
@@ -37,6 +38,7 @@ public sealed class FocusThread : IDisposable
   private LayoutSettings? _newSettings;
   private int _isChangeExpected;
   private int _isLayoutChangeExpected;
+  private long _cursorQuestion;
   private volatile bool _isStopRequested;
   private bool _isWakeClosed;
 
@@ -46,7 +48,14 @@ public sealed class FocusThread : IDisposable
   /// <param name="events">Gets what was found out.</param>
   /// <param name="time">The clock of the engine and of <paramref name="layouts"/>.</param>
   public FocusThread(LayoutReader layouts, LayoutSettings settings, IFocusEvents events, TimeProvider time)
-    : this(layouts, settings, events, time, new FocusSystem(), static () => new AutomationFieldReader())
+    : this(
+      layouts,
+      settings,
+      events,
+      time,
+      new FocusSystem(),
+      static () => new AutomationFieldReader(),
+      static () => new AutomationFieldReader(isCursorNeeded: true))
   {
   }
 
@@ -56,7 +65,8 @@ public sealed class FocusThread : IDisposable
     IFocusEvents events,
     TimeProvider time,
     IFocusSystem system,
-    Func<IFieldReader> createReader)
+    Func<IFieldReader> createReader,
+    Func<IFieldReader> createCursorReader)
   {
     ArgumentNullException.ThrowIfNull(layouts);
     ArgumentNullException.ThrowIfNull(settings);
@@ -69,7 +79,12 @@ public sealed class FocusThread : IDisposable
       createReader,
       (question, answer) => Post(() => _tracker!.Receive(question, answer)),
       exceptionType => Post(() => events.OnProblem(FocusProblem.AutomationUnavailable, exceptionType)));
-    _tracker = new(system, _questions, layouts, settings, events, time);
+
+    // Threads of its own: a waiting question about the cursor must not replace one about a password (SEC-4). Without a
+    // reader there is no answer, and the first instance reports the reason.
+    _cursorQuestions = new(
+      createCursorReader, (question, answer) => Post(() => _tracker!.ReceiveCursor(question, answer)), static _ => { });
+    _tracker = new(system, _questions, _cursorQuestions, layouts, settings, events, time);
   }
 
   /// <summary>The last reported focus. It can be read on every thread (NFR-3).</summary>
@@ -110,6 +125,17 @@ public sealed class FocusThread : IDisposable
   public void ExpectLayoutChange()
   {
     Volatile.Write(ref _isLayoutChangeExpected, 1);
+    Wake();
+  }
+
+  /// <summary>
+  /// Asks what stands before the cursor. The program first gets a moment for the key that has just reached it, and a newer
+  /// question replaces this one. It never waits, so the keyboard hook can call it.
+  /// </summary>
+  /// <param name="question">A number above zero that comes back with the answer.</param>
+  public void AskAboutCursor(long question)
+  {
+    Volatile.Write(ref _cursorQuestion, question);
     Wake();
   }
 
@@ -211,6 +237,11 @@ public sealed class FocusThread : IDisposable
     {
       Do(_tracker.ExpectLayoutChange);
     }
+
+    if (Interlocked.Exchange(ref _cursorQuestion, 0) is not 0 and var question)
+    {
+      Do(() => _tracker.AskAboutCursor(question));
+    }
   }
 
   /// <summary>Does work in a way that an error, for example in a receiver of the events, does not end the thread.</summary>
@@ -267,6 +298,7 @@ public sealed class FocusThread : IDisposable
   private void Close()
   {
     _questions.Dispose();
+    _cursorQuestions.Dispose();
     lock (_lock)
     {
       _isWakeClosed = true;

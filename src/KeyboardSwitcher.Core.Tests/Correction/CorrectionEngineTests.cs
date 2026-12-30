@@ -1313,6 +1313,101 @@ public class CorrectionEngineTests
     Assert.Equal(expected, desktop.Screen);
   }
 
+  /// <summary>The field had unknown text, and its program tells what is left before the cursor.</summary>
+  [Theory]
+  [InlineData(CursorPlace.LineStart, "lf? ", "да, ")]
+  [InlineData(CursorPlace.LineStart, "yj ", "но ")]
+  [InlineData(CursorPlace.LineStart, "xnj ", "что ")]
+  [InlineData(CursorPlace.AfterSpace, "xnj ", "что ")]
+  [InlineData(CursorPlace.AfterSpace, "yj ", "yj ")]
+  [InlineData(CursorPlace.Unknown, "yj ", "yj ")]
+  [InlineData(CursorPlace.Unknown, "xnj ", "xnj ")]
+  [Trait("Requirement", "FR-60")]
+  [Trait("Requirement", "AL-6")]
+  public void LearnCursorPlace_AfterTheDeletionOfUnknownText_DecidesAboutShortWords(
+    CursorPlace place, string typed, string expected)
+  {
+    var desktop = new FakeDesktop();
+    desktop.Type("\b\b");
+    Assert.Equal(2, desktop.CursorQuestions.Count);
+
+    desktop.Engine.LearnCursorPlace(desktop.CursorQuestions[^1], place);
+    desktop.Type(typed);
+
+    Assert.Equal(expected, desktop.Screen);
+  }
+
+  /// <summary>After each of these actions the answer tells about a text that is not there any more.</summary>
+  [Theory]
+  [InlineData("older question")]
+  [InlineData("key")]
+  [InlineData("click")]
+  [InlineData("other program")]
+  [InlineData("other field")]
+  [Trait("Requirement", "FR-60")]
+  [Trait("Requirement", "AL-4")]
+  public void LearnCursorPlace_OldAnswer_ChangesNothing(string reason)
+  {
+    var desktop = new FakeDesktop();
+    desktop.Type("\b");
+    var question = desktop.CursorQuestions[^1];
+    switch (reason)
+    {
+      case "older question":
+        desktop.Type("\b");
+        break;
+      case "key":
+        desktop.Type("y");
+        break;
+      case "click":
+        desktop.Engine.ClickMouse();
+        desktop.Type("\b");
+        break;
+      case "other program":
+        desktop.Engine.ReceiveForeignText();
+        break;
+      default:
+        desktop.Focus(new(2));
+        desktop.Type("\b");
+        break;
+    }
+
+    desktop.Engine.LearnCursorPlace(question, CursorPlace.LineStart);
+    desktop.Type(reason == "key" ? "j " : "yj ");
+
+    Assert.Equal("yj ", desktop.Screen);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-60")]
+  public void ProcessKey_BackspaceInKnownText_AsksNothing()
+  {
+    var desktop = new FakeDesktop();
+
+    desktop.Type("hello \b\b\b\b\b\b");
+
+    Assert.Empty(desktop.CursorQuestions);
+  }
+
+  [Theory]
+  [InlineData(false, ApplicationMode.Normal, FieldState.Text)]
+  [InlineData(true, ApplicationMode.Off, FieldState.Text)]
+  [InlineData(true, ApplicationMode.Normal, FieldState.Password)]
+  [InlineData(true, ApplicationMode.Normal, FieldState.Unknown)]
+  [Trait("Requirement", "FR-60")]
+  [Trait("Requirement", "SEC-4")]
+  public void ProcessKey_BackspaceWithoutCorrectionOrInAPassword_AsksNothing(
+    bool isOn, ApplicationMode mode, FieldState state)
+  {
+    var desktop = new FakeDesktop(
+      new() { Mode = mode }, AppSettings.Default with { IsAutoCorrectionOn = isOn });
+    desktop.Focus(FakeDesktop.Field, state);
+
+    desktop.Type("\b\b");
+
+    Assert.Empty(desktop.CursorQuestions);
+  }
+
   [Theory]
   [InlineData("Lf ", "Да ")]
   [InlineData("Lf? ", "Да, ")]
@@ -1916,6 +2011,10 @@ public class CorrectionEngineTests
     public void Replay(ReplayRequest request) => throw new InvalidOperationException();
 
     public void Release(ReadOnlyMemory<KeyEvent> keys) => throw new InvalidOperationException();
+
+    public void AskAboutCursor(long question)
+    {
+    }
 
     public void OfferRule(RuleOffer offer) => throw new InvalidOperationException();
 

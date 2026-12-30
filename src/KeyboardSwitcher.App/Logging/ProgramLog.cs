@@ -201,6 +201,10 @@ public sealed class ProgramLog(ILogger logger, TimeProvider time)
   {
   }
 
+  public void OnCursorFound(long question, CursorPlace place)
+  {
+  }
+
   public void OnLayoutsChanged(LayoutSnapshot layouts)
   {
     ArgumentNullException.ThrowIfNull(layouts);

@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace KeyboardSwitcher.Windows.Native;
 
-/// <summary>Declarations of oleaut32.dll, the arrays of COM.</summary>
+/// <summary>Declarations of oleaut32.dll, the arrays and strings of COM.</summary>
 internal static partial class OleAut32
 {
   [LibraryImport("oleaut32.dll")]
@@ -16,4 +16,10 @@ internal static partial class OleAut32
 
   [LibraryImport("oleaut32.dll")]
   internal static partial int SafeArrayDestroy(nint array);
+
+  [LibraryImport("oleaut32.dll")]
+  internal static partial uint SysStringLen(nint text);
+
+  [LibraryImport("oleaut32.dll")]
+  internal static partial void SysFreeString(nint text);
 }

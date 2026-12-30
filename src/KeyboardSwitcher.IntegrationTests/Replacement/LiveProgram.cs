@@ -90,6 +90,9 @@ internal sealed class LiveProgram
 
   public ConcurrentQueue<CorrectionReport> Corrections { get; } = [];
 
+  /// <summary>What was found before the cursor after a deletion of unknown text.</summary>
+  public ConcurrentQueue<CursorPlace> Cursors { get; } = [];
+
   /// <summary>Runs on the replacement thread directly before it checks that the target still has the focus.</summary>
   public Action BeforeTargetCheck { get; set; } = () => { };
 
@@ -171,6 +174,12 @@ internal sealed class LiveProgram
     _selection.ConvertSelection(request);
   }
 
+  public void AskAboutCursor(long question)
+  {
+    Tell("engine: ask about the cursor");
+    _focus.AskAboutCursor(question);
+  }
+
   public void OfferRule(RuleOffer offer)
   {
   }
@@ -216,6 +225,13 @@ internal sealed class LiveProgram
 
     _input.Post(engine => engine.ChangeLayout(layout.Active, layout.ObservedAt));
     Volatile.Write(ref _lastReading, new(layout.Active.Language, layout.ObservedAt));
+  }
+
+  public void OnCursorFound(long question, CursorPlace place)
+  {
+    Tell($"focus: cursor {place}");
+    _input.Post(engine => engine.LearnCursorPlace(question, place));
+    Cursors.Enqueue(place);
   }
 
   public void OnLayoutsChanged(LayoutSnapshot layouts)
