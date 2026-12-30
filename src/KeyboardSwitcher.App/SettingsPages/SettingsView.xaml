@@ -74,7 +74,18 @@
                     Focusable="False"
                     SizeChanged="OnPageSizeChanged"
                     VerticalScrollBarVisibility="Auto">
-        <StackPanel x:Name="PageContent" MaxWidth="720" Margin="12,12,12,4">
+        <StackPanel x:Name="PageContent" Margin="12,12,12,4">
+          <StackPanel.Style>
+            <!-- Long lines are hard to read, but two columns share the width. The title begins where the content does. -->
+            <Style TargetType="StackPanel">
+              <Setter Property="MaxWidth" Value="720" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding Selected.HasColumns}" Value="True">
+                  <Setter Property="MaxWidth" Value="{x:Static pages:ListWithDetails.LargestWidth}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </StackPanel.Style>
           <TextBlock x:Name="PageTitle"
                      SizeChanged="OnPageSizeChanged"
                      Style="{StaticResource SectionTitle}"

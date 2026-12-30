@@ -58,6 +58,8 @@ internal sealed class RulesSection : SettingsSection
 
   public override string Icon => InterfaceIcons.Rules;
 
+  public override bool HasColumns => true;
+
   /// <summary>The rules that fit <see cref="Search"/>, sorted by their words.</summary>
   public ObservableCollection<RuleEntry> Entries { get; } = [];
 

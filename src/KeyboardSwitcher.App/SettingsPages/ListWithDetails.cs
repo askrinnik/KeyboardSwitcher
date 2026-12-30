@@ -27,6 +27,12 @@ internal sealed class ListWithDetails : Panel
   /// </summary>
   internal const double SmallestSideBySide = 560;
 
+  /// <summary>
+  /// In a wider window the space stays at both sides. Both columns are then one and a half times as wide as in the limit of
+  /// the other sections, and their lines are still easy to read. It is the width before larger texts are applied.
+  /// </summary>
+  public const double LargestWidth = 1080;
+
   /// <summary>In a lower window the page scrolls. Otherwise the list would show hardly more than one row.</summary>
   internal const double SmallestColumn = 300;
 

@@ -26,6 +26,7 @@ public sealed class ProgramsViewTests
 
   /// <summary>Too narrow for two columns.</summary>
   private static readonly Size NarrowWindow = new(700, 600);
+  private static readonly Size WideWindow = new(1600, 900);
   private static readonly Size SmallMonitor = new(944, 470);
 
   private static readonly RunningProgram[] Programs =
@@ -64,8 +65,14 @@ public sealed class ProgramsViewTests
     Add(russian, "Dark", SmallMonitor, _ => { }, 2);
     Add(english, "Light", SmallMonitor, _ => { }, 2, 2.25);
 
+    Add(russian, "Light", WideWindow, _ => { });
+    Add(russian, "Dark", SettingsWindow.NormalSize, _ => { });
+    Add(english, "Dark", WideWindow, _ => { });
+    Add(english, "Light", SettingsWindow.NormalSize, _ => { });
+
     ViewPicture.Save("settings-programs", pictures[..9], columns: 3);
-    ViewPicture.Save("settings-programs-200", pictures[9..], columns: 2);
+    ViewPicture.Save("settings-programs-200", pictures[9..11], columns: 2);
+    ViewPicture.Save("settings-programs-wide", pictures[11..], columns: 2);
 
     void Add(
       InterfaceLanguage language,

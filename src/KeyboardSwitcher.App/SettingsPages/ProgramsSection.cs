@@ -68,6 +68,8 @@ internal sealed class ProgramsSection : SettingsSection
 
   public override string Icon => InterfaceIcons.Programs;
 
+  public override bool HasColumns => true;
+
   /// <summary>The built-in and the own programs, sorted by the names that the user sees.</summary>
   public ObservableCollection<ProgramEntry> Entries { get; } = [];
 
