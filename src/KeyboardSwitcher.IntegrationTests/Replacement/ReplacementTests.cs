@@ -38,6 +38,29 @@ public sealed class ReplacementTests(InputDesktop desktop) : LiveTest(desktop)
     Assert.Empty(program.Problems);
   }
 
+  /// <summary>End makes the program forget the text, so it has to ask the field what the deletion has left.</summary>
+  [Fact(Explicit = true)]
+  [Trait("Requirement", "FR-60")]
+  [Trait("Part", "1")]
+  public void Type_ShortWordAfterTheFieldWasCleared_IsCorrected()
+  {
+    var program = Start(ApplicationBehavior.Standard);
+    TestInput.Type("ok");
+    Desktop.AssertText("ok", program.Describe);
+    TestInput.Press(TestInput.End);
+    TestInput.Press(TestInput.Backspace);
+    TestInput.Press(TestInput.Backspace);
+    Desktop.AssertText("", program.Describe);
+    Assert.True(InputDesktop.WaitFor(() => program.Cursors.Contains(CursorPlace.LineStart)), program.Describe());
+    program.WaitUntilIdle();
+
+    TestInput.Type("yj ");
+
+    Desktop.AssertText("но ", program.Describe);
+    program.WaitUntilIdle();
+    Assert.Empty(program.Problems);
+  }
+
   [Fact(Explicit = true)]
   [Trait("Requirement", "FR-13")]
   [Trait("Part", "1")]

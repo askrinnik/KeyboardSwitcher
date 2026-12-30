@@ -28,6 +28,7 @@ namespace KeyboardSwitcher.Windows.Focus;
 internal sealed class FocusTracker(
   IFocusSystem system,
   IFieldQuestions questions,
+  IFieldQuestions cursorQuestions,
   LayoutReader layouts,
   LayoutSettings settings,
   IFocusEvents events,
@@ -55,6 +56,12 @@ internal sealed class FocusTracker(
 
   /// <summary>How long a program gets to follow such a key.</summary>
   internal static readonly TimeSpan LayoutTime = TimeSpan.FromMilliseconds(500);
+
+  /// <summary>
+  /// How long a program gets to delete a character before it is asked what is left. It is longer than the pause between
+  /// two characters of a held key, so the question comes only after the last one.
+  /// </summary>
+  internal static readonly TimeSpan DeletionTime = TimeSpan.FromMilliseconds(50);
 
   // Between two windows there is a moment without any. Print Screen must not lose the text because of it (FR-67).
   internal static readonly TimeSpan EmptyPatience = TimeSpan.FromMilliseconds(300);
@@ -123,6 +130,11 @@ internal sealed class FocusTracker(
   private long? _nextLayoutCheck;
   private long _layoutAttentionUntil;
 
+  // The question of the engine about the cursor, and the time to pass it on. The field must stay the same until then.
+  private long _cursorQuestion;
+  private long? _askCursorAt;
+  private FieldIdentity _cursorField;
+
   private long _nextCheck = time.GetTimestamp();
   private long _nextSlowCheck = time.GetTimestamp();
   private long _nextNeededRefresh = time.GetTimestamp();
@@ -135,7 +147,9 @@ internal sealed class FocusTracker(
   {
     get
     {
-      var next = Math.Min(_nextCheck, Math.Min(_askAt ?? long.MaxValue, _nextLayoutCheck ?? long.MaxValue));
+      var next = Math.Min(
+        Math.Min(_nextCheck, _askCursorAt ?? long.MaxValue),
+        Math.Min(_askAt ?? long.MaxValue, _nextLayoutCheck ?? long.MaxValue));
       var rest = time.GetElapsedTime(time.GetTimestamp(), next);
       return rest > TimeSpan.Zero ? rest : TimeSpan.Zero;
     }
@@ -149,6 +163,15 @@ internal sealed class FocusTracker(
     {
       _askAt = null;
       Look(isMoved: false);
+    }
+
+    if (now >= _askCursorAt)
+    {
+      _askCursorAt = null;
+      if (IsCursorFieldCurrent())
+      {
+        cursorQuestions.Ask(_cursorQuestion, _target.Window);
+      }
     }
 
     if (now < _nextCheck)
@@ -242,6 +265,29 @@ internal sealed class FocusTracker(
     ReadLayoutOfWindow();
   }
 
+  /// <summary>The engine wants to know what stands before the cursor. A newer question replaces an older one.</summary>
+  internal void AskAboutCursor(long question)
+  {
+    _cursorQuestion = question;
+    _cursorField = _current.Field;
+    _askCursorAt = After(time.GetTimestamp(), DeletionTime);
+  }
+
+  /// <summary>
+  /// Handles the answer about the cursor. It counts only for the field in which the engine asked; an entry of a list of
+  /// suggestions, for example, has no cursor.
+  /// </summary>
+  internal void ReceiveCursor(long question, FieldAnswer answer)
+  {
+    if (question == _cursorQuestion
+      && answer is { Kind: FieldAnswerKind.Field, IsPassword: false, Cursor: not CursorPlace.Unknown }
+      && answer.Element == _cursorField.Element
+      && IsCursorFieldCurrent())
+    {
+      events.OnCursorFound(question, answer.Cursor);
+    }
+  }
+
   /// <summary>Handles the answer to a question.</summary>
   internal void Receive(long question, FieldAnswer answer)
   {
@@ -331,6 +377,9 @@ internal sealed class FocusTracker(
     _emptySince = null;
     Publish(FocusSnapshot.Unknown);
   }
+
+  private bool IsCursorFieldCurrent() =>
+    _current.State == FieldState.Text && _current.Field == _cursorField && system.FindTarget() == _target;
 
   private long After(long timestamp, TimeSpan span) =>
     timestamp + (long)(span.TotalSeconds * time.TimestampFrequency);

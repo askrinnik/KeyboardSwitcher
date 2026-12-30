@@ -52,6 +52,12 @@ internal sealed class FakeWindows : IWindowsParts
 
   public FakeClipboard Clipboard { get; }
 
+  /// <summary>What the field tells about the text before the cursor. The first question reads it.</summary>
+  public CursorPlace Cursor { get; set; }
+
+  /// <summary>Called on the focus thread when the engine gets an answer about the cursor.</summary>
+  public Action OnCursorFound { get; set; } = () => { };
+
   /// <summary>The name of the only other process.</summary>
   public string? OtherProcess { get; set; }
 
@@ -93,7 +99,10 @@ internal sealed class FakeWindows : IWindowsParts
 
   public FocusThread CreateFocus(
     LayoutReader layouts, LayoutSettings settings, IFocusEvents events, TimeProvider time) =>
-    new(layouts, settings, new FieldWatch(events, this), time, Focus, () => new FakeFieldReader(_ => new(FieldAnswerKind.Field, 1, false)));
+    new(layouts, settings, new FieldWatch(events, this), time, Focus, () => ReadField(CursorPlace.Unknown), () => ReadField(Cursor));
+
+  private static FakeFieldReader ReadField(CursorPlace cursor) =>
+    new(_ => new(FieldAnswerKind.Field, 1, Cursor: cursor));
 
   public ReplacementThread CreateReplacement(
     LayoutReader layouts, Func<FocusSnapshot> getFocus, IReplacementEvents events, TimeProvider time) =>
@@ -221,6 +230,12 @@ internal sealed class FakeWindows : IWindowsParts
     }
 
     public void OnLayoutRead(LayoutReading layout) => next.OnLayoutRead(layout);
+
+    public void OnCursorFound(long question, CursorPlace place)
+    {
+      next.OnCursorFound(question, place);
+      windows.OnCursorFound();
+    }
 
     public void OnLayoutsChanged(LayoutSnapshot layouts) => next.OnLayoutsChanged(layouts);
 

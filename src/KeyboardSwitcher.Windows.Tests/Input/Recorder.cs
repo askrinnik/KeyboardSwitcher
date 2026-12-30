@@ -66,6 +66,10 @@ internal sealed class Recorder : ICorrectionCommands, ICorrectionEvents, IInputE
     OnRelease();
   }
 
+  public void AskAboutCursor(long question)
+  {
+  }
+
   public void OfferRule(RuleOffer offer)
   {
   }

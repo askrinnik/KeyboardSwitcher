@@ -16,6 +16,8 @@ internal sealed class FocusRecorder : IFocusEvents
 
   public ConcurrentQueue<(FocusProblem Problem, Type? Exception)> Problems { get; } = [];
 
+  public ConcurrentQueue<(long Question, CursorPlace Place)> Cursors { get; } = [];
+
   /// <summary>Called at every change, for example to simulate an error in the receiver.</summary>
   public Action<FocusSnapshot> OnChange { get; set; } = _ => { };
 
@@ -29,6 +31,8 @@ internal sealed class FocusRecorder : IFocusEvents
   public void OnLayoutRead(LayoutReading layout) => Readings.Enqueue(layout);
 
   public void OnLayoutsChanged(LayoutSnapshot layouts) => Layouts.Enqueue(layouts);
+
+  public void OnCursorFound(long question, CursorPlace place) => Cursors.Enqueue((question, place));
 
   public void OnProblem(FocusProblem problem, Type? exceptionType) => Problems.Enqueue((problem, exceptionType));
 

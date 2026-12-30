@@ -92,6 +92,9 @@ internal sealed class FakeDesktop : ICorrectionCommands, ICorrectionEvents
 
   public List<RuleOffer> Offers { get; } = [];
 
+  /// <summary>The questions about the cursor. A test answers them itself.</summary>
+  public List<long> CursorQuestions { get; } = [];
+
   public List<DecisionReport> Decisions { get; } = [];
 
   public List<CorrectionReport> Corrections { get; } = [];
@@ -294,6 +297,8 @@ internal sealed class FakeDesktop : ICorrectionCommands, ICorrectionEvents
     ReceiveAll(keys);
     DuringRelease();
   }
+
+  void ICorrectionCommands.AskAboutCursor(long question) => CursorQuestions.Add(question);
 
   void ICorrectionCommands.OfferRule(RuleOffer offer) => Offers.Add(offer);
 

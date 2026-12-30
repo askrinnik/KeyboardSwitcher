@@ -16,7 +16,8 @@ namespace KeyboardSwitcher.App.Running;
 /// <code>
 /// focus thread --focus, layout--> input thread with the engine --requests--> replacement thread
 ///      ^                             |        ^                             selection thread
-///      +---- Tab, click, Alt+Shift --+        +------------ results ------------+
+///      +-- Tab, click, Alt+Shift, ---+        +------------ results ------------+
+///             question about the cursor
 ///
 /// events of the engine --> TelemetryEvents --> this class --> log, interface
 /// events of the threads ---------------------> this class --> log, interface
@@ -121,6 +122,8 @@ internal sealed class ProgramThreads
 
   public void Release(ReadOnlyMemory<KeyEvent> keys) => _replacement.Release(keys);
 
+  public void AskAboutCursor(long question) => _focus.AskAboutCursor(question);
+
   public void OfferRule(RuleOffer offer) => _notifier.Offer(offer);
 
   public void OnDecision(DecisionReport report) => _log.OnDecision(report);
@@ -171,6 +174,9 @@ internal sealed class ProgramThreads
     _input.Post(engine => engine.ChangeLayout(layout.Active, layout.ObservedAt));
     _notifier.SetActiveLayout(layout.Installed);
   }
+
+  public void OnCursorFound(long question, CursorPlace place) =>
+    _input.Post(engine => engine.LearnCursorPlace(question, place));
 
   public void OnLayoutsChanged(LayoutSnapshot layouts)
   {

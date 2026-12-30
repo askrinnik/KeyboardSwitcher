@@ -69,6 +69,9 @@ public sealed class CorrectionEngine
   // The word that was undone before its end. It is counted when it is complete.
   private bool _isUndoUncounted;
 
+  // The number of the last question about the cursor.
+  private long _cursorQuestion;
+
   /// <summary>Creates the engine. It does nothing until the first focus is reported.</summary>
   public CorrectionEngine(
     EngineConfiguration configuration,
@@ -130,6 +133,10 @@ public sealed class CorrectionEngine
     && _behavior.Mode != ApplicationMode.Off
     && _configuration.Layouts is not null
     && !_buffer.IsWaitingForReturn;
+
+  // Nothing is known about the text before the cursor except that something was deleted there.
+  private bool IsAfterUnknownDeletion =>
+    _buffer.IsEmpty && _buffer.CurrentWord.Start == WordStart.AfterDeletion;
 
   /// <summary>Decides on a key event of the user. It allocates nothing unless a correction starts.</summary>
   public KeyAction ProcessKey(KeyEvent key)
@@ -284,6 +291,21 @@ public sealed class CorrectionEngine
       // The next keys can continue the word of the other program (AL-4).
       Report(_buffer.Reset(BufferResetReason.OtherKey, WordStart.InsideText));
       Interrupt();
+    }
+  }
+
+  /// <summary>
+  /// Tells what stands before the cursor after a deletion of unknown text, so that a short word can be corrected in a
+  /// field that the user has cleared (FR-60).
+  /// </summary>
+  /// <param name="question">The number from <see cref="ICorrectionCommands.AskAboutCursor"/>.</param>
+  /// <param name="place">The answer.</param>
+  public void LearnCursorPlace(long question, CursorPlace place)
+  {
+    // A key, a click or another field after the question makes the answer old. Each of them changes the buffer.
+    if (question == _cursorQuestion && !IsHolding && IsAfterUnknownDeletion && place != CursorPlace.Unknown)
+    {
+      _buffer.BeginWholeWord(isPhraseStart: place == CursorPlace.LineStart);
     }
   }
 
@@ -492,6 +514,11 @@ public sealed class CorrectionEngine
         return EndWord(key, stroke, character, mayCorrect && !isCommandEnd, mayStart);
       case KeyClass.Backspace:
         _buffer.Backspace();
+        if (IsAfterUnknownDeletion && _configuration.Settings.IsAutoCorrectionOn)
+        {
+          _commands.AskAboutCursor(++_cursorQuestion);
+        }
+
         return KeyStep.Pass;
       default:
         var isNavigation = keyClass == KeyClass.Navigation;

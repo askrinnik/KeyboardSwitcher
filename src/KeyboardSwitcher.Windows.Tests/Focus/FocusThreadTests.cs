@@ -28,7 +28,7 @@ public sealed class FocusThreadTests : IDisposable
     var layouts = new LayoutReader(
       settings, TimeProvider.System, FakeLayoutSystem.With(FakeLayoutSystem.English, FakeLayoutSystem.Russian));
     _thread = new(
-      layouts, settings, _recorder, TimeProvider.System, _system, () => new FakeFieldReader(Read));
+      layouts, settings, _recorder, TimeProvider.System, _system, () => new FakeFieldReader(Read), () => new FakeFieldReader(ReadCursor));
   }
 
   public void Dispose()
@@ -70,6 +70,20 @@ public sealed class FocusThreadTests : IDisposable
   }
 
   [Fact]
+  [Trait("Requirement", "FR-60")]
+  public void AskAboutCursor_TextField_BringsTheAnswerWithItsNumber()
+  {
+    _system.Focus(1);
+    _thread.Start();
+    WaitFor(() => _thread.Current.State == FieldState.Text);
+
+    _thread.AskAboutCursor(5);
+
+    WaitFor(() => !_recorder.Cursors.IsEmpty);
+    Assert.Equal((5, CursorPlace.LineStart), Assert.Single(_recorder.Cursors));
+  }
+
+  [Fact]
   [Trait("Requirement", "FR-70")]
   public void ExpectLayoutChange_BetweenTheChecks_ReadsTheLayoutAtOnce()
   {
@@ -79,7 +93,7 @@ public sealed class FocusThreadTests : IDisposable
     var system = FakeLayoutSystem.With(FakeLayoutSystem.English, FakeLayoutSystem.Russian);
     system.Active = FakeLayoutSystem.English;
     using var thread = new FocusThread(
-      new(settings, time, system), settings, _recorder, time, _system, () => new FakeFieldReader(Read));
+      new(settings, time, system), settings, _recorder, time, _system, () => new FakeFieldReader(Read), () => new FakeFieldReader(ReadCursor));
     _system.Focus(1);
     thread.Start();
     WaitFor(() => thread.Current.State == FieldState.Text && !_recorder.Readings.IsEmpty);
@@ -193,6 +207,8 @@ public sealed class FocusThreadTests : IDisposable
   }
 
   private static void WaitFor(Func<bool> condition) => Guard.WaitFor(condition);
+
+  private FieldAnswer ReadCursor(nint window) => Read(window) with { Cursor = CursorPlace.LineStart };
 
   private FieldAnswer Read(nint window)
   {

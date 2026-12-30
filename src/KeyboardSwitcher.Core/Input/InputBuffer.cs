@@ -207,6 +207,16 @@ public sealed class InputBuffer
   }
 
   /// <summary>
+  /// The next key begins a whole word, although the text before the cursor is not known (FR-60).
+  /// </summary>
+  /// <param name="isPhraseStart">Whether the word is the first one of a phrase. Otherwise unknown words are before it.</param>
+  public void BeginWholeWord(bool isPhraseStart)
+  {
+    Forget(WordStart.AfterBoundary);
+    _current.HasWordBefore = !isPhraseStart;
+  }
+
+  /// <summary>
   /// Writes <see cref="TextAfterLastWord"/> as it has to be after a replacement of <see cref="LastWord"/>: the marks
   /// that were typed in the layout of the word follow it (FR-30).
   /// </summary>
