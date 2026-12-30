@@ -1,4 +1,5 @@
 using KeyboardSwitcher.App.Settings;
+using KeyboardSwitcher.App.Tests.Views;
 using KeyboardSwitcher.Core.Settings;
 using KeyboardSwitcher.Windows.Tests;
 
@@ -31,6 +32,37 @@ public sealed class SettingsChangesTests
     Assert.Equal((false, false), (_saved.IsAutoCorrectionOn, changes.Settings.IsAutoCorrectionOn));
     Assert.Empty(_errors);
   }
+
+  [Fact]
+  [Trait("Requirement", "FR-85")]
+  public async Task Apply_QuietChangeIsNotSaved_ShowsNoErrorButKeepsAnOlderOne()
+  {
+    var changes = Create();
+    _saveError = SettingsSaveError.WriteFailed;
+    changes.Apply(settings => settings with { Window = new() { Width = 700 } }, isQuiet: true);
+    await changes.LastChange;
+    Assert.Equal((700, null), (changes.Settings.Window.Width, changes.SaveError));
+
+    SetAutoCorrection(changes, false);
+    changes.Apply(settings => settings with { Window = new() { Width = 800 } }, isQuiet: true);
+    await changes.LastChange;
+    Assert.Equal(SettingsSaveError.WriteFailed, changes.SaveError);
+  }
+
+  /// <summary>At the end the thread of the windows waits, so the work may not need it.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-85")]
+  public void Saving_ThreadOfTheWindowsWaits_EndsWithAllChanges() => InterfaceThread.Run(() =>
+  {
+    var changes = Create();
+    SetAutoCorrection(changes, false);
+    changes.Apply(settings => settings with { Window = new() { Width = 700 } }, isQuiet: true);
+
+    Assert.True(changes.Saving.Wait(Guard.Time));
+
+    Assert.Equal((false, 700), (_saved.IsAutoCorrectionOn, _saved.Window.Width));
+    ViewPicture.WaitFor(changes.LastChange);
+  });
 
   [Fact]
   [Trait("Requirement", "FR-84")]

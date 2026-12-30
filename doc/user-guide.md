@@ -174,6 +174,10 @@ keyboard, so you can go on typing.
 Each change works at once and is saved; there is no OK button. If the application cannot save, the window tells why and
 what helps. The change then works until you exit the application.
 
+The settings window opens with the size that it had when you closed it, also after a restart of the application. If it was
+maximised, it opens maximised. It always opens in the middle of the monitor with the mouse, and it is never larger than
+this monitor.
+
 The language of the interface is Russian if Windows is in Russian, otherwise English; you can choose another one in the
 section "General". The colours are light or dark like the applications of Windows. The size of the texts follows the
 accessibility settings of Windows.

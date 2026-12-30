@@ -257,6 +257,7 @@ public sealed class ProgramLog(ILogger logger, TimeProvider time)
     Check(before.Sounds == after.Sounds, ChangedSettings.Sounds);
     Check(before.Log == after.Log, ChangedSettings.Log);
     Check(before.Telemetry == after.Telemetry, ChangedSettings.Telemetry);
+    Check(before.Window == after.Window, ChangedSettings.Window);
     return changed;
 
     void Check(bool isSame, ChangedSettings setting) => changed |= isSame ? ChangedSettings.None : setting;

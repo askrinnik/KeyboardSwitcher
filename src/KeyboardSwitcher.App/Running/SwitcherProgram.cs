@@ -211,6 +211,13 @@ public sealed class SwitcherProgram : IDisposable
       }
 
       _settings = after;
+      if (before with { Window = after.Window } == after)
+      {
+        // Only the size of the window, which no other part needs.
+        _notifier.Change(state => state with { Settings = after });
+        return Save(after, log, isQuiet: true);
+      }
+
       if (after.Log != before.Log)
       {
         _files!.ChangeSettings(after.Log);
@@ -371,7 +378,10 @@ public sealed class SwitcherProgram : IDisposable
     return DateTime.UtcNow - self.StartTime.ToUniversalTime();
   }
 
-  private SettingsSaveError? Save(AppSettings settings, ProgramLog log)
+  /// <param name="settings">The settings.</param>
+  /// <param name="log">Gets an error.</param>
+  /// <param name="isQuiet">Whether the user gets no message about an error.</param>
+  private SettingsSaveError? Save(AppSettings settings, ProgramLog log, bool isQuiet = false)
   {
     var error = _store.Save(settings);
     if (error is { } reason)
@@ -379,7 +389,10 @@ public sealed class SwitcherProgram : IDisposable
       log.OnSettingsNotSaved(reason);
     }
 
-    _notifier.SetProblem(ProgramProblem.SettingsNotSaved, exists: error is not null);
+    if (error is null || !isQuiet)
+    {
+      _notifier.SetProblem(ProgramProblem.SettingsNotSaved, exists: error is not null);
+    }
 
     return error;
   }

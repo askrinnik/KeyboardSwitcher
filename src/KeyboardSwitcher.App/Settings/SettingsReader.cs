@@ -70,6 +70,7 @@ internal sealed class SettingsReader
       Sounds = ReadSounds(ReadSection(root, nameof(SettingsDocument.Sounds)), defaults.Sounds),
       Log = ReadLog(ReadSection(root, nameof(SettingsDocument.Log)), defaults.Log),
       Telemetry = ReadTelemetry(ReadSection(root, nameof(SettingsDocument.Telemetry)), defaults.Telemetry),
+      Window = ReadWindow(ReadSection(root, nameof(SettingsDocument.Window)), defaults.Window),
     };
 
     return new SettingsLoadResult(
@@ -283,6 +284,19 @@ internal sealed class SettingsReader
       AreProcessNamesAllowed =
         Read(section, nameof(TelemetrySection.AreProcessNamesAllowed), defaults.AreProcessNamesAllowed),
     };
+  }
+
+  private WindowSettings ReadWindow(Section section, WindowSettings defaults)
+  {
+    var problems = _problems.Count;
+    var width = ReadNumber(
+      section, nameof(WindowSection.Width), defaults.Width, WindowSettings.MinWidth, WindowSettings.MaxLength);
+    var height = ReadNumber(
+      section, nameof(WindowSection.Height), defaults.Height, WindowSettings.MinHeight, WindowSettings.MaxLength);
+
+    // One half of a size with the default for the other half would be a window that nobody has chosen.
+    var size = _problems.Count > problems ? defaults : defaults with { Width = width, Height = height };
+    return size with { IsMaximized = Read(section, nameof(WindowSection.IsMaximized), defaults.IsMaximized) };
   }
 
   private Section ReadSection(Section parent, string name)

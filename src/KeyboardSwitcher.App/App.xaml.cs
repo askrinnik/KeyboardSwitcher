@@ -39,6 +39,9 @@ public partial class App : Application
   /// <summary>The limit for the removal of the icon after an error. The Explorer can hang, and the keyboard is waiting.</summary>
   private static readonly TimeSpan HideTime = TimeSpan.FromMilliseconds(250);
 
+  /// <summary>The limit for the last change of the settings. The disk can hang, and Windows does not wait long.</summary>
+  private static readonly TimeSpan SaveTime = TimeSpan.FromSeconds(1);
+
   private Task? _end;
 
   /// <inheritdoc />
@@ -167,7 +170,16 @@ public partial class App : Application
       foreground.Remember);
 
     // On another thread, so that the menu can close at once. The end takes some seconds if a part hangs.
-    Task EndProgramAsync() => _end ??= Task.Run(program.Dispose);
+    Task EndProgramAsync()
+    {
+      // The settings window can have saved something when it closed, and the program refuses changes after its end.
+      var saving = changes.Saving;
+      return _end ??= Task.Run(() =>
+      {
+        saving.ContinueWith(_ => { }, TaskScheduler.Default).Wait(SaveTime);
+        program.Dispose();
+      });
+    }
 
     async void ExitByMenu()
     {
@@ -181,6 +193,7 @@ public partial class App : Application
 
     void End()
     {
+      settings.Close();
       EndProgramAsync().GetAwaiter().GetResult();
       offers.Dispose();
       problems.Dispose();

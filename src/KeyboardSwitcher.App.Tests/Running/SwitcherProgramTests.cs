@@ -371,6 +371,32 @@ public sealed class SwitcherProgramTests : IDisposable
     Assert.All(measurements, text => Assert.Empty(search.Find(text)));
   }
 
+  /// <summary>The user did not ask for this change, so it says nothing, and the keyboard goes on.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-85")]
+  public void ChangeSettings_SizeOfTheWindow_IsSavedWithoutALogEntryOrAMessage()
+  {
+    Assert.True(_program.Start());
+    Assert.Null(_program.ChangeSettings(settings => settings with { Window = new() { Width = 1200, Height = 700 } }));
+    Assert.Equal(1200, new SettingsStore(_directory.ProgramFolder).Load().Settings.Window.Width);
+
+    _directory.DenyWriting(true);
+    try
+    {
+      Assert.NotNull(_program.ChangeSettings(settings => settings with { Window = new() { IsMaximized = true } }));
+    }
+    finally
+    {
+      _directory.DenyWriting(false);
+    }
+
+    Assert.True(_program.State!.Settings.Window.IsMaximized);
+    _directory.End(_program);
+    Assert.Empty(_interface.Problems);
+    // The first start chooses the layouts, which is another change.
+    Assert.DoesNotContain("Settings changed: Window", _directory.ReadAll(), StringComparison.Ordinal);
+  }
+
   [Fact]
   [Trait("Requirement", "CFG-1")]
   public void ChangeSettings_FolderIsReadOnly_AppliesAndReportsOnceUntilItIsSolved()

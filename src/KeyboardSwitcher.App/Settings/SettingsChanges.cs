@@ -21,6 +21,7 @@ internal sealed class SettingsChanges(
   /// <summary>The newest settings that the program has told.</summary>
   private AppSettings _real = AppSettings.Default;
   private int _running;
+  private Task _saving = Task.CompletedTask;
 
   /// <summary>Raised on the thread of the windows after every change of the properties.</summary>
   public event EventHandler? Changed;
@@ -39,6 +40,12 @@ internal sealed class SettingsChanges(
 
   /// <summary>The last change. It never fails.</summary>
   internal Task LastChange { get; private set; } = Task.CompletedTask;
+
+  /// <summary>
+  /// The work of the program for all changes until now, with the file. Unlike <see cref="LastChange"/> it can fail, but it
+  /// does not need the thread of the windows, so that thread can wait for it at the end.
+  /// </summary>
+  public Task Saving => _saving;
 
   /// <summary>Follows the settings of the program, also if something else changed them.</summary>
   public void Show(AppSettings settings)
@@ -64,26 +71,28 @@ internal sealed class SettingsChanges(
   /// <param name="getNew">
   /// Changes only what the user changed. It is called twice: for the settings that are shown and for the real ones.
   /// </param>
-  public void Apply(Func<AppSettings, AppSettings> getNew)
+  /// <param name="isQuiet">Whether an error is not worth a message, because the user did not ask for the change.</param>
+  public void Apply(Func<AppSettings, AppSettings> getNew, bool isQuiet = false)
   {
     Settings = getNew(Settings);
-    LastChange = ChangeAsync(LastChange, getNew);
+    LastChange = ChangeAsync(LastChange, getNew, isQuiet);
     Changed?.Invoke(this, EventArgs.Empty);
   }
 
-  private async Task ChangeAsync(Task before, Func<AppSettings, AppSettings> getNew)
+  private async Task ChangeAsync(Task before, Func<AppSettings, AppSettings> getNew, bool isQuiet)
   {
     _running++;
     AppSettings? old = null;
     AppSettings? changed = null;
+    var work = SaveAsync(_saving, () => change(settings => changed = getNew(old = settings)));
+    _saving = work;
     try
     {
-      // One after the other, so that the last click counts.
       await before;
-      var error = await Task.Run(() => change(settings => changed = getNew(old = settings)));
+      var error = await work;
 
       // Without a change the program writes nothing, so that says nothing about the file.
-      SaveError = changed == old ? SaveError : error;
+      SaveError = changed == old || (isQuiet && error is not null) ? SaveError : error;
     }
     catch (Exception exception)
     {
@@ -93,5 +102,13 @@ internal sealed class SettingsChanges(
 
     _running--;
     Show(changed ?? _real);
+  }
+
+  /// <summary>Works on the thread pool, one after the other, so that the last click counts.</summary>
+  private static async Task<SettingsSaveError?> SaveAsync(Task before, Func<SettingsSaveError?> save)
+  {
+    // The change before reports its own error.
+    await before.ConfigureAwait(ConfigureAwaitOptions.ForceYielding | ConfigureAwaitOptions.SuppressThrowing);
+    return save();
   }
 }

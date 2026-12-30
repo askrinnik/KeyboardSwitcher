@@ -20,4 +20,5 @@ internal enum ChangedSettings
   Sounds = 128,
   Log = 256,
   Telemetry = 512,
+  Window = 1024,
 }
