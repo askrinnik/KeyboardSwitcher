@@ -13,12 +13,14 @@ namespace KeyboardSwitcher.DictionaryBuilder;
 /// </remarks>
 public static class IconFile
 {
+  /// <summary>The size in pixels whose picture is a PNG.</summary>
   public const int PngSize = 256;
 
   private const int HeaderSize = 6;
   private const int EntrySize = 16;
   private const int BitmapHeaderSize = 40;
 
+  /// <summary>Returns the content of an icon file with these pictures.</summary>
   public static byte[] Create(IEnumerable<IconCanvas> canvases)
   {
     var pictures = canvases

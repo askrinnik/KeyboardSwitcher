@@ -13,6 +13,7 @@ public sealed record AppSettings
   /// <summary>The settings of a new installation.</summary>
   public static AppSettings Default { get; } = new();
 
+  /// <summary>The language of the windows and menus (FR-81).</summary>
   public InterfaceLanguage InterfaceLanguage { get; init; } = InterfaceLanguage.Automatic;
 
   /// <summary>The switch in the tray menu. The hotkeys work in both states (FR-76).</summary>
@@ -21,10 +22,13 @@ public sealed record AppSettings
   /// <summary>Whether accidental Caps Lock is corrected (FR-23).</summary>
   public bool IsLetterCaseCorrectionOn { get; init; } = true;
 
+  /// <summary>The working layouts that the user chose (FR-1).</summary>
   public LayoutSettings Layouts { get; init; } = LayoutSettings.Default;
 
+  /// <summary>The hotkeys for the last word and for the selected text (FR-36).</summary>
   public HotkeySettings Hotkeys { get; init; } = HotkeySettings.Default;
 
+  /// <summary>How the program behaves in single applications (FR-41).</summary>
   public ApplicationProfiles Applications { get; init; } = ApplicationProfiles.Default;
 
   /// <summary>
@@ -33,10 +37,13 @@ public sealed record AppSettings
   /// </summary>
   public ImmutableArray<WordRule> WordRules { get; init; } = [.. WordRuleSet.DefaultRules];
 
+  /// <summary>The sound effects (FR-90 to FR-92).</summary>
   public SoundSettings Sounds { get; init; } = SoundSettings.Default;
 
+  /// <summary>The log files (LOG-1 to LOG-4).</summary>
   public LogSettings Log { get; init; } = LogSettings.Default;
 
+  /// <summary>The telemetry for the developer (TEL-1).</summary>
   public TelemetrySettings Telemetry { get; init; } = TelemetrySettings.Default;
 
   /// <summary>The settings window. It changes nothing in the work of the program.</summary>

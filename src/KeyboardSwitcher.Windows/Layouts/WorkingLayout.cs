@@ -16,6 +16,7 @@ public sealed record WorkingLayout
     Layout = layout;
   }
 
+  /// <summary>Whether the layout can be used, or why not.</summary>
   public WorkingLayoutStatus Status { get; }
 
   /// <summary>

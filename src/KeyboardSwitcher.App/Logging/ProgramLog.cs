@@ -42,6 +42,7 @@ public sealed class ProgramLog(ILogger logger, TimeProvider time)
   // Only the input thread uses it.
   private AutoCorrectionObstacles _obstacles;
 
+  /// <summary>Logs the versions of the program, of Windows and of .NET.</summary>
   public void OnStarted() => logger.Started(
     typeof(ProgramLog).Assembly.GetName().Version, Environment.OSVersion.Version, Environment.Version);
 
@@ -62,10 +63,13 @@ public sealed class ProgramLog(ILogger logger, TimeProvider time)
     (long)opening.Compilation.TotalMilliseconds,
     (long)opening.Collection.TotalMilliseconds);
 
+  /// <summary>Logs the normal end of the program.</summary>
   public void OnStopped() => logger.Stopped();
 
+  /// <summary>Logs that a thread did not end in time at the end of the program.</summary>
   public void OnStopIncomplete() => logger.StopIncomplete();
 
+  /// <summary>Logs that Punto Switcher runs at the same time.</summary>
   public void OnPuntoSwitcherFound() => logger.PuntoSwitcherFound();
 
   /// <summary>Logs that a data file is missing or damaged. The message of the error is left out, because it has the path.</summary>
@@ -75,6 +79,7 @@ public sealed class ProgramLog(ILogger logger, TimeProvider time)
   /// <summary>Logs how many word rules are left out.</summary>
   public void OnRulesInConflict(int count) => logger.RulesInConflict(count);
 
+  /// <summary>Logs the result of the loading, and the first problems if a part of the file could not be used.</summary>
   public void OnSettingsLoaded(SettingsLoadResult result)
   {
     ArgumentNullException.ThrowIfNull(result);
@@ -105,6 +110,7 @@ public sealed class ProgramLog(ILogger logger, TimeProvider time)
     }
   }
 
+  /// <summary>Logs why the settings file could not be written.</summary>
   public void OnSettingsNotSaved(SettingsSaveError error) => logger.SettingsNotSaved(error);
 
   /// <summary>Logs a new path of the autostart, without the path.</summary>
@@ -132,10 +138,12 @@ public sealed class ProgramLog(ILogger logger, TimeProvider time)
     }
   }
 
+  /// <inheritdoc />
   public void OnDecision(DecisionReport report)
   {
   }
 
+  /// <inheritdoc />
   public void OnCorrection(CorrectionReport report)
   {
     var level = report.Outcome.IsProblem() ? LogLevel.Warning : LogLevel.Information;
@@ -160,10 +168,12 @@ public sealed class ProgramLog(ILogger logger, TimeProvider time)
     }
   }
 
+  /// <inheritdoc />
   public void OnBufferReset(BufferResetReason reason)
   {
   }
 
+  /// <inheritdoc />
   public void OnObstaclesChanged(AutoCorrectionObstacles obstacles)
   {
     var lasting = obstacles & LastingObstacles;
@@ -183,28 +193,35 @@ public sealed class ProgramLog(ILogger logger, TimeProvider time)
     }
   }
 
+  /// <inheritdoc />
   public void OnHookReinstalled() => logger.HookReinstalled();
 
+  /// <inheritdoc />
   public void OnFocusMayMove()
   {
   }
 
+  /// <inheritdoc />
   public void OnLayoutMayChange()
   {
   }
 
+  /// <inheritdoc />
   public void OnFocusChanged(FocusSnapshot focus, LayoutReading layout)
   {
   }
 
+  /// <inheritdoc />
   public void OnLayoutRead(LayoutReading layout)
   {
   }
 
+  /// <inheritdoc />
   public void OnCursorFound(long question, CursorPlace place)
   {
   }
 
+  /// <inheritdoc />
   public void OnLayoutsChanged(LayoutSnapshot layouts)
   {
     ArgumentNullException.ThrowIfNull(layouts);
@@ -212,6 +229,7 @@ public sealed class ProgramLog(ILogger logger, TimeProvider time)
     logger.WorkingLayouts(layouts.Russian.Status, layouts.English.Status);
   }
 
+  /// <inheritdoc />
   public void OnProblem(InputProblem problem, Type? exceptionType)
   {
     var level = problem is InputProblem.HandlerFailed or InputProblem.HookNotInstalled or InputProblem.HookNotRecovering
@@ -223,6 +241,7 @@ public sealed class ProgramLog(ILogger logger, TimeProvider time)
     }
   }
 
+  /// <inheritdoc />
   public void OnProblem(FocusProblem problem, Type? exceptionType)
   {
     if (logger.IsEnabled(LogLevel.Warning) && _limiter.TryPass(problem, exceptionType, out var hidden))
@@ -231,6 +250,7 @@ public sealed class ProgramLog(ILogger logger, TimeProvider time)
     }
   }
 
+  /// <inheritdoc />
   public void OnProblem(ReplacementProblem problem, Type? exceptionType)
   {
     var level = problem is ReplacementProblem.CapsLockStaysOn or ReplacementProblem.ClipboardNotRestored

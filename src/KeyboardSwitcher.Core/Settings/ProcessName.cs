@@ -56,12 +56,16 @@ public sealed class ProcessName : IEquatable<ProcessName>
     return name is not null;
   }
 
+  /// <summary>Compares the names without the letter case.</summary>
   public bool Equals(ProcessName? other) =>
     other is not null && Value.Equals(other.Value, StringComparison.OrdinalIgnoreCase);
 
+  /// <inheritdoc />
   public override bool Equals(object? obj) => Equals(obj as ProcessName);
 
+  /// <summary>Returns the same value for names that differ only in the letter case.</summary>
   public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Value);
 
+  /// <summary>Returns the name without <c>.exe</c>.</summary>
   public override string ToString() => Value;
 }

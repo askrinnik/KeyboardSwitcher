@@ -4,6 +4,7 @@ namespace KeyboardSwitcher.DictionaryBuilder;
 /// <remarks>Coordinates are pixels from the left top corner. An edge on a whole pixel is sharp, any other one is smooth.</remarks>
 public sealed class IconCanvas(int size)
 {
+  /// <summary>Red, green, blue and the opacity.</summary>
   public const int BytesPerPixel = 4;
 
   // Points of a pixel in each direction that decide how much of it a shape covers.
@@ -12,6 +13,7 @@ public sealed class IconCanvas(int size)
   // Red, green, blue from 0 to 255 and the opacity from 0 to 1.
   private readonly double[] _pixels = new double[size * size * BytesPerPixel];
 
+  /// <summary>The width and the height in pixels.</summary>
   public int Size => size;
 
   /// <summary>Fills a shape with a colour that changes from the top to the bottom.</summary>

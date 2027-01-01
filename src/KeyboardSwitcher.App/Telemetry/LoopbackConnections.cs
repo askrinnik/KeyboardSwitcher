@@ -26,7 +26,9 @@ namespace KeyboardSwitcher.App.Telemetry;
 [SuppressMessage(
   "ApiDesign",
   "RS0030:Do not use banned APIs",
-  Justification = "The exporter needs an HTTP client, and its own one can leave this computer. This class cannot (SEC-1).")]
+  Justification = "Telemetry needs a connection to a receiver on this computer. The client of the exporter package can "
+    + "leave the computer through a proxy or to download a certificate, and the package has no option against it. "
+    + "This class closes these ways, so it needs HttpClient and Socket itself, in almost every member (SEC-1).")]
 internal sealed class LoopbackConnections : IDisposable
 {
   // SIO_TCP_INITIAL_RTO with the default round trip time and no repetition.

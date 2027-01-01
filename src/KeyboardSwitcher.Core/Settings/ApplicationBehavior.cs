@@ -14,6 +14,7 @@ public sealed record ApplicationBehavior
   /// <summary>The behaviour in every application without a profile (FR-41).</summary>
   public static ApplicationBehavior Standard { get; } = new();
 
+  /// <summary>How much the program corrects by itself here.</summary>
   public ApplicationMode Mode { get; init; } = ApplicationMode.Normal;
 
   /// <summary>Whether Enter runs a command here, so that a word is not corrected by it (FR-15).</summary>
@@ -25,6 +26,7 @@ public sealed record ApplicationBehavior
   /// </summary>
   public bool IsSelectionHotkeyOn { get; init; } = true;
 
+  /// <summary>How the new text is sent to the application (FR-43).</summary>
   public TextInputMethod TextInput { get; init; } = TextInputMethod.Unicode;
 
   /// <summary>
@@ -37,5 +39,6 @@ public sealed record ApplicationBehavior
     init => field = SettingRange.Check(value, 0, MaxTextDelayMilliseconds);
   }
 
+  /// <summary>How the layout of the application is changed (FR-43).</summary>
   public LayoutSwitchMethod LayoutSwitch { get; init; } = LayoutSwitchMethod.Request;
 }

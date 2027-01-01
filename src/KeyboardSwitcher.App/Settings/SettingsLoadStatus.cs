@@ -3,6 +3,7 @@ namespace KeyboardSwitcher.App.Settings;
 /// <summary>What was found when the settings were loaded.</summary>
 public enum SettingsLoadStatus
 {
+  /// <summary>The file was read. Single values can still have been replaced by their defaults.</summary>
   Loaded,
 
   /// <summary>There is no file, as on the first start.</summary>

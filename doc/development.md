@@ -38,7 +38,8 @@ dotnet build src/KeyboardSwitcher.slnx
 dotnet run --project src/KeyboardSwitcher.App
 ```
 
-- Warnings are errors. Fix the cause and do not suppress the warning.
+- Warnings are errors. Fix the cause and do not suppress the warning. The few rules that do not fit the tests are turned
+  off in [.editorconfig](../.editorconfig), each with its reason.
 - Only one KeyboardSwitcher can run. If one runs already, the second start only opens its settings. To end it,
   right-click the tray icon and choose "Exit". A running program also locks its files, and then the build fails.
 - The settings and the log of this build are in `src/KeyboardSwitcher.App/bin/Debug/net11.0-windows`. A build does not

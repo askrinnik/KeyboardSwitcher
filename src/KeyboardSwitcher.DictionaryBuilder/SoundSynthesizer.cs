@@ -18,6 +18,7 @@ namespace KeyboardSwitcher.DictionaryBuilder;
 /// </remarks>
 public static class SoundSynthesizer
 {
+  /// <summary>The number of samples in a second.</summary>
   public const int SampleRate = 48_000;
 
   private const int HeaderSize = 44;

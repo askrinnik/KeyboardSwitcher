@@ -15,6 +15,7 @@ public sealed record WindowSettings
   /// <summary>More than any monitor has. A larger value in the file is an error.</summary>
   public const int MaxLength = 20_000;
 
+  /// <summary>The size on the first start.</summary>
   public static WindowSettings Default { get; } = new();
 
   /// <summary>

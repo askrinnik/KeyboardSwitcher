@@ -18,12 +18,14 @@ namespace KeyboardSwitcher.App.Telemetry;
 public sealed class TelemetryEvents(ICorrectionEvents next, Func<TelemetrySettings> getSettings, TimeProvider time)
   : ICorrectionEvents
 {
+  /// <inheritdoc />
   public void OnDecision(DecisionReport report)
   {
     ProgramMetrics.Count(report);
     next.OnDecision(report);
   }
 
+  /// <inheritdoc />
   public void OnCorrection(CorrectionReport report)
   {
     ProgramMetrics.Count(report);
@@ -32,11 +34,13 @@ public sealed class TelemetryEvents(ICorrectionEvents next, Func<TelemetrySettin
     next.OnCorrection(report);
   }
 
+  /// <inheritdoc />
   public void OnBufferReset(BufferResetReason reason)
   {
     ProgramMetrics.Count(reason);
     next.OnBufferReset(reason);
   }
 
+  /// <inheritdoc />
   public void OnObstaclesChanged(AutoCorrectionObstacles obstacles) => next.OnObstaclesChanged(obstacles);
 }

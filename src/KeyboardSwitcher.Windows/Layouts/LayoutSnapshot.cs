@@ -42,8 +42,10 @@ public sealed class LayoutSnapshot
   /// <summary>The keyboard list of Windows, in its order. A layout that Windows cannot name is left out.</summary>
   public IReadOnlyList<InstalledLayout> Installed { get; }
 
+  /// <summary>The search result for Russian.</summary>
   public WorkingLayout Russian { get; }
 
+  /// <summary>The search result for English.</summary>
   public WorkingLayout English { get; }
 
   /// <summary>

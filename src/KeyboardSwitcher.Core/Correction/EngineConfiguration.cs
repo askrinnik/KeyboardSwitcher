@@ -31,10 +31,13 @@ public sealed class EngineConfiguration
     }
   }
 
+  /// <summary>The settings of the user.</summary>
   public AppSettings Settings { get; }
 
+  /// <summary>The working layouts, or null if one is missing (FR-6).</summary>
   public WorkingLayouts? Layouts { get; }
 
+  /// <summary>The corrector, or null if the data files cannot be used.</summary>
   public WordCorrector? Corrector { get; }
 
   /// <summary>The rules for these layouts, or null without layouts.</summary>

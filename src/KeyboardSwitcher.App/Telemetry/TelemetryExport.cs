@@ -86,6 +86,7 @@ public sealed class TelemetryExport : ILoggerProvider
     }
   }
 
+  /// <inheritdoc />
   public ILogger CreateLogger(string categoryName) => new Logger(this);
 
   /// <summary>

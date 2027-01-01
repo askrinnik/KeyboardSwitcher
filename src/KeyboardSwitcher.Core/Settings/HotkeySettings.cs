@@ -11,6 +11,7 @@ public sealed record HotkeySettings
     ConvertSelection = convertSelection;
   }
 
+  /// <summary>Pause for the last word and Shift+Pause for the selected text.</summary>
   public static HotkeySettings Default { get; } = new(Hotkey.Pause, Hotkey.ShiftPause);
 
   /// <summary>Converts the last word, or undoes its correction (FR-30).</summary>

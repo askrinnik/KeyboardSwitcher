@@ -13,8 +13,10 @@ public sealed class WorkingLayouts
     English = english;
   }
 
+  /// <summary>The layout for Russian text.</summary>
   public KeyboardLayout Russian { get; }
 
+  /// <summary>The layout for English text.</summary>
   public KeyboardLayout English { get; }
 
   /// <summary>Returns the layout of a language.</summary>

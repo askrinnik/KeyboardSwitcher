@@ -88,6 +88,7 @@ public sealed class ForegroundWindow : IDisposable
     User32.ShowWindow(window, User32.HideCommand);
   }
 
+  /// <summary>Stops watching the foreground.</summary>
   public void Dispose()
   {
     if (_hook != 0)

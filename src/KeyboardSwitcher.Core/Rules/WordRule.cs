@@ -22,8 +22,10 @@ public sealed record WordRule
   /// <summary>The text that the user entered.</summary>
   public string Text { get; }
 
+  /// <summary>What happens with a word that matches.</summary>
   public WordRuleAction Action { get; }
 
+  /// <summary>The part of the word that has to be equal to <see cref="Text"/>.</summary>
   public WordRuleMatch Match { get; }
 
   /// <summary>

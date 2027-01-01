@@ -36,6 +36,7 @@ public sealed class UnhandledErrors : IDisposable
     AppDomain.CurrentDomain.UnhandledException += OnThreadError;
   }
 
+  /// <summary>Stops listening.</summary>
   public void Dispose()
   {
     TaskScheduler.UnobservedTaskException -= OnTaskError;

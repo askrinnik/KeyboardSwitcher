@@ -12,10 +12,13 @@ public sealed class LanguageModel
     Trigrams = trigrams;
   }
 
+  /// <summary>The language that both parts belong to.</summary>
   public Language Language { get; }
 
+  /// <summary>The known words.</summary>
   public WordList Words { get; }
 
+  /// <summary>The model that rates words that are not in the list.</summary>
   public TrigramModel Trigrams { get; }
 
   /// <summary>Reads both data files of a language.</summary>

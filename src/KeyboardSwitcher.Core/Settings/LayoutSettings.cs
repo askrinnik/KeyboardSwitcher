@@ -15,8 +15,10 @@ public sealed record LayoutSettings
   /// <summary>Nothing is chosen, as on the first start.</summary>
   public static LayoutSettings Default { get; } = new(null, null);
 
+  /// <summary>The layout for Russian, or null if none is chosen.</summary>
   public LayoutId? Russian { get; }
 
+  /// <summary>The layout for English, or null if none is chosen.</summary>
   public LayoutId? English { get; }
 
   /// <summary>Returns the layout of a language.</summary>

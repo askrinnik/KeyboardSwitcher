@@ -17,6 +17,7 @@ public sealed class RunningPrograms
 
   private readonly IProgramWindows _windows;
 
+  /// <summary>Uses the open windows of Windows.</summary>
   public RunningPrograms()
     : this(new ProgramWindows())
   {
