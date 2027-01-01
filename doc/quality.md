@@ -231,17 +231,23 @@ All are below 300 ms. The program asks Windows for the layout five times a secon
 | Start of the process to the working hook (one start) | 361 / 333 / 339 ms |
 | Start of the process to the tray icon (5 starts) | 407 / 365 / 372 ms |
 | Start of the process to the working hook (5 starts) | 401 / 355 / 364 ms |
-| Start of the process to the prepared menu (one start) | 759 / 646 / 692 ms |
+| Start of the process to the prepared menu (one start, 2027-01-01) | 632 / 748 / 539 ms |
 
 | Opening | First time | Later (4 times), median and maximum |
 |---|---|---|
-| Menu | 83 / 68 / 73 ms | 39 / 42 / 34 ms, at most 66 ms |
+| Menu (2027-01-01) | 61 / 81 / 46 ms | 39 / 44 / 20 ms, at most 82 ms |
 | Settings window | 175 / 147 / 158 ms | 57 / 55 / 43 ms, at most 85 ms |
 
 The program loads WPF and its theme when it is idle after the start, so the first menu does not wait for them. Before
 this change the first menu needed 201 to 385 ms. All windows are drawn by software, because WPF took the graphics card
 again for each menu. In 195 readings during the opening of menus the cursor was never busy. The runners have no graphics
 card like the one of a normal computer, so they do not show what software drawing saves there.
+
+The rows with the date 2027-01-01 are from three later CI runs of one commit. Since then the program also prepares the
+first popup. In the four runs before this change the first menu needed 65 to 89 ms, and once it had needed 102 ms. The
+slowest of the new runs has 19 ms left to the limit of the test. What remains is mostly the window that gets the focus:
+24 to 39 ms, and 8 to 20 ms later. The preparation cannot set the focus, because that can take the foreground from the
+user.
 
 The log has the time of each opening and its steps. A garbage collection can fall into an opening: it took 30 ms of the
 slowest later one in the second run, and 38 ms of one with 92 ms in an earlier run.
