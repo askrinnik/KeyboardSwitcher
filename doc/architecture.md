@@ -205,6 +205,12 @@ The end removes the hook, sends the held keys and restores the clipboard. Then i
 the log. Each step has a limit, because Windows ends a program without a visible window about 5 seconds after the end of
 the session was announced.
 
+"Exit", the end of the session and a request of another program to close lead to the same end. Windows has no such request
+for a whole program: `taskkill` without `/F` sends `WM_CLOSE` to one window, a visible one or else the first hidden
+one. So the hidden window of `CloseRequest` stands above the other hidden ones. An open settings window, menu or message
+gets the request itself and only closes, because it cannot tell it from a click on its close button; the next request then
+ends the program.
+
 ## Settings and data
 
 - `settings.json` in the program folder has a schema version. It is written to a temporary file and then replaced. An
