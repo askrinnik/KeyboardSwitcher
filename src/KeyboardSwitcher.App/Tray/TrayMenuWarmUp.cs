@@ -1,3 +1,6 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -10,10 +13,15 @@ namespace KeyboardSwitcher.App.Tray;
 /// </summary>
 /// <remarks>
 /// <code>
-/// the program works --> theme --> render engine --> menu --> invisible window with it --> first drawing --> closed
+/// the program works --> theme --> render engine --> menu --> invisible window with it --> first drawing
+///   --> popup of one transparent pixel --> closed
 /// </code>
-/// Each step waits until the thread of the windows has nothing else to do, so a click or a new icon goes first. Only
-/// what a visible window needs, such as the window of the popup, is left for the first click.
+/// Each step waits until the thread of the windows has nothing else to do, so a click or a new icon goes first.
+/// <para>
+/// The start of the text input is left for the first click, because it needs the focus, and no step may set that.
+/// Measured: also in an invisible window or in one that only gets messages, the focus takes the foreground from the user
+/// if Windows allows it to this process, and after the start of the program it often does.
+/// </para>
 /// </remarks>
 internal static class TrayMenuWarmUp
 {
@@ -32,6 +40,7 @@ internal static class TrayMenuWarmUp
   {
     TrayMenu? menu = null;
     HwndSource? window = null;
+    Popup? popup = null;
     Action[] steps =
     [
       loadTheme,
@@ -44,6 +53,13 @@ internal static class TrayMenuWarmUp
       () => window = new(new("") { WindowStyle = WindowStyle, ExtendedWindowStyle = ExtendedStyle, UsesPerPixelOpacity = true })
       {
         RootVisual = menu,
+      },
+
+      // A plain popup instead of the menu: an open menu takes the mouse, and a screen reader announces it.
+      () =>
+      {
+        popup = CreatePopup(menu!);
+        popup.IsOpen = true;
       },
     ];
     try
@@ -70,6 +86,7 @@ internal static class TrayMenuWarmUp
     }
     finally
     {
+      popup?.IsOpen = false;
       window?.Dispose();
     }
 
@@ -79,4 +96,14 @@ internal static class TrayMenuWarmUp
       return !isEnded();
     }
   }
+
+  /// <summary>Creates the popup. Its content has no colour, so that the user sees nothing.</summary>
+  internal static Popup CreatePopup(UIElement target) => new()
+  {
+    AllowsTransparency = true,
+    Child = new Border { Width = 1, Height = 1 },
+    CustomPopupPlacementCallback = (size, _, _) => TrayMenuWindow.GetPlaces(size),
+    Placement = PlacementMode.Custom,
+    PlacementTarget = target,
+  };
 }

@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using KeyboardSwitcher.App.Settings;
@@ -64,12 +65,47 @@ public sealed class TrayMenuWarmUpTests
     Assert.Equal(["click", "theme", "menu", "ready"], _steps);
   });
 
+  /// <summary>
+  /// The user goes on typing, so nothing here may set the focus: Windows can give the foreground to its window.
+  /// </summary>
+  [Fact]
+  [Trait("Requirement", "FR-75")]
+  public void RunAsync_AllSteps_NeverSetTheFocus() => InterfaceThread.Run(() =>
+  {
+    var isReady = false;
+    IInputElement? focused = null;
+
+    // The windows of the steps still exist here.
+    Run(Create, onReady: () => (isReady, focused) = (true, Keyboard.FocusedElement));
+
+    Assert.True(isReady);
+    Assert.Null(focused);
+  });
+
+  /// <summary>The window of the popup is visible for Windows, so only its content can hide it from the user.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-75")]
+  public void CreatePopup_Content_IsOneTransparentPixelThatTakesNothing() => InterfaceThread.Run(() =>
+  {
+    var popup = TrayMenuWarmUp.CreatePopup(new Border());
+
+    var content = Assert.IsType<Border>(popup.Child);
+    Assert.True(popup.AllowsTransparency);
+    Assert.Equal((1, 1), (content.Width, content.Height));
+    Assert.Null(content.Background);
+    Assert.Null(content.BorderBrush);
+
+    // Otherwise it takes the mouse, and the next click of the user only closes it.
+    Assert.True(popup.StaysOpen);
+  });
+
   /// <summary>Zero is an end before the first step. Each step asks once.</summary>
   [Theory]
   [InlineData(0, new string[0])]
   [InlineData(1, new[] { "theme" })]
   [InlineData(3, new[] { "theme", "menu" })]
   [InlineData(4, new[] { "theme", "menu" })]
+  [InlineData(5, new[] { "theme", "menu" })]
   [Trait("Requirement", "FR-75")]
   public void RunAsync_ProgramEnds_DoesNoFurtherStep(int steps, string[] expected) => InterfaceThread.Run(() =>
   {
