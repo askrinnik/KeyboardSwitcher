@@ -24,6 +24,9 @@ internal static class InterfaceIcons
   /// <summary>A loudspeaker.</summary>
   public const string Sounds = "\uE767";
 
+  /// <summary>An area below a curve, as in a chart.</summary>
+  public const string Statistics = "\uE9D2";
+
   /// <summary>A curve of measured values.</summary>
   public const string Diagnostics = "\uE9D9";
 

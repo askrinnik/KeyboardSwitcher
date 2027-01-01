@@ -1,5 +1,6 @@
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.App.Sounds;
+using KeyboardSwitcher.App.Statistics;
 using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Detection;
 using KeyboardSwitcher.Core.Layouts;
@@ -72,6 +73,9 @@ internal static partial class LogMessages
 
   [LoggerMessage(16, LogLevel.Warning, "Autostart not changed to the new folder of the program")]
   public static partial void AutostartNotCorrected(this ILogger logger);
+
+  [LoggerMessage(17, LogLevel.Warning, "Statistics file: {Problem}")]
+  public static partial void StatisticsNotUsed(this ILogger logger, StatisticsProblem problem);
 
   [LoggerMessage(EventId = 20, Message = "Correction {Kind}: {Outcome}, {Direction}, {Reason}, {Moment}, mode {Mode}, {Milliseconds} ms")]
   public static partial void AutomaticCorrection(

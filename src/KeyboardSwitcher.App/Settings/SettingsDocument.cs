@@ -20,6 +20,7 @@ internal sealed record SettingsDocument(
   SoundsSection Sounds,
   LogSection Log,
   TelemetrySection Telemetry,
+  bool IsStatisticsOn,
   WindowSection Window);
 
 internal sealed record LayoutsSection(string? Russian, string? English);

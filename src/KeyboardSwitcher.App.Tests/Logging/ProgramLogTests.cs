@@ -204,6 +204,7 @@ public sealed class ProgramLogTests : IDisposable
       Sounds = new SoundSettings { IsOn = false },
       Log = new LogSettings { IsOn = false },
       Telemetry = new TelemetrySettings { IsOn = true },
+      IsStatisticsOn = true,
       Window = new WindowSettings { IsMaximized = true },
     };
 

@@ -585,6 +585,90 @@
   <data name="SoundsOwnMissing" xml:space="preserve">
     <value>Встроенного звука нет. Распакуйте приложение заново или выберите свой файл.</value>
   </data>
+  <data name="StatisticsName" xml:space="preserve">
+    <value>Статистика</value>
+  </data>
+  <data name="StatisticsPeriod" xml:space="preserve">
+    <value>Период</value>
+  </data>
+  <data name="StatisticsWeek" xml:space="preserve">
+    <value>Последние 7 дней</value>
+  </data>
+  <data name="StatisticsMonth" xml:space="preserve">
+    <value>Последние 30 дней</value>
+  </data>
+  <data name="StatisticsAutomatic" xml:space="preserve">
+    <value>Автоисправления</value>
+  </data>
+  <data name="StatisticsAccuracy" xml:space="preserve">
+    <value>Точность</value>
+  </data>
+  <data name="StatisticsManual" xml:space="preserve">
+    <value>Исправления клавишами</value>
+  </data>
+  <data name="StatisticsChart" xml:space="preserve">
+    <value>Автоисправления по дням</value>
+  </data>
+  <data name="StatisticsCollection" xml:space="preserve">
+    <value>Сбор</value>
+  </data>
+  <data name="StatisticsOn" xml:space="preserve">
+    <value>Вести статистику</value>
+  </data>
+  <data name="StatisticsOnHint" xml:space="preserve">
+    <value>Только числа за день, в файле рядом с программой. Без текста, имён программ и времени суток. Никуда ничего не отправляется.</value>
+  </data>
+  <data name="StatisticsDelete" xml:space="preserve">
+    <value>Удалить всю статистику…</value>
+  </data>
+  <data name="StatisticsDeleteQuestion" xml:space="preserve">
+    <value>Все числа будут удалены. Вернуть их нельзя.</value>
+  </data>
+  <data name="StatisticsDeleteYes" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="StatisticsDeleteNo" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="StatisticsNotDeleted" xml:space="preserve">
+    <value>Статистика удалена не полностью. Проверьте, что файл statistics.json не открыт в другой программе.</value>
+  </data>
+  <data name="StatisticsDamaged" xml:space="preserve">
+    <value>Файл со статистикой был повреждён. Он сохраняется как копия, и счёт начинается заново.</value>
+  </data>
+  <data name="StatisticsNewerVersion" xml:space="preserve">
+    <value>Статистику записала более новая версия программы. Эта версия её не показывает и не меняет файл.</value>
+  </data>
+  <data name="StatisticsNoAccess" xml:space="preserve">
+    <value>Файл со статистикой не удаётся прочитать или записать. Новые числа остаются только в памяти, пока доступ не появится.</value>
+  </data>
+  <data name="StatisticsTotal" xml:space="preserve">
+    <value>За всё время: {0:N0}</value>
+  </data>
+  <data name="StatisticsPercent" xml:space="preserve">
+    <value>{0}%</value>
+  </data>
+  <data name="StatisticsUndone" xml:space="preserve">
+    <value>Отменено клавишей: {0:N0}</value>
+  </data>
+  <data name="StatisticsManualParts" xml:space="preserve">
+    <value>Слов: {0:N0}, выделений: {1:N0}</value>
+  </data>
+  <data name="StatisticsLayout" xml:space="preserve">
+    <value>Раскладка: {0:N0} (на русский {1:N0}, на английский {2:N0})</value>
+  </data>
+  <data name="StatisticsLetterCase" xml:space="preserve">
+    <value>Регистр: {0:N0}</value>
+  </data>
+  <data name="StatisticsRule" xml:space="preserve">
+    <value>Правила для слов: {0:N0}</value>
+  </data>
+  <data name="StatisticsLargestDay" xml:space="preserve">
+    <value>Больше всего за день: {0:N0}</value>
+  </data>
+  <data name="StatisticsDayText" xml:space="preserve">
+    <value>{0}: автоисправлений {1:N0} (раскладка {2:N0}, регистр {3:N0}, правила {4:N0}), отменено {5:N0}, клавишами {6:N0}</value>
+  </data>
   <data name="DiagnosticsName" xml:space="preserve">
     <value>Диагностика</value>
   </data>

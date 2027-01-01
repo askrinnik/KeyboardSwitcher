@@ -58,15 +58,16 @@ The application does not look for new versions itself.
 
 1. Download the new archive.
 2. Exit the application: choose "Exit" in the menu of the tray icon.
-3. In the folder of the application, delete everything except the file `settings.json` and the folder `logs`. If you put
-   your own sound files there, keep them too.
+3. In the folder of the application, delete everything except the files `settings.json` and `statistics.json` and the
+   folder `logs`. `statistics.json` is there only if you use the [statistics](#statistics). If you put your own sound
+   files there, keep them too.
 4. Unpack the new archive, so that `KeyboardSwitcher.exe` is in the same place as before, and start it.
 
 A script can end the application with `taskkill /IM KeyboardSwitcher.exe`, without `/F`. This does the same as "Exit". If
 the settings window is open, the command closes only this window, so run it again.
 
-Your settings stay, also if you change between the two kinds of archive. If the folder stays the same, autostart works
-as before.
+Your settings and statistics stay, also if you change between the two kinds of archive. If the folder stays the same,
+autostart works as before.
 
 ## Automatic correction
 
@@ -172,6 +173,7 @@ keyboard, so you can go on typing.
 | "Programs" | Mode, mark for terminals, replacement method, pause and way to switch the layout for each program |
 | "Rules" | Words with special treatment |
 | "Sounds" | Each sound and its WAV file |
+| "Statistics" | Numbers of the corrections, and whether they are counted |
 | "Diagnostics" | Log and telemetry |
 
 Each change works at once and is saved; there is no OK button. If the application cannot save, the window tells why and
@@ -378,6 +380,30 @@ A file that cannot be used is not saved, and the section tells why. If a file di
 the application plays the built-in sound until the file is back. It looks for the file at the start, when you change the
 sound and when you come to the settings window. The section shows only the name of the file; the full path is in its tooltip.
 The log gets the reason but never the path. In the settings file, a path without a drive starts at the program folder.
+
+### Statistics
+
+The application can count its corrections. This is off by default. Turn on "Keep statistics" in the section
+"Statistics" to start; earlier corrections are not counted.
+
+The section shows the last 7 or the last 30 days, with today as the last one:
+
+| Number | What it means |
+|---|---|
+| "Automatic corrections" | Words that the application corrected itself, and below it their number since you turned the statistics on |
+| "Accuracy" | The share of the automatic corrections that you did not undo with the hotkey, rounded down. Without corrections there is a dash |
+| "Corrections by hotkey" | Words and selected texts that you converted. Pressing the key again for the same word does not count |
+
+The chart shows the automatic corrections of each day: layout, letter case and word rules. Click a day, or choose it with
+the arrow keys, to see its numbers. An undo with `Ctrl+Z` is not visible to the application, so the real accuracy can be a
+little lower.
+
+The numbers are in the file `statistics.json` next to the program and are sent nowhere. The file has only numbers for each
+day: no text, no names of programs and no time of day. Days older than 12 months are kept only as a sum. The application
+writes the file every 5 minutes and when it exits.
+
+If you turn the collection off, the numbers stay. "Delete all statistics…" deletes them after a question, together with
+copies of a damaged file. This cannot be undone.
 
 ## Log
 

@@ -60,6 +60,9 @@ Section 12 of the PRD. "Proven" means: by the named proofs, with the limits abov
 | 17 | Enter in a program with the mark "This is a terminal" | `SwitcherProgramTests.Programs_MarkedAsTerminal_AppliesAtOnceAndAfterARestart`; steps D7, D9 | Partly. Step D7 was done in a built-in terminal. Step D9, with another terminal that the user marks, was not possible |
 | 18 | `IEnumerable` stays, `ПРивет` is corrected | `ProgramTests.Type_WordsWithRules_FollowTheRules` with English words, `ShippedDataTests`; step O2 | Proven |
 | 19 | A second start opens the settings | `SecondStartTests.Start_ProgramRuns_BringsItsSettingsToTheFrontAndEnds`; step S4 | Proven |
+| 20 | Without the collection the statistics file is not created or changed | `SwitcherProgramTests.Statistics_Off_NoFileIsCreatedOrChanged` | Proven with emulated parts of Windows |
+| 21 | The collection changes the numbers, and they survive a restart | `SwitcherProgramTests.Statistics_TurnedOnWhileRunning_CountsSurviveARestartUntilTheyAreDeleted`, `StatisticsSectionTests` | Proven with emulated parts of Windows |
+| 22 | After the deletion the numbers are zero and there is no file or copy | The same test, `StatisticsStoreTests.Delete_FileAndCopies_LeavesOnlyOtherFiles`, `StatisticsSectionTests` | Proven with emulated parts of Windows |
 
 ## Requirements without an automatic test
 
@@ -176,9 +179,9 @@ Section 12 of the PRD. "Proven" means: by the named proofs, with the limits abov
 
 | Requirement | What is checked | Automatic tests | By hand |
 |---|---|---|---|
-| FR-80 | All sections exist, keep the focus at a sensible place and are readable in all sizes | Unit: `AllWindowsTests`, `ClosedWindowTests`, `LayoutsAndHotkeysViewTests`, `ProgramsViewTests`, `RulesSectionTests`, `RulesViewTests`, `SettingsLookTests`, `SettingsViewTests`, `SettingsWindowOpenerTests`, `SoundsAndDiagnosticsViewTests`, `WorkAreaTests`<br>Input: `CloseRequestTests`, `InterfaceCostTests`, `InterfaceMemoryTests`, `TrayMenuFocusTests`<br>On demand: `ClosedWindowTests` | S3, S7 |
-| FR-81 | All texts exist in both languages, and the window follows the chosen one. The user guide has the same content in both | Unit: `AllWindowsTests`, `GeneralSectionTests`, `HotkeyFieldsSectionTests`, `InterfaceTextsTests`, `LayoutsAndHotkeysViewTests`, `ProblemMessageTests`, `ProblemModelTests`, `ProgramsSectionTests`, `ProgramsViewTests`, `RuleOfferViewTests`, `RulesSectionTests`, `RulesViewTests`, `SettingsLookTests`, `SettingsViewTests`, `SoundsAndDiagnosticsViewTests`, `TrayIconLookTests`, `TrayIconTests`, `TrayMenuIconsTests`, `TrayMenuModelTests`, `TrayMenuTests`, `UserGuideTests` | - |
-| FR-82 | The windows are readable in light, dark and high contrast. The change of the theme while a window is open is not tested | Unit: `AllWindowsTests`, `LayoutsAndHotkeysViewTests`, `ProgramsViewTests`, `RuleOfferViewTests`, `RulesViewTests`, `RunningProgramFieldTests`, `SettingsLookTests`, `SettingsViewTests`, `SoundsAndDiagnosticsViewTests`, `TextScaleTests`, `TrayMenuIconsTests`, `TrayMenuTests`, `ViewPictureTests` | S2 |
+| FR-80 | All sections exist, keep the focus at a sensible place and are readable in all sizes | Unit: `AllWindowsTests`, `ClosedWindowTests`, `LayoutsAndHotkeysViewTests`, `ProgramsViewTests`, `RulesSectionTests`, `RulesViewTests`, `SettingsLookTests`, `SettingsViewTests`, `SettingsWindowOpenerTests`, `SoundsAndDiagnosticsViewTests`, `StatisticsViewTests`, `WorkAreaTests`<br>Input: `CloseRequestTests`, `InterfaceCostTests`, `InterfaceMemoryTests`, `TrayMenuFocusTests`<br>On demand: `ClosedWindowTests` | S3, S7 |
+| FR-81 | All texts exist in both languages, and the window follows the chosen one. The user guide has the same content in both | Unit: `AllWindowsTests`, `GeneralSectionTests`, `HotkeyFieldsSectionTests`, `InterfaceTextsTests`, `LayoutsAndHotkeysViewTests`, `ProblemMessageTests`, `ProblemModelTests`, `ProgramsSectionTests`, `ProgramsViewTests`, `RuleOfferViewTests`, `RulesSectionTests`, `RulesViewTests`, `SettingsLookTests`, `SettingsViewTests`, `SoundsAndDiagnosticsViewTests`, `StatisticsSectionTests`, `StatisticsViewTests`, `TrayIconLookTests`, `TrayIconTests`, `TrayMenuIconsTests`, `TrayMenuModelTests`, `TrayMenuTests`, `UserGuideTests` | - |
+| FR-82 | The windows are readable in light, dark and high contrast. The change of the theme while a window is open is not tested | Unit: `AllWindowsTests`, `LayoutsAndHotkeysViewTests`, `ProgramsViewTests`, `RuleOfferViewTests`, `RulesViewTests`, `RunningProgramFieldTests`, `SettingsLookTests`, `SettingsViewTests`, `SoundsAndDiagnosticsViewTests`, `StatisticsViewTests`, `TextScaleTests`, `TrayMenuIconsTests`, `TrayMenuTests`, `ViewPictureTests` | S2 |
 | FR-83 | Autostart is off at first, writes the right path and follows a moved folder. The tests use a registry key of their own | Unit: `AutostartTests`, `GeneralSectionTests`, `ProgramLogTests`, `RunKeyTests`, `TrayIconTests` | S6 |
 | FR-84 | Each change works at once | Unit: `CorrectionEngineTests`, `DiagnosticsSectionTests`, `GeneralSectionTests`, `HotkeyFieldsSectionTests`, `LayoutsAndHotkeysViewTests`, `ProgramsSectionTests`, `ProgramsViewTests`, `RuleOfferModelTests`, `RulesSectionTests`, `RulesViewTests`, `SettingsChangesTests`, `SettingsViewTests`, `SoundEffectsTests`, `SoundFieldsSectionTests`, `SoundsAndDiagnosticsViewTests`, `SwitcherProgramTests`, `TelemetryExportTests`, `TrayMenuModelTests`, `WorkingLayoutsSectionTests` | - |
 | FR-85 | The settings window has its last size and state, also after a restart | Unit: `SettingsChangesTests`, `SettingsStoreTests`, `SettingsWindowTests`, `SwitcherProgramTests`<br>Input: `SettingsWindowSizeTests` | - |
@@ -193,6 +196,17 @@ Section 12 of the PRD. "Proven" means: by the named proofs, with the limits abov
 | FR-92 | The shipped sounds come from our own source, and the user can choose a WAV file | Unit: `AppSettingsTests`, `SoundEffectsTests`, `SoundFieldsSectionTests`, `SoundSynthesizerTests`, `SoundsAndDiagnosticsViewTests`, `WaveSoundTests` | - |
 | FR-93 | A missing file or a hanging audio device stops nothing | Unit: `SoundEffectsTests`, `SoundFieldsSectionTests`, `WaveSoundTests` | K9 |
 | FR-94 | Without a change of the text there is no sound | Unit: `CorrectionEngineTests`, `SelectionConversionTests`, `SelectionConverterTests`, `SoundEffectsTests` | K5 |
+
+### Statistics
+
+| Requirement | What is checked | Automatic tests | By hand |
+|---|---|---|---|
+| FR-110 | The numbers of 7 and 30 days and of the whole time, also with days without corrections and after midnight | Unit: `CorrectionCountsTests`, `CorrectionHistoryTests`, `StatisticsCollectorTests`, `StatisticsSectionTests`, `SwitcherProgramTests` | - |
+| FR-111 | The share without an undo is rounded down. Without corrections there is a dash | Unit: `CorrectionCountsTests`, `StatisticsSectionTests` | - |
+| FR-112 | The chart has each day with its kinds and directions, and the keyboard reaches it | Unit: `CorrectionCountsTests`, `CorrectionHistoryTests`, `StatisticsSectionTests`, `StatisticsViewTests` | - |
+| FR-113 | Nothing is counted or written before the user turns it on. It works without telemetry. The switch keeps its place | Unit: `StatisticsCollectorTests`, `StatisticsSectionTests`, `StatisticsViewTests`, `SwitcherProgramTests` | - |
+| FR-114 | Turning it off keeps the numbers. The deletion asks first and also deletes the copies | Unit: `StatisticsCollectorTests`, `StatisticsSectionTests`, `StatisticsStoreTests`, `StatisticsViewTests`, `SwitcherProgramTests` | - |
+| FR-115 | Only the first `Pause` for a word counts | Unit: `CorrectionCountsTests`, `CorrectionEngineTests`, `SwitcherProgramTests` | - |
 
 ### Start
 
@@ -219,7 +233,7 @@ Section 12 of the PRD. "Proven" means: by the named proofs, with the limits abov
 | Requirement | What is checked | Automatic tests | By hand |
 |---|---|---|---|
 | NFR-1 | The 99th percentile of a key event is below 25 ms, measured in the hook of the program with emulated keys | Unit: `CorrectionEngineTests`, `InputHandlerTests`, `KeyboardLayoutTests`, `LanguageDetectorTests`, `LetterCaseCorrectorTests`, `SoundEffectsTests`, `SwitcherProgramTests`, `TypedTextSearchTests`, `WordCorrectorTests`, `WordListTests`, `WordRuleSetTests`<br>Input: `ProgramTests`, `ReplacementTests`<br>Quality: `LatencyTests` | - |
-| NFR-2 | A full log queue and a hanging disk do not hold the hook, and decisions allocate nothing. No test can exclude every disk access; the review has to see it | Unit: `FocusTrackerTests`, `InputBufferTests`, `InputThreadTests`, `LanguageDetectorTests`, `LogFilesTests`, `WordCorrectorTests` | - |
+| NFR-2 | A full log queue and a hanging disk do not hold the hook, and decisions allocate nothing. No test can exclude every disk access; the review has to see it | Unit: `CorrectionCountsTests`, `FocusTrackerTests`, `InputBufferTests`, `InputThreadTests`, `LanguageDetectorTests`, `LogFilesTests`, `StatisticsCollectorTests`, `WordCorrectorTests` | - |
 | NFR-3 | Work from many threads runs in its order on one thread, and old readings are ignored. The tests show single cases, not that no race exists | Unit: `AutomationFieldReaderTests`, `FieldQuestionsTests`, `FocusThreadTests`, `HeldKeysTests`, `InputThreadTests`, `LayoutReaderTests`, `TrayIconTests`, `WorkQueueTests`<br>Input: `FocusThreadTests` | - |
 | NFR-4 | If the focus moves during a replacement, nothing is typed into the other window | Unit: `CorrectionEngineTests`, `HeldKeysTests`, `ReplacerTests`, `SelectionConverterTests`<br>Input: `ReplacementTests` | W6 |
 | NFR-5 | A removed hook is noticed and installed again | Unit: `HookWatchdogTests`, `InputHandlerTests`, `InputSystemTests`, `InputThreadTests`<br>Input: `InputThreadTests`, `ProgramTests` | K6, K7 |
@@ -243,6 +257,7 @@ Section 12 of the PRD. "Proven" means: by the named proofs, with the limits abov
 | SEC-3 | The log, the telemetry and the error reports have no typed text, clipboard content or window title | Unit: `AutomationFieldReaderTests`, `InputBufferTests`, `KeyClassifierTests`, `LogFilesTests`, `ProblemMessageTests`, `ProgramLogTests`, `ProgramsSectionTests`, `RuleOfferModelTests`, `SelectionConverterTests`, `SettingsStoreTests`, `SoundEffectsTests`, `SwitcherProgramTests`, `TelemetryEventsTests`<br>Input: `ProgramTests` | - |
 | SEC-4 | In a password field nothing is processed, also before the program knows the field | Unit: `AutomationFieldReaderTests`, `CorrectionEngineTests`, `FocusSystemTests`, `FocusThreadTests`, `FocusTrackerTests`, `InputBufferTests`, `InputHandlerTests`, `SelectionConverterTests`<br>Input: `FocusThreadTests`, `ProgramTests` | W5 |
 | SEC-5 | The lock of the computer and a change of the desktop reset the buffer. Open: a real UAC prompt | Unit: `CorrectionEngineTests`, `FocusTrackerTests`, `InputBufferTests`, `InputHandlerTests`, `InputSystemTests`, `InputThreadTests`, `KeyTranslatorTests`, `SwitcherProgramTests` | K6 |
+| SEC-6 | The file has only counters and days | Unit: `StatisticsStoreTests`, `SwitcherProgramTests` | - |
 
 ### Settings file and log
 
@@ -250,6 +265,7 @@ Section 12 of the PRD. "Proven" means: by the named proofs, with the limits abov
 |---|---|---|---|
 | CFG-1 | The settings are in the program folder. A folder without write access gives a message | Unit: `DiagnosticsSectionTests`, `LogFilesTests`, `ProblemModelTests`, `RuleOfferModelTests`, `SettingsChangesTests`, `SettingsStoreTests`, `SettingsViewTests`, `SwitcherProgramTests` | - |
 | CFG-2 | The file is replaced in one step. A damaged file is kept as a copy. A power failure during the writing is not tested | Unit: `ProblemModelTests`, `SettingsStoreTests`, `SwitcherProgramTests` | - |
+| CFG-3 | The file is replaced in one step at most every 5 minutes, old days become a sum, and a damaged file is kept as a copy. A power failure during the writing is not tested | Unit: `CorrectionHistoryTests`, `StatisticsCollectorTests`, `StatisticsSectionTests`, `StatisticsStoreTests`, `SwitcherProgramTests` | - |
 | LOG-1 | The three levels are written | Unit: `DiagnosticsSectionTests`, `LogFilesTests`, `LogFolderTests`, `ProgramLogTests` | - |
 | LOG-2 | Each day has a new file in `logs` | Unit: `DiagnosticsSectionTests`, `LogFileNameTests`, `LogFilesBusyComputerTests`, `LogFilesTests`, `LogFolderTests` | - |
 | LOG-3 | The log can be turned off, and its level can be chosen | Unit: `AppSettingsTests`, `DiagnosticsSectionTests`, `LogFilesTests`, `SwitcherProgramTests` | - |

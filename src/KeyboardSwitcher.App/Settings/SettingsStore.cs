@@ -18,8 +18,7 @@ public sealed class SettingsStore(string folder)
   public const int SchemaVersion = 1;
 
   private readonly Lock _lock = new();
-  private readonly string _path = Path.Combine(folder, FileName);
-  private readonly string _temporaryPath = Path.Combine(folder, FileName + ".tmp");
+  private readonly ReplacedFile _file = new(folder, Path.GetFileNameWithoutExtension(FileName));
 
   // True until it is certain that the file has nothing that this version would lose by writing.
   private bool _mustKeepFile = true;
@@ -29,20 +28,21 @@ public sealed class SettingsStore(string folder)
   {
     lock (_lock)
     {
-      byte[] content;
+      byte[]? content;
       try
       {
-        content = File.ReadAllBytes(_path);
+        content = _file.Read();
       }
-      catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
-      {
-        _mustKeepFile = false;
-        return new SettingsLoadResult(AppSettings.Default, SettingsLoadStatus.NoFile, []);
-      }
-      catch (Exception exception) when (IsDiskFailure(exception))
+      catch (Exception exception) when (ReplacedFile.IsDiskFailure(exception))
       {
         _mustKeepFile = true;
         return new SettingsLoadResult(AppSettings.Default, SettingsLoadStatus.Unreadable, []);
+      }
+
+      if (content is null)
+      {
+        _mustKeepFile = false;
+        return new SettingsLoadResult(AppSettings.Default, SettingsLoadStatus.NoFile, []);
       }
 
       if (SettingsReader.Read(content) is { } result)
@@ -51,7 +51,7 @@ public sealed class SettingsStore(string folder)
         return result;
       }
 
-      var copyName = TryKeep("damaged", File.Move);
+      var copyName = _file.TryKeep("damaged", File.Move);
       _mustKeepFile = copyName is null;
       return new SettingsLoadResult(AppSettings.Default, SettingsLoadStatus.Damaged, [], copyName);
     }
@@ -71,67 +71,22 @@ public sealed class SettingsStore(string folder)
     {
       try
       {
-        // The content must be on the disk before the name changes. Otherwise a power failure can leave an empty file.
-        using (var stream = new FileStream(_temporaryPath, FileMode.Create, FileAccess.Write, FileShare.None))
+        _file.WriteNew(content);
+        if (_mustKeepFile && _file.Exists && _file.TryKeep("old", File.Copy) is null)
         {
-          stream.Write(content);
-          stream.Flush(flushToDisk: true);
-        }
-
-        if (_mustKeepFile && File.Exists(_path) && TryKeep("old", File.Copy) is null)
-        {
-          TryDeleteTemporaryFile();
+          _file.TryDropNew();
           return SettingsSaveError.WriteFailed;
         }
 
-        File.Move(_temporaryPath, _path, overwrite: true);
+        _file.Replace();
         _mustKeepFile = false;
         return null;
       }
-      catch (Exception exception) when (IsDiskFailure(exception))
+      catch (Exception exception) when (ReplacedFile.IsDiskFailure(exception))
       {
-        TryDeleteTemporaryFile();
+        _file.TryDropNew();
         return exception is UnauthorizedAccessException ? SettingsSaveError.NoWriteAccess : SettingsSaveError.WriteFailed;
       }
-    }
-  }
-
-  private static bool IsDiskFailure(Exception exception) => exception is IOException or UnauthorizedAccessException;
-
-  /// <summary>Gives the content of the file a name that does not exist yet, for example <c>settings.damaged-2.json</c>.</summary>
-  /// <returns>The name, or null after a failure.</returns>
-  private string? TryKeep(string label, Action<string, string> transfer)
-  {
-    for (var number = 1; ; number++)
-    {
-      var name = $"settings.{label}-{number}.json";
-      var target = Path.Combine(folder, name);
-      if (Path.Exists(target))
-      {
-        continue;
-      }
-
-      try
-      {
-        transfer(_path, target);
-        return name;
-      }
-      catch (Exception exception) when (IsDiskFailure(exception))
-      {
-        return null;
-      }
-    }
-  }
-
-  private void TryDeleteTemporaryFile()
-  {
-    try
-    {
-      File.Delete(_temporaryPath);
-    }
-    catch (Exception exception) when (IsDiskFailure(exception))
-    {
-      // It stays without harm: the next attempt overwrites it.
     }
   }
 }

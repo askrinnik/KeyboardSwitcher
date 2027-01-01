@@ -70,6 +70,7 @@ internal sealed class SettingsReader
       Sounds = ReadSounds(ReadSection(root, nameof(SettingsDocument.Sounds)), defaults.Sounds),
       Log = ReadLog(ReadSection(root, nameof(SettingsDocument.Log)), defaults.Log),
       Telemetry = ReadTelemetry(ReadSection(root, nameof(SettingsDocument.Telemetry)), defaults.Telemetry),
+      IsStatisticsOn = Read(root, nameof(SettingsDocument.IsStatisticsOn), defaults.IsStatisticsOn),
       Window = ReadWindow(ReadSection(root, nameof(SettingsDocument.Window)), defaults.Window),
     };
 

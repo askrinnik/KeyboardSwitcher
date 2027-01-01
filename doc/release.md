@@ -102,7 +102,8 @@ Each archive has one folder, `KeyboardSwitcher`, with:
 - `THIRD-PARTY-NOTICES.txt`: the shipped packages with their licences and notices, in the self-contained archive also
   those of .NET.
 
-There are no symbols, logs or settings. The program creates `settings.json` and `logs` in its folder at the first start.
+There are no symbols, logs or settings. The program creates `settings.json` and `logs` in its folder at the first start, and
+`statistics.json` only if the user turns the statistics on.
 
 `SHA256SUMS.txt` lets a user check a download: compare it with the output of `Get-FileHash <archive>`.
 

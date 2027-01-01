@@ -21,4 +21,5 @@ internal enum ChangedSettings
   Log = 256,
   Telemetry = 512,
   Window = 1024,
+  IsStatisticsOn = 2048,
 }

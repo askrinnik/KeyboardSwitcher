@@ -209,8 +209,8 @@ public sealed class AllWindowsTests
     var list = ViewPicture.FindVisible<ListBox>(view).First();
     Assert.Equal(
       language == InterfaceLanguage.English
-        ? ["General", "Layouts", "Hotkeys", "Programs", "Rules", "Sounds", "Diagnostics"]
-        : ["Общие", "Раскладки", "Горячие клавиши", "Программы", "Правила", "Звуки", "Диагностика"],
+        ? ["General", "Layouts", "Hotkeys", "Programs", "Rules", "Sounds", "Statistics", "Diagnostics"]
+        : ["Общие", "Раскладки", "Горячие клавиши", "Программы", "Правила", "Звуки", "Статистика", "Диагностика"],
       list.Items.Cast<object>().Select(item => item.ToString()));
 
     // The arrow keys stay in the list, and Tab goes from the selected section to its first control.
@@ -230,7 +230,7 @@ public sealed class AllWindowsTests
       AssertIsInSight(list);
     }
 
-    Assert.Equal(7, titles.Count);
+    Assert.Equal(8, titles.Count);
     Assert.All(ViewPicture.FindVisible<TextBlock>(list), AssertNoSplitWord);
   }
 
@@ -266,6 +266,7 @@ public sealed class AllWindowsTests
       new ProgramsSection(changes, "KeyboardSwitcher.exe", () => [new("notepad", "Notepad")], error => throw error),
       new RulesSection(changes),
       desk.Section,
+      new StatisticsSection(changes, StatisticsDesk.Read, () => true, error => throw error),
       new DiagnosticsSection(changes, @"C:\Tools\logs", _ => { }, error => throw error),
     ];
   }

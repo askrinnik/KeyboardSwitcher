@@ -43,7 +43,8 @@ dotnet run --project src/KeyboardSwitcher.App
 - Only one KeyboardSwitcher can run. If one runs already, the second start only opens its settings. To end it,
   right-click the tray icon and choose "Exit". A running program also locks its files, and then the build fails.
 - The settings and the log of this build are in `src/KeyboardSwitcher.App/bin/Debug/net11.0-windows`. A build does not
-  delete them. For the first start again, exit the program and delete `settings.json` there.
+  delete them. For the first start again, exit the program and delete `settings.json` and `statistics.json`
+  there.
 - Before a commit, format the code: `dotnet format src/KeyboardSwitcher.slnx --no-restore`.
 - Package versions are in `src/Directory.Packages.props`. After a change, commit the new `packages.lock.json` files too,
   because CI refuses old ones.

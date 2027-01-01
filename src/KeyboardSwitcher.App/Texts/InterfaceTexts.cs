@@ -349,6 +349,44 @@ internal sealed class InterfaceTexts
 
   public string SoundsOwnMissing => Get();
 
+  public string StatisticsName => Get();
+
+  public string StatisticsPeriod => Get();
+
+  public string StatisticsWeek => Get();
+
+  public string StatisticsMonth => Get();
+
+  public string StatisticsAutomatic => Get();
+
+  public string StatisticsAccuracy => Get();
+
+  public string StatisticsManual => Get();
+
+  public string StatisticsChart => Get();
+
+  public string StatisticsCollection => Get();
+
+  public string StatisticsOn => Get();
+
+  public string StatisticsOnHint => Get();
+
+  public string StatisticsDelete => Get();
+
+  public string StatisticsDeleteQuestion => Get();
+
+  public string StatisticsDeleteYes => Get();
+
+  public string StatisticsDeleteNo => Get();
+
+  public string StatisticsNotDeleted => Get();
+
+  public string StatisticsDamaged => Get();
+
+  public string StatisticsNewerVersion => Get();
+
+  public string StatisticsNoAccess => Get();
+
   public string DiagnosticsName => Get();
 
   public string DiagnosticsLogTitle => Get();
@@ -539,6 +577,28 @@ internal sealed class InterfaceTexts
   public string SoundsTooLarge(int megabytes) => string.Format(Culture, Get(), megabytes);
 
   public string SoundsTooLong(int seconds) => string.Format(Culture, Get(), seconds);
+
+  public string StatisticsTotal(long count) => string.Format(Culture, Get(), count);
+
+  public string StatisticsPercent(int percent) => string.Format(Culture, Get(), percent);
+
+  public string StatisticsUndone(long count) => string.Format(Culture, Get(), count);
+
+  public string StatisticsManualParts(long words, long selections) => string.Format(Culture, Get(), words, selections);
+
+  public string StatisticsLayout(
+    long count, long toRussian, long toEnglish) =>
+    string.Format(Culture, Get(), count, toRussian, toEnglish);
+
+  public string StatisticsLetterCase(long count) => string.Format(Culture, Get(), count);
+
+  public string StatisticsRule(long count) => string.Format(Culture, Get(), count);
+
+  public string StatisticsLargestDay(long count) => string.Format(Culture, Get(), count);
+
+  public string StatisticsDayText(
+    string day, long automatic, long layout, long letterCase, long rules, long undone, long manual) =>
+    string.Format(Culture, Get(), day, automatic, layout, letterCase, rules, undone, manual);
 
   public string DiagnosticsSizeHint(int files) => string.Format(Culture, Get(), files);
 

@@ -442,6 +442,7 @@ public sealed class SettingsStoreTests : IDisposable
       Sounds = new SoundSettings { IsOn = false, AutoCorrection = new(false, first), Hotkey = new(false, second) },
       Log = new LogSettings { IsOn = false, Level = LogSeverity.Error, DaysToKeep = 3, FileSizeLimitMegabytes = 50 },
       Telemetry = new TelemetrySettings { IsOn = true, Address = address, AreProcessNamesAllowed = true },
+      IsStatisticsOn = true,
       Window = new WindowSettings { Width = 1200, Height = 700, IsMaximized = true },
     };
   }

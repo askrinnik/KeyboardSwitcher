@@ -25,7 +25,7 @@ public sealed class SettingsLookTests
     var names = IconText.Font.Source.Split(", ");
     var fonts = Fonts.SystemFontFamilies.Where(font => names.Contains(font.Source)).ToArray();
 
-    Assert.Equal(7, icons.Distinct().Count());
+    Assert.Equal(8, icons.Distinct().Count());
     Assert.NotEmpty(fonts);
     Assert.All(fonts, font =>
     {
@@ -43,6 +43,7 @@ public sealed class SettingsLookTests
     "Add a program, Programs with their own settings, Alacritty, If the correction does not work well",
     "Words with a rule of their own, VS",
     "All sounds, Automatic correction, Hotkeys",
+    "Collection",
     "Log, Log files, Telemetry")]
   [InlineData(
     InterfaceLanguage.Russian,
@@ -52,6 +53,7 @@ public sealed class SettingsLookTests
     "Добавить программу, Программы с отдельными настройками, Окна консоли (conhost), Если исправление работает плохо",
     "Слова с отдельным правилом, VS",
     "Все звуки, Автоисправление, Горячие клавиши",
+    "Сбор",
     "Журнал, Файлы журнала, Телеметрия")]
   [Trait("Requirement", "FR-80")]
   [Trait("Requirement", "FR-81")]
@@ -85,7 +87,7 @@ public sealed class SettingsLookTests
       icons.UnionWith(ViewPicture.FindVisible<IconText>(view).Select(icon => icon.Text));
       var names = FindNames(UIElementAutomationPeer.CreatePeerForElement(view)).ToArray();
 
-      Assert.Equal(7, icons.Count);
+      Assert.Equal(8, icons.Count);
       Assert.Contains(section.Name, names);
       Assert.All(FindGroups(view), group => Assert.Contains((string)group.Header, names));
       Assert.DoesNotContain(names, name => icons.Any(icon => name.Contains(icon, StringComparison.Ordinal)));

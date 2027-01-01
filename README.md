@@ -31,6 +31,7 @@ corrects the text and switches the layout. It works with Russian and English.
 - Fixes accidental Caps Lock: `пРИВЕТ` becomes `Привет`.
 - Shows the layout in the tray; the icon is grey when automatic correction does not work.
 - Plays a short sound for a correction. You can turn the sounds off or choose your own.
+- Counts its corrections, if you want, and shows how many of them you kept. The numbers stay on your computer.
 - Has a Russian and an English interface and follows the light and the dark theme of Windows.
 - Runs from a folder without installation or administrator rights.
 

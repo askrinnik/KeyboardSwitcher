@@ -1,4 +1,5 @@
 using KeyboardSwitcher.App.Logging;
+using KeyboardSwitcher.App.Statistics;
 using KeyboardSwitcher.App.Telemetry;
 using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Input;
@@ -19,7 +20,7 @@ namespace KeyboardSwitcher.App.Running;
 ///      +-- Tab, click, Alt+Shift, ---+        +------------ results ------------+
 ///             question about the cursor
 ///
-/// events of the engine --> TelemetryEvents --> this class --> log, interface
+/// events of the engine --> TelemetryEvents --> this class --> log, statistics, interface
 /// events of the threads ---------------------> this class --> log, interface
 /// </code>
 /// </remarks>
@@ -29,6 +30,7 @@ internal sealed class ProgramThreads
   private readonly LayoutReader _layouts;
   private readonly WordCorrector? _corrector;
   private readonly ProgramLog _log;
+  private readonly StatisticsCollector _statistics;
   private readonly ProgramNotifier _notifier;
   private readonly Action _onLayoutsChanged;
   private readonly TimeProvider _time;
@@ -48,6 +50,7 @@ internal sealed class ProgramThreads
   /// <param name="corrector">The corrector, or null without data.</param>
   /// <param name="log">The log.</param>
   /// <param name="telemetry">The export of the telemetry.</param>
+  /// <param name="statistics">Counts the corrections.</param>
   /// <param name="notifier">The interface.</param>
   /// <param name="onLayoutsChanged">Called on the focus thread when the installed layouts changed.</param>
   /// <param name="time">The clock of all parts.</param>
@@ -58,6 +61,7 @@ internal sealed class ProgramThreads
     WordCorrector? corrector,
     ProgramLog log,
     TelemetryExport telemetry,
+    StatisticsCollector statistics,
     ProgramNotifier notifier,
     Action onLayoutsChanged,
     TimeProvider time)
@@ -65,6 +69,7 @@ internal sealed class ProgramThreads
     _layouts = layouts;
     _corrector = corrector;
     _log = log;
+    _statistics = statistics;
     _notifier = notifier;
     _onLayoutsChanged = onLayoutsChanged;
     _time = time;
@@ -131,6 +136,7 @@ internal sealed class ProgramThreads
   public void OnCorrection(CorrectionReport report)
   {
     _log.OnCorrection(report);
+    _statistics.Count(report);
     _notifier.Report(report);
   }
 

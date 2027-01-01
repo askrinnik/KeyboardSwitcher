@@ -46,6 +46,9 @@ public sealed record AppSettings
   /// <summary>The telemetry for the developer (TEL-1).</summary>
   public TelemetrySettings Telemetry { get; init; } = TelemetrySettings.Default;
 
+  /// <summary>Whether the corrections are counted for the section "Statistics". It is off by default (FR-113).</summary>
+  public bool IsStatisticsOn { get; init; }
+
   /// <summary>The settings window. It changes nothing in the work of the program.</summary>
   public WindowSettings Window { get; init; } = WindowSettings.Default;
 }

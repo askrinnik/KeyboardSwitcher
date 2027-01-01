@@ -340,6 +340,7 @@ public class CorrectionEngineTests
   [Trait("Requirement", "FR-30")]
   [Trait("Requirement", "FR-31")]
   [Trait("Requirement", "FR-32")]
+  [Trait("Requirement", "FR-115")]
   public void ProcessKey_PauseAfterACorrection_UndoesItAndBringsItBack(string typed, string after)
   {
     var desktop = new FakeDesktop();
@@ -359,6 +360,7 @@ public class CorrectionEngineTests
     Assert.Equal(
       [CorrectionKind.Automatic, CorrectionKind.Undo, CorrectionKind.Manual, CorrectionKind.Manual],
       desktop.Corrections.Select(report => report.Kind));
+    Assert.Equal([false, false, true, true], desktop.Corrections.Select(report => report.IsRepetition));
     Assert.False(desktop.AreKeysStuck);
   }
 
@@ -394,6 +396,23 @@ public class CorrectionEngineTests
 
     Assert.Equal("прив ", desktop.Screen);
     Assert.Equal(Language.Russian, desktop.Layout);
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-115")]
+  public void ProcessKey_PauseTwiceOnEachTypedWord_OnlyTheSecondOneIsARepetition()
+  {
+    var desktop = new FakeDesktop(Manual);
+    foreach (var word in new[] { "ghbdtn", " vbh" })
+    {
+      desktop.SwitchLayout(Language.English);
+      desktop.Type(word);
+      desktop.Press(FakeDesktop.Pause);
+      desktop.Press(FakeDesktop.Pause);
+    }
+
+    Assert.All(desktop.Corrections, report => Assert.Equal(CorrectionKind.Manual, report.Kind));
+    Assert.Equal([false, true, false, true], desktop.Corrections.Select(report => report.IsRepetition));
   }
 
   [Fact]

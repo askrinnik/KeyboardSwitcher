@@ -24,6 +24,9 @@ internal sealed class PendingCorrection
 
   public CorrectionReason? Reason { get; init; }
 
+  /// <summary>Whether a hotkey has changed the word before.</summary>
+  public bool IsRepetition { get; init; }
+
   /// <summary>Null for a hotkey.</summary>
   public WordMoment? Moment { get; init; }
 
