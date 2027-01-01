@@ -25,6 +25,7 @@ public sealed class Autostart
     Place = place;
   }
 
+  /// <summary>How long the folder of this program will be at its place.</summary>
   public ProgramPlace Place { get; }
 
   /// <summary>Returns what Windows will do at the next start.</summary>

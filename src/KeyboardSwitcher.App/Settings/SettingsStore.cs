@@ -11,6 +11,7 @@ namespace KeyboardSwitcher.App.Settings;
 /// <param name="folder">The program folder.</param>
 public sealed class SettingsStore(string folder)
 {
+  /// <summary>The name of the settings file in the folder of the program.</summary>
   public const string FileName = "settings.json";
 
   /// <summary>The version of the format that this program writes.</summary>

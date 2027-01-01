@@ -18,6 +18,7 @@ namespace KeyboardSwitcher.App.Logging;
 /// </remarks>
 public sealed class LogFiles : ILoggerProvider
 {
+  /// <summary>The folder of the log files, next to the program.</summary>
   public const string FolderName = "logs";
 
   /// <summary>Enough for a burst of problems. Normal work makes a few entries in a minute.</summary>
@@ -66,6 +67,7 @@ public sealed class LogFiles : ILoggerProvider
     Wake();
   }
 
+  /// <inheritdoc />
   public ILogger CreateLogger(string categoryName) => new Logger(this);
 
   /// <summary>Waits until all entries before this call are written, for example before the process ends.</summary>

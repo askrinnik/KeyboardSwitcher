@@ -4,6 +4,7 @@ namespace KeyboardSwitcher.DictionaryBuilder;
 /// <remarks>Each small size has its own keys on whole pixels.</remarks>
 public static class AppIcon
 {
+  /// <summary>The name of the file with all sizes.</summary>
   public const string FileName = "KeyboardSwitcher.ico";
 
   private const int Ink = 0x27364B;
@@ -12,6 +13,7 @@ public static class AppIcon
   /// <summary>The sizes that Windows uses from 100% to 200% scaling, and the ones of Explorer.</summary>
   public static IReadOnlyList<int> Sizes { get; } = [16, 20, 24, 32, 40, 48, 64, 128, 256];
 
+  /// <summary>Draws the icon in one size, in pixels.</summary>
   public static IconCanvas Draw(int size)
   {
     var canvas = new IconCanvas(size);

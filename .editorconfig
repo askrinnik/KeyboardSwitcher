@@ -71,3 +71,9 @@ dotnet_naming_symbols.private_static_readonly.applicable_kinds = field
 dotnet_naming_symbols.private_static_readonly.applicable_accessibilities = private
 dotnet_naming_symbols.private_static_readonly.required_modifiers = static, readonly
 dotnet_naming_style.pascal.capitalization = pascal_case
+
+# CA1707 forbids underscores, but the names of tests are Method_Condition_Result. Such a name describes the test, so the
+# comment that CS1591 asks for is not needed there. The public code of the program needs one.
+[src/*Tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CS1591.severity = none

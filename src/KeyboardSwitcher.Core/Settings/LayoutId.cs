@@ -28,5 +28,6 @@ public sealed record LayoutId
     return id is not null;
   }
 
+  /// <summary>Returns the eight digits.</summary>
   public override string ToString() => Value;
 }

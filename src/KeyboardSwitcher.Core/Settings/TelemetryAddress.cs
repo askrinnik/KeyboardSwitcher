@@ -21,6 +21,7 @@ public sealed record TelemetryAddress
   /// <summary>The usual address of an OTLP receiver over gRPC.</summary>
   public static TelemetryAddress Default { get; } = new("http://localhost:4317");
 
+  /// <summary>The checked address, for the exporter.</summary>
   public Uri Uri { get; }
 
   /// <summary>Creates an address, or tells why it is refused. A path is refused too, except a slash at the end.</summary>
@@ -59,6 +60,7 @@ public sealed record TelemetryAddress
     return true;
   }
 
+  /// <summary>Returns the scheme, the host and the port, without a slash at the end.</summary>
   public override string ToString() => Uri.GetLeftPart(UriPartial.Authority);
 
   private static bool TryTakeStart(ref string text, string[] allowed, [NotNullWhen(true)] out string? start)

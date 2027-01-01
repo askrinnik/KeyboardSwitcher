@@ -23,8 +23,10 @@ public sealed record Hotkey
     Modifiers = modifiers;
   }
 
+  /// <summary>The key that triggers the hotkey.</summary>
   public HotkeyKey Key { get; }
 
+  /// <summary>The keys that have to be held with it.</summary>
   public HotkeyModifiers Modifiers { get; }
 
   /// <summary>

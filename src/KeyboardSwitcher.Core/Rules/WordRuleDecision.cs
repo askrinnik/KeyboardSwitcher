@@ -18,6 +18,7 @@ public readonly record struct WordRuleDecision
 
   private WordRuleDecision(WordRuleOutcome outcome) => Outcome = outcome;
 
+  /// <summary>What has to happen with the word.</summary>
   public WordRuleOutcome Outcome { get; }
 
   /// <summary>The text of the rule for a replacement, without the marks around the word. Otherwise null.</summary>

@@ -16,6 +16,7 @@ public readonly ref struct BufferedWord
   /// <summary>The number of keys, and also of characters on the screen if <see cref="IsTextKnown"/>.</summary>
   public int Length => _slot.Length;
 
+  /// <summary>Whether no key of a word is in the buffer.</summary>
   public bool IsEmpty => Length == 0;
 
   /// <summary>The pressed keys. A replacement of the text does not change them.</summary>
