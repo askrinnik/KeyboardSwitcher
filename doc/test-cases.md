@@ -129,7 +129,7 @@ Section 12 of the PRD. "Proven" means: by the named proofs, with the limits abov
 | FR-40 | Each mode corrects only at the moments of the table in the PRD | Unit: `ApplicationProfilesTests`, `CorrectionEngineTests`, `FocusSystemTests`, `FocusTrackerTests`, `LanguageDetectorTests`, `ProgramsSectionTests`, `ProgramsViewTests`, `WordCorrectorTests`<br>Input: `FocusThreadTests` | S9, G1 |
 | FR-41 | Known IDEs and terminals are careful, all others normal | Unit: `ApplicationProfilesTests`, `ProgramsSectionTests`, `SettingsStoreTests` | D1 |
 | FR-42 | A program is added by its name, its path or from the list of running programs | Unit: `ApplicationProfilesTests`, `ProgramsSectionTests`, `ProgramsViewTests`, `RunningProgramFieldTests`, `RunningProgramsTests`, `RunningSearchTests`<br>Input: `RunningProgramListTests` | - |
-| FR-43 | Key codes, a delay and the shortcut for the layout give the same text. Open: no real program is known that needs them | Unit: `ApplicationProfilesTests`, `LayoutSwitcherTests`, `ProgramsSectionTests`, `ProgramsViewTests`, `ReplacementSystemTests`, `ReplacerTests`<br>Input: `ReplacementTests` | G2, G3 |
+| FR-43 | Key codes, a delay and the shortcut for the layout give the same text. Visual Studio needs the shortcut. Open: no real program is known that needs the other two | Unit: `ApplicationProfilesTests`, `LayoutSwitcherTests`, `ProgramsSectionTests`, `ProgramsViewTests`, `ReplacementSystemTests`, `ReplacerTests`<br>Input: `ReplacementTests` | G2, G3 |
 
 ### Word rules
 

@@ -21,6 +21,16 @@ public class ApplicationProfilesTests
     Assert.True(behavior.IsSelectionHotkeyOn);
   }
 
+  /// <summary>Visual Studio hangs after the request. Everywhere else the request is faster.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-41")]
+  [Trait("Requirement", "FR-43")]
+  public void LayoutSwitch_BuiltInProfiles_IsTheShortcutOnlyInVisualStudio() => Assert.Equal(
+    ["devenv"],
+    BuiltInProfiles.All
+      .Where(profile => profile.Behavior.LayoutSwitch == LayoutSwitchMethod.Shortcut)
+      .Select(profile => profile.Process.Value));
+
   [Theory]
   [InlineData("WindowsTerminal")]
   [InlineData("CONHOST.EXE")]

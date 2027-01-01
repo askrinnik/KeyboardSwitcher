@@ -176,6 +176,12 @@ One row for each program and version. "Settings" names what had to be changed fo
 | 2026-12-27 | No window with higher rights available | G4, G5: not tested | - | - | - |
 | 2026-12-27 | Windows 11 desktop | S3, S4 | OK | default | - |
 | 2026-12-27 | Windows 11 desktop | S1, S2, S5 to S7: not tested yet | - | - | - |
+| 2027-01-01 | Windows 11 desktop | S1, S2, S5 | OK | default | - |
+| 2027-01-01 | Notepad 11.2609.11.0 | S8, with another layout than German; S9 | OK | default, S9 with "Manual only" | - |
+| 2027-01-01 | Excel 16.0.20625.20254 | B6, B7 in a cell in the edit mode | OK | default | - |
+| 2027-01-01 | Visual Studio Community 2026 18.13.12514.329 | D1, the first correction after the start | Problem: Visual Studio hangs for some minutes | default | [167](https://github.com/askrinnik/KeyboardSwitcher/issues/167) |
+| 2027-01-01 | Visual Studio Community 2026 18.13.12514.329 | D1, the first correction after the start | OK, no hang | Shortcut of Windows, now built-in | [167](https://github.com/askrinnik/KeyboardSwitcher/issues/167) |
+| 2027-01-01 | No window with higher rights available | G4, G5: not tested | - | - | - |
 
 Before version 0.1 the hotkey for the selected text was `Ctrl+Pause`. The rows of 2026-12-27 checked B6 and B7 with it. Since
 then only the keys have changed, to `Shift+Pause`; the input tests cover them in the test window.
@@ -189,7 +195,7 @@ step of the section was done.
 |---|---|---|
 | Notepad | 11.2609.11.0 | Completely |
 | Word | 16.0.20625.20254 | Completely |
-| Excel | 16.0.20625.20254 | Completely, but the selected text in a cell is open |
+| Excel | 16.0.20625.20254 | Completely |
 | Outlook (new) | 1.2026.1207.200 | Completely |
 | Visual Studio Community 2026 | 18.13.12514.329 | In parts |
 | Visual Studio Code | 1.149.0 | In parts |
@@ -202,8 +208,16 @@ step of the section was done.
 
 | Steps | What is missing |
 |---|---|
-| B6, B7 | A cell of Excel in the edit mode (`F2`) |
-| D1, D2, D4, D6, D8, D9 | Done only as a part of general use, not step by step |
-| S1, S2, S5, S6, S8, S9 | Not done yet. S6 needs a released version |
-| S7 | Not planned. The unit tests check the names that a screen reader gets, not its speech |
-| G1 to G5 | Not possible yet |
+| D1, D2, D4, D6, D8, D9 | Done only as a part of general use, not step by step. In D1 the first correction after the start of Visual Studio is checked |
+| S6 | Not done yet |
+
+## Not checked
+
+These steps were not checked, because there was no possibility to do it. They are not planned and do not block a release.
+
+| Steps | Reason |
+|---|---|
+| G1, G2 | No game was available |
+| G3 | No remote desktop was available |
+| G4, G5 | No window with higher rights was available. The unit tests cover how the application recognises such a window |
+| S7 | No check with a screen reader is planned. The unit tests check the names that a screen reader gets, not its speech |
