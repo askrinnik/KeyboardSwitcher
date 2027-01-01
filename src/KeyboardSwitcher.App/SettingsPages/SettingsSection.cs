@@ -53,7 +53,7 @@ internal abstract class SettingsSection(SettingsChanges changes) : ObservableObj
   {
   }
 
-  /// <summary>Creates the command of a button that opens a page of the Windows settings.</summary>
+  /// <summary>Creates the command of a button or a link that opens a page outside the program.</summary>
   protected static IRelayCommand CreateOpenCommand(Action openPage, Action<Exception> onError) => new RelayCommand(() =>
   {
     try

@@ -6,11 +6,14 @@ using KeyboardSwitcher.Windows.Startup;
 namespace KeyboardSwitcher.App.SettingsPages;
 
 /// <summary>
-/// The section "General": automatic correction, letter case, language, autostart and the version (FR-23, FR-81, FR-83,
-/// FR-86).
+/// The section "General": automatic correction, letter case, language, autostart and what the program is (FR-23, FR-81,
+/// FR-83, FR-86).
 /// </summary>
 internal sealed class GeneralSection : SettingsSection
 {
+  /// <summary>The official page of the program. Only the browser opens it, because the program uses no network (SEC-1).</summary>
+  public const string RepositoryPage = "https://github.com/askrinnik/KeyboardSwitcher";
+
   private readonly Autostart _autostart;
   private readonly Action<Exception> _onError;
   private readonly LanguageChoice _windowsLanguage;
@@ -24,9 +27,14 @@ internal sealed class GeneralSection : SettingsSection
   /// <param name="changes">The settings.</param>
   /// <param name="autostart">The entry in Windows. It is used only on the thread pool.</param>
   /// <param name="openStartupPage">Opens the page of Windows with the programs that start with the session.</param>
+  /// <param name="openRepository">Opens <see cref="RepositoryPage"/> in the browser.</param>
   /// <param name="onError">Gets an unexpected error. The program goes on.</param>
   public GeneralSection(
-    SettingsChanges changes, Autostart autostart, Action openStartupPage, Action<Exception> onError)
+    SettingsChanges changes,
+    Autostart autostart,
+    Action openStartupPage,
+    Action openRepository,
+    Action<Exception> onError)
     : base(changes)
   {
     _autostart = autostart;
@@ -36,6 +44,7 @@ internal sealed class GeneralSection : SettingsSection
     // The names of the languages are in these languages, so that everybody finds the own one.
     Languages = [_windowsLanguage, new(InterfaceLanguage.Russian, "Русский"), new(InterfaceLanguage.English, "English")];
     OpenStartupPage = CreateOpenCommand(openStartupPage, onError);
+    OpenRepository = CreateOpenCommand(openRepository, onError);
   }
 
   public override string Name => Texts.GeneralName;
@@ -96,6 +105,8 @@ internal sealed class GeneralSection : SettingsSection
   public bool IsAutostartBlocked => _autostartState == AutostartState.BlockedByWindows;
 
   public IRelayCommand OpenStartupPage { get; }
+
+  public IRelayCommand OpenRepository { get; }
 
   public string Version => Texts.GeneralVersion(ProgramVersion.Current);
 

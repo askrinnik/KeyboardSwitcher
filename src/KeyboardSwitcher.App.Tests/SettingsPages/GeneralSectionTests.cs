@@ -160,9 +160,22 @@ public sealed class GeneralSectionTests
   {
     var errors = new List<Exception>();
     var section = new GeneralSection(
-      _changes, CreateAutostart(ProgramPlace.Fixed), () => throw new Win32Exception(), errors.Add);
+      _changes, CreateAutostart(ProgramPlace.Fixed), () => throw new Win32Exception(), () => { }, errors.Add);
 
     section.OpenStartupPage.Execute(null);
+
+    Assert.IsType<Win32Exception>(Assert.Single(errors));
+  }
+
+  [Fact]
+  [Trait("Requirement", "FR-86")]
+  public void OpenRepository_NoBrowser_IsNoErrorOfTheProgram()
+  {
+    var errors = new List<Exception>();
+    var section = new GeneralSection(
+      _changes, CreateAutostart(ProgramPlace.Fixed), () => { }, () => throw new Win32Exception(), errors.Add);
+
+    section.OpenRepository.Execute(null);
 
     Assert.IsType<Win32Exception>(Assert.Single(errors));
   }
@@ -176,5 +189,5 @@ public sealed class GeneralSectionTests
   private Autostart CreateAutostart(ProgramPlace place) => new(_key, Program, path => path != "", place);
 
   private GeneralSection Create(ProgramPlace place = ProgramPlace.Fixed) =>
-    new(_changes, CreateAutostart(place), () => { }, error => throw error);
+    new(_changes, CreateAutostart(place), () => { }, () => { }, error => throw error);
 }

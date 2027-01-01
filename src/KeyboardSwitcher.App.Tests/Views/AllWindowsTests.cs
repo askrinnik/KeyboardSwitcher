@@ -260,7 +260,7 @@ public sealed class AllWindowsTests
     var autostart = new Autostart(new FakeRunKey(), "KeyboardSwitcher.exe", _ => true, ProgramPlace.Fixed);
     return
     [
-      new GeneralSection(changes, autostart, () => { }, error => throw error),
+      new GeneralSection(changes, autostart, () => { }, () => { }, error => throw error),
       new WorkingLayoutsSection(changes, () => { }, error => throw error),
       new HotkeyFieldsSection(changes),
       new ProgramsSection(changes, "KeyboardSwitcher.exe", () => [new("notepad", "Notepad")], error => throw error),

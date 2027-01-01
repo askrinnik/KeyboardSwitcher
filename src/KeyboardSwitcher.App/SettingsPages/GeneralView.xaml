@@ -42,6 +42,26 @@
                 Visibility="{Binding IsAutostartBlocked, Converter={StaticResource ToVisibility}}" />
       </StackPanel>
     </GroupBox>
-    <TextBlock Style="{StaticResource Hint}" Text="{Binding Version, Mode=OneWay}" />
+    <GroupBox Header="{Binding Texts.GeneralAbout}" Style="{StaticResource Card}">
+      <DockPanel>
+        <!-- The name next to it says the same, so a screen reader does not need the picture. -->
+        <Image x:Name="ProgramIcon"
+               Width="48"
+               Height="48"
+               Margin="0,0,12,0"
+               VerticalAlignment="Top"
+               DockPanel.Dock="Left"
+               RenderOptions.BitmapScalingMode="HighQuality" />
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock FontWeight="SemiBold" Text="{Binding Texts.MenuName}" TextWrapping="Wrap" />
+          <TextBlock Style="{StaticResource Hint}" Text="{Binding Version, Mode=OneWay}" />
+          <TextBlock Margin="0,6,0,0" TextWrapping="Wrap">
+            <Hyperlink Command="{Binding OpenRepository}" ToolTip="{x:Static pages:GeneralSection.RepositoryPage}">
+              <Run Text="{Binding Texts.GeneralRepository, Mode=OneWay}" />
+            </Hyperlink>
+          </TextBlock>
+        </StackPanel>
+      </DockPanel>
+    </GroupBox>
   </StackPanel>
 </UserControl>

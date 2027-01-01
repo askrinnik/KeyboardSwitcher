@@ -256,7 +256,7 @@ public sealed class TrayMenuFocusTests(InputDesktop desktop) : LiveTest(desktop)
       _settingsWindows++;
       var autostart = new Autostart(new FakeRunKey(), "KeyboardSwitcher.exe", _ => true, ProgramPlace.Fixed);
       return _settingsWindow = new(
-        new(changes, [new GeneralSection(changes, autostart, () => { }, _ => { })]), foreground.Remember);
+        new(changes, [new GeneralSection(changes, autostart, () => { }, () => { }, _ => { })]), foreground.Remember);
     }
 
     private void Run()
