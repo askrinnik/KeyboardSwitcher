@@ -1,5 +1,6 @@
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.App.Sounds;
+using KeyboardSwitcher.App.Statistics;
 using KeyboardSwitcher.App.Tray;
 using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Input;
@@ -265,6 +266,9 @@ public sealed class ProgramLog(ILogger logger, TimeProvider time)
   /// <summary>Logs that a sound is missing. The caller knows the path, but it must not get here.</summary>
   public void OnSoundProblem(SoundEvent sound, SoundProblem problem) => logger.SoundNotUsed(problem, sound);
 
+  /// <summary>Logs what is wrong with the file of the statistics, without a number from it.</summary>
+  internal void OnStatisticsProblem(StatisticsProblem problem) => logger.StatisticsNotUsed(problem);
+
   internal static ChangedSettings Compare(AppSettings before, AppSettings after)
   {
     var changed = ChangedSettings.None;
@@ -281,6 +285,7 @@ public sealed class ProgramLog(ILogger logger, TimeProvider time)
     Check(before.Sounds == after.Sounds, ChangedSettings.Sounds);
     Check(before.Log == after.Log, ChangedSettings.Log);
     Check(before.Telemetry == after.Telemetry, ChangedSettings.Telemetry);
+    Check(before.IsStatisticsOn == after.IsStatisticsOn, ChangedSettings.IsStatisticsOn);
     Check(before.Window == after.Window, ChangedSettings.Window);
     return changed;
 

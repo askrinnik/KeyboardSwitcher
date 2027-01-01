@@ -35,6 +35,12 @@ public readonly record struct CorrectionReport(
   /// </summary>
   public string? ProcessName { get; init; }
 
+  /// <summary>
+  /// Whether the user converted the same word again, for example to bring its other variant back (FR-31). The statistics
+  /// count a word only once (FR-115).
+  /// </summary>
+  public bool IsRepetition { get; init; }
+
   /// <summary>Whether the text changed. Without a change there is no sound (FR-94).</summary>
   public bool IsTextChanged => Outcome is InputOutcome.Completed or InputOutcome.LayoutNotChanged;
 }

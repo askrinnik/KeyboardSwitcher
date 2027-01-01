@@ -169,6 +169,7 @@ public partial class App : Application
             changes, Path.GetFileName(Environment.ProcessPath), new RunningPrograms().Read, program.OnInterfaceError),
           new RulesSection(changes),
           new SoundFieldsSection(changes, sounds, AppContext.BaseDirectory, SoundFileDialog.Choose, program.OnInterfaceError),
+          new StatisticsSection(changes, program.ReadStatistics, program.DeleteStatistics, program.OnInterfaceError),
           new DiagnosticsSection(
             changes, Path.Combine(AppContext.BaseDirectory, LogFiles.FolderName), OpenPage, program.OnInterfaceError),
         ]),

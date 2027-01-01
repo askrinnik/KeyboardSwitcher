@@ -4,6 +4,7 @@ using KeyboardSwitcher.App.Offers;
 using KeyboardSwitcher.App.Running;
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.App.SettingsPages;
+using KeyboardSwitcher.App.Statistics;
 using KeyboardSwitcher.App.Tests.Logging;
 using KeyboardSwitcher.App.Tests.Telemetry;
 using KeyboardSwitcher.App.Tests.Tray;
@@ -11,6 +12,7 @@ using KeyboardSwitcher.Core.Correction;
 using KeyboardSwitcher.Core.Input;
 using KeyboardSwitcher.Core.Rules;
 using KeyboardSwitcher.Core.Settings;
+using KeyboardSwitcher.Core.Statistics;
 using KeyboardSwitcher.Core.Tests.Correction;
 using KeyboardSwitcher.Windows.Tests;
 using KeyboardSwitcher.Windows.Tests.Input;
@@ -40,6 +42,8 @@ public sealed class SwitcherProgramTests : IDisposable
   }
 
   private string SettingsPath => Path.Combine(_directory.ProgramFolder, "settings.json");
+
+  private string StatisticsPath => Path.Combine(_directory.ProgramFolder, StatisticsStore.FileName);
 
   public void Dispose()
   {
@@ -287,6 +291,70 @@ public sealed class SwitcherProgramTests : IDisposable
     Assert.DoesNotContain("editor", log, StringComparison.Ordinal);
 
     int Count(string text) => log.Split(text).Length - 1;
+  }
+
+  /// <summary>Acceptance criterion 20 of the PRD, also with an old file.</summary>
+  [Theory]
+  [InlineData(null)]
+  [InlineData("{ an old file")]
+  [Trait("Requirement", "FR-113")]
+  public void Statistics_Off_NoFileIsCreatedOrChanged(string? content)
+  {
+    if (content is not null)
+    {
+      File.WriteAllText(StatisticsPath, content);
+    }
+
+    Assert.True(_program.Start());
+    _windows.WaitForField();
+    _windows.Type("ghbdtn ");
+    _windows.WaitUntilIdle();
+    Assert.Equal(default, _program.ReadStatistics().History.Total);
+    _directory.End(_program);
+
+    Assert.Equal(content, File.Exists(StatisticsPath) ? File.ReadAllText(StatisticsPath) : null);
+    Assert.Equal(content is null ? 0 : 1, Directory.GetFiles(_directory.ProgramFolder, "statistics*").Length);
+  }
+
+  /// <summary>Acceptance criteria 21 and 22 of the PRD, without telemetry.</summary>
+  [Fact]
+  [Trait("Requirement", "FR-110")]
+  [Trait("Requirement", "FR-113")]
+  [Trait("Requirement", "FR-114")]
+  [Trait("Requirement", "FR-115")]
+  [Trait("Requirement", "SEC-6")]
+  [Trait("Requirement", "CFG-3")]
+  public void Statistics_TurnedOnWhileRunning_CountsSurviveARestartUntilTheyAreDeleted()
+  {
+    Assert.True(_program.Start());
+    _windows.WaitForField();
+    Assert.Null(_program.ChangeSettings(settings => settings with { IsStatisticsOn = true }));
+
+    // Corrected, undone, brought back.
+    _windows.Type("ghbdtn ");
+    _windows.WaitUntilIdle();
+    for (var press = 0; press < 2; press++)
+    {
+      _windows.Press(HookEvents.Pause, HookEvents.PauseScan);
+      _windows.WaitUntilIdle();
+    }
+
+    CorrectionCounts expected = new() { ToRussian = 1, Undone = 1 };
+    Assert.Equal(expected, _program.ReadStatistics().History.Total);
+    Assert.False(File.Exists(StatisticsPath));
+    _directory.End(_program);
+
+    var content = File.ReadAllText(StatisticsPath);
+    Assert.All(
+      ["ghbdtn", "привет", "editor"], text => Assert.DoesNotContain(text, content, StringComparison.OrdinalIgnoreCase));
+    _program = Create(new FakeWindows());
+    Assert.True(_program.Start());
+    Assert.Equal(expected, _program.ReadStatistics().History.Total);
+
+    Assert.True(_program.DeleteStatistics());
+    Assert.Equal(default, _program.ReadStatistics().History.Total);
+    _directory.End(_program);
+    Assert.Empty(Directory.GetFiles(_directory.ProgramFolder, "statistics*"));
   }
 
   [Fact]

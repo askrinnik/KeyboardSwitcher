@@ -3,6 +3,7 @@ using System.Diagnostics;
 using KeyboardSwitcher.App.Logging;
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.App.Sounds;
+using KeyboardSwitcher.App.Statistics;
 using KeyboardSwitcher.App.Telemetry;
 using KeyboardSwitcher.App.Tray;
 using KeyboardSwitcher.Core.Settings;
@@ -33,8 +34,9 @@ namespace KeyboardSwitcher.App.Running;
 ///
 /// end                        limit
 /// 1. hook, held keys, replacement, clipboard, focus    1.5 s together, also if a thread hangs
-/// 2. telemetry                                         1 s
-/// 3. log                                               2 s, only if the disk does not answer
+/// 2. statistics                                        0.5 s, only if the disk does not answer
+/// 3. telemetry                                         1 s
+/// 4. log                                               2 s, only if the disk does not answer
 /// </code>
 /// Windows ends a program without a visible window 5 seconds after it announced the end of the session.
 /// </remarks>
@@ -54,6 +56,7 @@ public sealed class SwitcherProgram : IDisposable
   private readonly string _instanceName;
   private readonly SettingsStore _store;
   private readonly ProgramNotifier _notifier;
+  private readonly StatisticsCollector _statistics;
 
   // For the start, the settings and the end. The threads of the program never wait for it.
   private readonly Lock _lock = new();
@@ -92,6 +95,7 @@ public sealed class SwitcherProgram : IDisposable
     _instanceName = instanceName;
     _store = new(folder);
     _notifier = new(events, OnInterfaceError);
+    _statistics = new(folder, time, problem => _log?.OnStatisticsProblem(problem));
   }
 
   /// <summary>Gets the errors that end the process. It is null before the log exists.</summary>
@@ -157,7 +161,7 @@ public sealed class SwitcherProgram : IDisposable
       }
 
       var threads = _threads = new(
-        _windows, layouts, _settings, corrector, log, telemetry, _notifier, OnLayoutsChanged, _time);
+        _windows, layouts, _settings, corrector, log, telemetry, _statistics, _notifier, OnLayoutsChanged, _time);
       trace.Measure(StartupOperation.InstallHook, () => StartThreads(threads, log));
       trace.Complete(log.OnStarted);
       _punto = new(_windows, OnPuntoSwitcherChanged, _time);
@@ -228,12 +232,20 @@ public sealed class SwitcherProgram : IDisposable
         _telemetry!.ChangeSettings(after.Telemetry);
       }
 
+      _statistics.ChangeSettings(after.IsStatisticsOn);
       threads.ChangeSettings(after);
       _notifier.Change(state => state with { Settings = after });
       log.OnSettingsChanged(before, after);
       return Save(after, log);
     }
   }
+
+  /// <summary>Reads the statistics, also while nothing is counted. It uses the disk, so it is not for the thread of the windows.</summary>
+  internal StatisticsReading ReadStatistics() => _statistics.Read();
+
+  /// <summary>Deletes all statistics (FR-114). It uses the disk, so it is not for the thread of the windows.</summary>
+  /// <returns>False if a file could not be deleted.</returns>
+  internal bool DeleteStatistics() => _statistics.Delete();
 
   /// <summary>
   /// Logs an error of the thread of the windows that no code handled. Without a handler the process ends afterwards.
@@ -289,6 +301,7 @@ public sealed class SwitcherProgram : IDisposable
     var log = _log = new(_loggers.CreateLogger("KeyboardSwitcher"), _time);
     _errors = new(log, _files, Dispose, _windows.EndProcess);
     log.OnSettingsLoaded(loaded);
+    _statistics.ChangeSettings(_settings.IsStatisticsOn);
     if (loaded.Status is SettingsLoadStatus.Damaged or SettingsLoadStatus.Unreadable)
     {
       _notifier.SetProblem(ProgramProblem.SettingsNotLoaded, exists: true);
@@ -417,6 +430,7 @@ public sealed class SwitcherProgram : IDisposable
     }
 
     _notifier.Dispose();
+    _statistics.Dispose();
     _log?.OnStopped();
     _telemetry?.Dispose();
     _files?.Dispose();

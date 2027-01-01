@@ -589,6 +589,90 @@
   <data name="SoundsOwnMissing" xml:space="preserve">
     <value>The built-in sound is missing. Unpack the application again, or choose your own file.</value>
   </data>
+  <data name="StatisticsName" xml:space="preserve">
+    <value>Statistics</value>
+  </data>
+  <data name="StatisticsPeriod" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="StatisticsWeek" xml:space="preserve">
+    <value>Last 7 days</value>
+  </data>
+  <data name="StatisticsMonth" xml:space="preserve">
+    <value>Last 30 days</value>
+  </data>
+  <data name="StatisticsAutomatic" xml:space="preserve">
+    <value>Automatic corrections</value>
+  </data>
+  <data name="StatisticsAccuracy" xml:space="preserve">
+    <value>Accuracy</value>
+  </data>
+  <data name="StatisticsManual" xml:space="preserve">
+    <value>Corrections by hotkey</value>
+  </data>
+  <data name="StatisticsChart" xml:space="preserve">
+    <value>Automatic corrections by day</value>
+  </data>
+  <data name="StatisticsCollection" xml:space="preserve">
+    <value>Collection</value>
+  </data>
+  <data name="StatisticsOn" xml:space="preserve">
+    <value>Keep statistics</value>
+  </data>
+  <data name="StatisticsOnHint" xml:space="preserve">
+    <value>Only numbers for each day, in a file next to the program. No text, no names of programs, no time of day. Nothing is sent anywhere.</value>
+  </data>
+  <data name="StatisticsDelete" xml:space="preserve">
+    <value>Delete all statistics…</value>
+  </data>
+  <data name="StatisticsDeleteQuestion" xml:space="preserve">
+    <value>All numbers will be deleted. They cannot be brought back.</value>
+  </data>
+  <data name="StatisticsDeleteYes" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="StatisticsDeleteNo" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="StatisticsNotDeleted" xml:space="preserve">
+    <value>The statistics were not deleted completely. Check that no other program has the file statistics.json open.</value>
+  </data>
+  <data name="StatisticsDamaged" xml:space="preserve">
+    <value>The file with the statistics was damaged. It is kept as a copy, and the count starts again.</value>
+  </data>
+  <data name="StatisticsNewerVersion" xml:space="preserve">
+    <value>A newer version of the program wrote the statistics. This version does not show them and does not change the file.</value>
+  </data>
+  <data name="StatisticsNoAccess" xml:space="preserve">
+    <value>The file with the statistics cannot be read or written. New numbers stay only in memory until that works again.</value>
+  </data>
+  <data name="StatisticsTotal" xml:space="preserve">
+    <value>In the whole time: {0:N0}</value>
+  </data>
+  <data name="StatisticsPercent" xml:space="preserve">
+    <value>{0}%</value>
+  </data>
+  <data name="StatisticsUndone" xml:space="preserve">
+    <value>Undone by hotkey: {0:N0}</value>
+  </data>
+  <data name="StatisticsManualParts" xml:space="preserve">
+    <value>Words: {0:N0}, selections: {1:N0}</value>
+  </data>
+  <data name="StatisticsLayout" xml:space="preserve">
+    <value>Layout: {0:N0} (to Russian {1:N0}, to English {2:N0})</value>
+  </data>
+  <data name="StatisticsLetterCase" xml:space="preserve">
+    <value>Letter case: {0:N0}</value>
+  </data>
+  <data name="StatisticsRule" xml:space="preserve">
+    <value>Word rules: {0:N0}</value>
+  </data>
+  <data name="StatisticsLargestDay" xml:space="preserve">
+    <value>Most in one day: {0:N0}</value>
+  </data>
+  <data name="StatisticsDayText" xml:space="preserve">
+    <value>{0}: automatic {1:N0} (layout {2:N0}, letter case {3:N0}, rules {4:N0}), undone {5:N0}, by hotkey {6:N0}</value>
+  </data>
   <data name="DiagnosticsName" xml:space="preserve">
     <value>Diagnostics</value>
   </data>

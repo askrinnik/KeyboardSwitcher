@@ -29,6 +29,7 @@ internal static class SettingsWriter
       settings.Telemetry.IsOn,
       settings.Telemetry.Address.ToString(),
       settings.Telemetry.AreProcessNamesAllowed),
+    settings.IsStatisticsOn,
     new WindowSection(settings.Window.Width, settings.Window.Height, settings.Window.IsMaximized));
 
   private static ApplicationSection ToSection(ApplicationProfile profile) => new(

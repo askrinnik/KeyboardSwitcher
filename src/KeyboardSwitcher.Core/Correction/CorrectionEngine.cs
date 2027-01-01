@@ -764,6 +764,7 @@ public sealed class CorrectionEngine
       Word = text.ToString(),
       TypedLayout = word.Layout,
       TextLayout = layout,
+      IsRepetition = word.LastChange is WordChange.Undone or WordChange.Manual,
     });
     _commands.Replace(request);
     return KeyStep.Start;
@@ -861,6 +862,7 @@ public sealed class CorrectionEngine
     {
       Steps = steps,
       ProcessName = correction.ProcessName,
+      IsRepetition = correction.IsRepetition,
     });
     UpdateObstacles();
     SendHeldKeys(isTextKnown, isWorkerLate);

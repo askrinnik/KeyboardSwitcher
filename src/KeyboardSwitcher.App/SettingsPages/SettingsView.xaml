@@ -32,6 +32,9 @@
       <DataTemplate DataType="{x:Type pages:SoundFieldsSection}">
         <pages:SoundsView />
       </DataTemplate>
+      <DataTemplate DataType="{x:Type pages:StatisticsSection}">
+        <pages:StatisticsView />
+      </DataTemplate>
       <DataTemplate DataType="{x:Type pages:DiagnosticsSection}">
         <pages:DiagnosticsView />
       </DataTemplate>
