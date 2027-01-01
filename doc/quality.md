@@ -322,6 +322,10 @@ showed the log entries, the traces and the metrics of the PRD. Two counters appe
 `replacement.failures` and `hook.reinstalls`. The logs and traces that the dashboard returned had no typed text. The
 input tests check the same with the real program and an own receiver.
 
+Checked again on 2027-01-01 with version 0.3.4, a physical keyboard and the Aspire Dashboard 17.0.1. The traces, the
+metrics and the log entries of an automatic correction, its undoing and a converted selection were there. The name of
+the process was in the traces only after the user had allowed it.
+
 ## How to repeat
 
 ```shell
