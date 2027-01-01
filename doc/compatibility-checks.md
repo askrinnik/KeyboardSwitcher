@@ -177,10 +177,15 @@ One row for each program and version. "Settings" names what had to be changed fo
 | 2026-12-27 | Windows 11 desktop | S3, S4 | OK | default | - |
 | 2026-12-27 | Windows 11 desktop | S1, S2, S5 to S7: not tested yet | - | - | - |
 | 2027-01-01 | Windows 11 desktop | S1, S2, S5 | OK | default | - |
+| 2027-01-01 | Windows 11 desktop | S6, done earlier with an installed version, not noted which | OK | "Start with Windows" on | - |
 | 2027-01-01 | Notepad 11.2609.11.0 | S8, with another layout than German; S9 | OK | default, S9 with "Manual only" | - |
 | 2027-01-01 | Excel 16.0.20625.20254 | B6, B7 in a cell in the edit mode | OK | default | - |
 | 2027-01-01 | Visual Studio Community 2026 18.13.12514.329 | D1, the first correction after the start | Problem: Visual Studio hangs for some minutes | default | [167](https://github.com/askrinnik/KeyboardSwitcher/issues/167) |
 | 2027-01-01 | Visual Studio Community 2026 18.13.12514.329 | D1, the first correction after the start | OK, no hang | Shortcut of Windows, now built-in | [167](https://github.com/askrinnik/KeyboardSwitcher/issues/167) |
+| 2027-01-01 | Visual Studio Community 2026 18.13.12514.329, with version 0.3.1 | D1, D2, D4 | OK, no hang | default | [167](https://github.com/askrinnik/KeyboardSwitcher/issues/167) |
+| 2027-01-01 | Visual Studio Code 1.151.1 | D1, D2, D4 | OK | default | - |
+| 2027-01-01 | Windows Terminal 1.25.3131.0 | D6, D8 | OK | default | - |
+| 2027-01-01 | No other terminal available | D9: not tested | - | - | - |
 | 2027-01-01 | No window with higher rights available | G4, G5: not tested | - | - | - |
 
 Before version 0.1 the hotkey for the selected text was `Ctrl+Pause`. The rows of 2026-12-27 checked B6 and B7 with it. Since
@@ -197,19 +202,16 @@ step of the section was done.
 | Word | 16.0.20625.20254 | Completely |
 | Excel | 16.0.20625.20254 | Completely |
 | Outlook (new) | 1.2026.1207.200 | Completely |
-| Visual Studio Community 2026 | 18.13.12514.329 | In parts |
-| Visual Studio Code | 1.149.0 | In parts |
-| Windows Terminal | 1.25.3131.0 | In parts |
+| Visual Studio Community 2026 | 18.13.12514.329 | Completely |
+| Visual Studio Code | 1.151.1 | Completely, but the search field was checked only in general use |
+| Windows Terminal | 1.25.3131.0 | Completely |
 | Google Chrome | 159.0.8154.113 | Address bar and search fields |
 | Microsoft Edge | 159.0.4402.78 | Address bar and search fields |
 | Telegram | 7.5.4.0 | Completely |
 
 ## Open checks
 
-| Steps | What is missing |
-|---|---|
-| D1, D2, D4, D6, D8, D9 | Done only as a part of general use, not step by step. In D1 the first correction after the start of Visual Studio is checked |
-| S6 | Not done yet |
+None.
 
 ## Not checked
 
@@ -217,6 +219,7 @@ These steps were not checked, because there was no possibility to do it. They ar
 
 | Steps | Reason |
 |---|---|
+| D9 | No other terminal was available. The unit tests cover a program that the user marks as a terminal |
 | G1, G2 | No game was available |
 | G3 | No remote desktop was available |
 | G4, G5 | No window with higher rights was available. The unit tests cover how the application recognises such a window |
