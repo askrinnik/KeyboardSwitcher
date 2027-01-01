@@ -168,6 +168,11 @@ Built-in profiles are lists of process names in `Core`, so a new program needs o
 the changes of the user, so that a new version can improve the built-in profiles. All console windows share one profile:
 they are known by their window class, because Windows names the program inside as their process.
 
+Visual Studio uses the shortcut for the layout from the beginning. After a request, `DefWindowProc` sends a message to the
+windows of the other threads of the program and waits. If such a thread handles no messages, as in Visual Studio after its
+start, the program hangs until the thread ends. The shortcut had no such effect in the measurements of
+[issue 167](https://github.com/askrinnik/KeyboardSwitcher/issues/167).
+
 ## Interface
 
 ```text

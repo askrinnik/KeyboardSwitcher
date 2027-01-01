@@ -12,6 +12,8 @@ public static class BuiltInProfiles
   /// </summary>
   public const string ConsoleHost = "conhost";
 
+  private const string VisualStudio = "devenv";
+
   private static readonly string[] DevelopmentEnvironments =
   [
     "Code",
@@ -22,7 +24,6 @@ public static class BuiltInProfiles
     "Zed",
     "clion64",
     "datagrip64",
-    "devenv",
     "eclipse",
     "goland64",
     "idea64",
@@ -58,6 +59,12 @@ public static class BuiltInProfiles
   public static ImmutableArray<ApplicationProfile> All { get; } =
   [
     .. Create(DevelopmentEnvironments, new ApplicationBehavior { Mode = ApplicationMode.Careful }),
+
+    // At its start, Visual Studio has a background thread that owns a window and handles no messages. The request makes
+    // the main thread wait for that window, and Visual Studio hangs for minutes. Measured: the shortcut does not.
+    .. Create(
+      [VisualStudio],
+      new ApplicationBehavior { Mode = ApplicationMode.Careful, LayoutSwitch = LayoutSwitchMethod.Shortcut }),
     .. Create(
       Terminals,
       new ApplicationBehavior { Mode = ApplicationMode.Careful, IsTerminal = true, IsSelectionHotkeyOn = false }),

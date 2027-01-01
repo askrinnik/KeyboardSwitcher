@@ -297,7 +297,11 @@ If the correction does not work well in one program, select it and change the se
 |---|---|
 | The corrected word does not appear or has wrong characters | "How the text is replaced": "Key presses" |
 | Letters of the old word stay, or the first letters of the new one are missing | "Pause before the new text": 10 to 200 ms. Begin with a short one, because it makes each correction slower |
-| The layout changes late or not at all | "How the layout is switched": "Shortcut of Windows" |
+| The layout changes late or not at all, or the program hangs when it changes | "How the layout is switched": "Shortcut of Windows" |
+
+Visual Studio has the setting "Shortcut of Windows" from the beginning. Otherwise it can hang for some minutes at the first
+correction after its start, because it has a hidden window that does not react at that time. If another program hangs in
+this way, wait until it reacts again, and then change the setting for it.
 
 Command Prompt and PowerShell have no windows of their own. For their settings, use the entry of Windows Terminal, or
 "Console windows" for the older window without tabs. An entry with the name `cmd` or `powershell` has no effect.
