@@ -31,6 +31,7 @@ the threads.
 | `Rules` | Word rules and application modes |
 | `Correction` | State machine that turns a key into a decision, protected text, letter case, manual conversion, undo |
 | `Settings` | Settings model, defaults, validation, built-in application profiles |
+| `Statistics` | Counters for each day, totals, accuracy, periods |
 
 | Windows folder | Responsibility |
 |---|---|
@@ -46,6 +47,7 @@ the threads.
 | `Running` | Start, end and connection of all parts, only one instance, warning about Punto Switcher |
 | `Settings` | Settings file, changes from the menu and the settings window |
 | `SettingsPages` | Settings window with one class and one view for each section |
+| `Statistics` | Statistics file, collection from the events of the engine |
 | `Tray` | Icon and menu |
 | `Messages`, `Offers`, `Problems` | Small window at the taskbar, with the offer of a word rule or with a problem |
 | `Sounds`, `Logging`, `Telemetry`, `Texts` | Sounds, log files, export of telemetry, texts of the interface in English and Russian |
@@ -61,7 +63,7 @@ the threads.
 | Focus questions | Up to four threads that ask UI Automation about the field, and as many for the text cursor, because a program can take long to answer | - |
 | UI | WPF windows, tray icon | Call the engine directly |
 | Sounds, Log | One thread each, because the audio service or the disk can hang | - |
-| Thread pool | Settings file, reports to the interface, autostart | - |
+| Thread pool | Settings file, statistics file, reports to the interface, autostart | - |
 
 The OpenTelemetry package has its own threads while telemetry is on.
 
@@ -154,6 +156,7 @@ about two seconds more, so that the old content comes back at the right moment.
 | Sounds | `PlaySound` of Windows from memory; only the newest sound waits | Starts at once and follows a changed audio device | One sound at a time |
 | Log | `Microsoft.Extensions.Logging` with a Serilog file sink (Apache-2.0); own code chooses the daily file and deletes old ones | The limits of the sink cannot change while the program runs | A full queue loses entries; their number is logged |
 | Telemetry | OpenTelemetry with the OTLP exporter over gRPC, started only when enabled | Standard, works with Aspire Dashboard | The exporter uses the network: the address is checked for loopback, and the class `LoopbackConnections` connects only to this computer |
+| Statistics | A receiver of its own for the same events of the engine as the telemetry (FR-113); it does not listen to the metrics | The events come also without telemetry. The warm-up of the telemetry sends invented corrections through the metrics, and those must not be counted | An undo without `Pause`, for example with Ctrl+Z, is not visible, so the accuracy is a little too high |
 
 The measurements behind the decisions about the input are in [input-experiments.md](input-experiments.md).
 
@@ -201,9 +204,9 @@ The start has this order: mark of the instance, settings, log, telemetry, data, 
 last, after a warm-up that makes some decisions, because the first decision is slow and would hold a key of the user
 (NFR-1). Then come the path of the autostart and the first menu. A part that fails costs only its own function.
 
-The end removes the hook, sends the held keys and restores the clipboard. Then it sends the last telemetry and completes
-the log. Each step has a limit, because Windows ends a program without a visible window about 5 seconds after the end of
-the session was announced.
+The end removes the hook, sends the held keys and restores the clipboard. Then it writes the last statistics, sends the last
+telemetry and completes the log. Each step has a limit, because Windows ends a program without a visible window about 5
+seconds after the end of the session was announced.
 
 ## Settings and data
 
@@ -214,6 +217,23 @@ the session was announced.
   [the list of the files](../data/README.md).
 - Autostart is a value in the `Run` key of the current user and not a part of the settings file. On start the
   application corrects the path if the folder was moved, but not if another copy is still at the old path.
+
+### Statistics
+
+```text
+correction --> counters in memory --> thread pool, at most every 5 minutes --> statistics.json
+(input thread, no disk)               and at the end of the program
+```
+
+- The input thread only increases numbers in memory (NFR-2). The collection is off until the user turns it on (FR-113).
+- `statistics.json` in the program folder has a schema version, one entry for each local day with corrections, and the
+  totals. An entry has the corrections by kind and direction, the undone ones, and the manual ones for a word and for
+  selected text. Days older than 12 months go into the totals (CFG-3).
+- The file is replaced in one step, like the settings. A damaged file is kept under another name. A file of a newer version
+  is not changed.
+- The report of a correction tells whether `Pause` was pressed again for the same word, so that a repetition is not
+  counted (FR-115).
+- The deletion removes the file, its temporary file and the kept damaged files (FR-114).
 
 ## Privacy in code
 
@@ -231,6 +251,9 @@ unhandled error the program ends its process itself: .NET would write the messag
 about words, resets of the buffer and changes of the focus are not logged, because their times would tell about the
 typing. The metrics count the decisions and the resets.
 
+The statistics file has only counters for each day and totals (SEC-6). It gets neither the name of the program, which the
+report of a correction has for the traces, nor the number of checked words, which would tell how much the user types.
+
 The build bans network APIs in all projects except `DictionaryBuilder`, which loads its sources (SEC-1). In our own code
 of the application only `LoopbackConnections` has an exception.
 
@@ -244,6 +267,7 @@ of the application only `LoopbackConnections` has an exception.
 | Data file missing or damaged | Automatic correction is off, the icon is grey, manual correction works, a message tells it |
 | Working layout missing (FR-6) | Nothing is corrected, the icon is grey, a message leads to the section "Layouts" of the settings |
 | Settings file cannot be written | The changes apply until the end, a message tells it |
+| Statistics file damaged or cannot be written | The section "Statistics" and the log tell it. After damage the count starts again; without access the numbers stay in memory until the next attempt |
 | Layout did not change | Try the fallback, then log a warning; the text stays corrected. With key codes the old text stays |
 | Log cannot be written, receiver of telemetry does not answer | The entries are lost, the program goes on |
 | Process ends unexpectedly | Windows removes the hook, the keyboard works as usual |
