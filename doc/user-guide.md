@@ -163,7 +163,7 @@ keyboard, so you can go on typing.
 
 | Section | What you can change |
 |---|---|
-| "General" | Automatic correction, Caps Lock correction, interface language, autostart. The version of the application is at the end |
+| "General" | Automatic correction, Caps Lock correction, interface language, autostart. "About" at the end has the version of the application and a link to its page on GitHub |
 | "Layouts" | Which installed layouts stand for Russian and English |
 | "Hotkeys" | Keys for the last word and for the selected text |
 | "Programs" | Mode, mark for terminals, replacement method, pause and way to switch the layout for each program |
@@ -454,7 +454,7 @@ nobody has checked them.
 Write an [issue on GitHub](https://github.com/askrinnik/KeyboardSwitcher/issues), in English or in Russian. Issues are
 public, and you need a GitHub account. Say:
 
-- the version of the application, which is at the end of the section "General" in the settings, and which of the two
+- the version of the application, which is under "About" in the section "General" of the settings, and which of the two
   archives you use;
 - the version of Windows, and the name and the version of the program in which it happened;
 - what you did, what you expected and what happened, and whether it happens each time;

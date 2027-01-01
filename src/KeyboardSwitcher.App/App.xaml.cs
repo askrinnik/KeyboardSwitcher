@@ -157,7 +157,12 @@ public partial class App : Application
       new(
         changes,
         [
-          new GeneralSection(changes, autostart, () => OpenPage(StartupPage), program.OnInterfaceError),
+          new GeneralSection(
+            changes,
+            autostart,
+            () => OpenPage(StartupPage),
+            () => OpenPage(GeneralSection.RepositoryPage),
+            program.OnInterfaceError),
           new WorkingLayoutsSection(changes, () => OpenPage(LanguagePage), program.OnInterfaceError),
           new HotkeyFieldsSection(changes),
           new ProgramsSection(

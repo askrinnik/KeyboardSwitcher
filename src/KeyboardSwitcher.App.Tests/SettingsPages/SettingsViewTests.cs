@@ -4,6 +4,7 @@ using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using KeyboardSwitcher.App.Settings;
 using KeyboardSwitcher.App.SettingsPages;
 using KeyboardSwitcher.App.Tests.Views;
@@ -21,6 +22,7 @@ public sealed class SettingsViewTests
 
   private readonly FakeRunKey _key = new();
   private SettingsSaveError? _saveError;
+  private int _openedRepository;
 
   /// <summary>
   /// All languages, themes and sizes. The high contrast has the colours of this computer, so they are not checked. The
@@ -83,14 +85,27 @@ public sealed class SettingsViewTests
   });
 
   [Theory]
-  [InlineData(InterfaceLanguage.English, "Version ")]
-  [InlineData(InterfaceLanguage.Russian, "Версия ")]
+  [InlineData(InterfaceLanguage.English, "About", "Version ", "Official repository on GitHub")]
+  [InlineData(InterfaceLanguage.Russian, "О программе", "Версия ", "Официальный репозиторий на GitHub")]
   [Trait("Requirement", "FR-86")]
-  public void Version_Language_IsShownAtTheEnd(InterfaceLanguage language, string label) => InterfaceThread.Run(() =>
+  public void About_Language_ShowsNameVersionAndRepositoryAtTheEnd(
+    InterfaceLanguage language, string title, string version, string repository) => InterfaceThread.Run(() =>
   {
     var view = Create(language, "Light", SettingsWindow.NormalSize);
 
-    Assert.Contains(ViewPicture.FindVisible<TextBlock>(view), text => text.Text == label + ProgramVersion.Current);
+    var about = ViewPicture.FindVisible<GroupBox>(view).Last();
+    Assert.Equal(title, about.Header);
+    Assert.NotNull(Assert.Single(ViewPicture.FindVisible<Image>(about)).Source);
+    var texts = ViewPicture.FindVisible<TextBlock>(about).ToArray();
+    Assert.Equal([title, "KeyboardSwitcher", version + ProgramVersion.Current], texts[..3].Select(text => text.Text));
+
+    var link = Assert.Single(texts[3].Inlines.OfType<Hyperlink>());
+    var peer = ContentElementAutomationPeer.CreatePeerForElement(link);
+    Assert.Equal(repository, peer.GetName());
+    Assert.True(link.Focusable);
+    Assert.IsAssignableFrom<IInvokeProvider>(peer.GetPattern(PatternInterface.Invoke)).Invoke();
+    ViewPicture.Update(view);
+    Assert.Equal(1, _openedRepository);
   });
 
   /// <summary>The order is the one of the Tab key, because no control changes it.</summary>
@@ -214,7 +229,7 @@ public sealed class SettingsViewTests
   {
     _key.Command = "KeyboardSwitcher.exe";
     var autostart = new Autostart(_key, "KeyboardSwitcher.exe", _ => true, ProgramPlace.Fixed);
-    var section = new GeneralSection(changes, autostart, () => { }, error => throw error);
+    var section = new GeneralSection(changes, autostart, () => { }, () => _openedRepository++, error => throw error);
     var model = new SettingsModel(changes, [section]);
     model.OnActivated();
     ViewPicture.WaitFor(section.LastAutostart);

@@ -37,7 +37,7 @@ public sealed class SettingsLookTests
   [Theory]
   [InlineData(
     InterfaceLanguage.English,
-    "Text correction, Language of the interface, Autostart",
+    "Text correction, Language of the interface, Autostart, About",
     "Layout for Russian, Layout for English, Layouts in Windows",
     "Last word, Selected text, Default hotkeys",
     "Add a program, Programs with their own settings, Alacritty, If the correction does not work well",
@@ -46,7 +46,7 @@ public sealed class SettingsLookTests
     "Log, Log files, Telemetry")]
   [InlineData(
     InterfaceLanguage.Russian,
-    "Исправление текста, Язык интерфейса, Автозапуск",
+    "Исправление текста, Язык интерфейса, Автозапуск, О программе",
     "Раскладка для русского языка, Раскладка для английского языка, Раскладки в Windows",
     "Последнее слово, Выделенный текст, Клавиши по умолчанию",
     "Добавить программу, Программы с отдельными настройками, Окна консоли (conhost), Если исправление работает плохо",

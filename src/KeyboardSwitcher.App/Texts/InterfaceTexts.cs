@@ -79,6 +79,10 @@ internal sealed class InterfaceTexts
 
   public string GeneralAutostartHint => Get();
 
+  public string GeneralAbout => Get();
+
+  public string GeneralRepository => Get();
+
   public string AutostartBlocked => Get();
 
   public string AutostartOpenPage => Get();

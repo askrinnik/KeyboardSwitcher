@@ -105,6 +105,12 @@
   <data name="GeneralAutostartHint" xml:space="preserve">
     <value>Приложение запускается при входе в систему. Права администратора не нужны.</value>
   </data>
+  <data name="GeneralAbout" xml:space="preserve">
+    <value>О программе</value>
+  </data>
+  <data name="GeneralRepository" xml:space="preserve">
+    <value>Официальный репозиторий на GitHub</value>
+  </data>
   <data name="GeneralVersion" xml:space="preserve">
     <value>Версия {0}</value>
   </data>
