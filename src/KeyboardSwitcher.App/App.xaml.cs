@@ -24,7 +24,7 @@ namespace KeyboardSwitcher.App;
 /// The process with its message loop. It starts and ends <see cref="SwitcherProgram"/> and connects it with the tray
 /// icon, the settings window and the small windows with messages.
 /// </summary>
-/// <remarks>It ends with the menu or with the session of the user, both in the same way.</remarks>
+/// <remarks>It ends with the menu, with the session of the user or when another program asks for it, always in the same way.</remarks>
 public partial class App : Application
 {
   /// <summary>The exit code of a second instance, also if the first one opens its settings now (FR-100).</summary>
@@ -79,9 +79,10 @@ public partial class App : Application
       changes, OpenPlace, () => settings.IsOpen, corner, action => Dispatcher.InvokeAsync(action), TimeProvider.System);
     var offerWindow = new MessageWindow(offers, () => InterfaceTheme.Load(this));
     var problemWindow = new MessageWindow(problems, () => InterfaceTheme.Load(this));
-    var menuModel = new TrayMenuModel(changes, OpenSettings, ExitByMenu, offers, problems);
+    var menuModel = new TrayMenuModel(changes, OpenSettings, ExitProgram, offers, problems);
     menu = new(menuModel, foreground, NotificationArea.FindMenuPosition, program.OnMenuOpened);
     userInterface.OpenSettings = OpenSettings;
+    var closeRequest = new CloseRequest(() => Dispatcher.InvokeAsync(ExitProgram));
     Exit += (_, _) => End();
 
     // Not only at the exit: Windows can end the process as soon as this event is answered.
@@ -187,8 +188,14 @@ public partial class App : Application
       });
     }
 
-    async void ExitByMenu()
+    async void ExitProgram()
     {
+      // Another program can ask several times.
+      if (_end is not null)
+      {
+        return;
+      }
+
       icon.Hide();
       offers.Dispose();
       problems.Dispose();
@@ -207,6 +214,7 @@ public partial class App : Application
       problemWindow.Dispose();
       menu.Dispose();
       foreground.Dispose();
+      closeRequest.Dispose();
       sounds.Dispose();
       icon.Dispose();
     }

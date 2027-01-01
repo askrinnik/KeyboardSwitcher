@@ -7,9 +7,10 @@ namespace KeyboardSwitcher.Windows.Native;
 /// <summary>A window that is never shown and only gets messages. It belongs to the thread that creates it.</summary>
 internal sealed class HiddenWindow : IDisposable
 {
-  // WS_POPUP, WS_EX_TOOLWINDOW, WS_EX_NOACTIVATE.
+  // WS_POPUP, WS_EX_TOOLWINDOW, WS_EX_NOACTIVATE, WS_EX_TOPMOST.
   private const uint PopupStyle = 0x80000000;
   private const uint HiddenStyle = 0x00000080 | 0x08000000;
+  private const uint TopmostStyle = 0x00000008;
 
   private readonly nint _module = Kernel32.GetModuleHandle(0);
   private readonly nint _class;
@@ -20,13 +21,15 @@ internal sealed class HiddenWindow : IDisposable
   /// <summary>Creates the window.</summary>
   /// <param name="procedure">Gets the messages. It must not throw.</param>
   /// <param name="isMessageOnly">Whether messages to all windows, for example about the session, do not matter.</param>
+  /// <param name="isAboveOthers">Whether other programs find it before the usual windows of this one.</param>
   /// <exception cref="Win32Exception">Windows did not create it.</exception>
-  internal HiddenWindow(User32.WindowProcedure procedure, bool isMessageOnly)
+  internal HiddenWindow(User32.WindowProcedure procedure, bool isMessageOnly, bool isAboveOthers = false)
   {
     _procedure = procedure;
     _class = Register();
     var parent = isMessageOnly ? User32.MessageOnlyParent : 0;
-    Handle = User32.CreateWindowEx(HiddenStyle, _class, 0, PopupStyle, 0, 0, 0, 0, parent, 0, _module, 0);
+    var style = isAboveOthers ? HiddenStyle | TopmostStyle : HiddenStyle;
+    Handle = User32.CreateWindowEx(style, _class, 0, PopupStyle, 0, 0, 0, 0, parent, 0, _module, 0);
     if (Handle == 0)
     {
       var error = Marshal.GetLastPInvokeError();
