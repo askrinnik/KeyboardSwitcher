@@ -44,9 +44,9 @@ Section 12 of the PRD. "Proven" means: by the named proofs, with the limits abov
 | 1 | `ghbdtn` and `руддщ` with a space are corrected | `ProgramTests.Type_WrongWordInsideAText_ChangesOnlyTheWordAndKeepsTheCursor`; steps B1, B4 | Proven |
 | 2 | `Pause` undoes and repeats | `ProgramTests.Hotkeys_AfterACorrection_UndoItBringItBackAndConvertTheSelection`; step B2 | Proven |
 | 3 | `Shift+Pause` and the restored clipboard | The same test, `SelectionTests`; steps B6, B7 | Proven by the input tests. The steps were done with the earlier hotkey `Ctrl+Pause` |
-| 4 | Another layout: no correction, grey icon, `Pause` works | `CorrectionEngineTests.ProcessKey_ForeignLayout_OnlyPauseWorks`, `TrayIconLookTests.From_ForeignLayout_IsGreyAlsoBeforeTheEngineKnows`; step S8 | Partly. Step S8 is open, there is no input test |
+| 4 | Another layout: no correction, grey icon, `Pause` works | `CorrectionEngineTests.ProcessKey_ForeignLayout_OnlyPauseWorks`, `TrayIconLookTests.From_ForeignLayout_IsGreyAlsoBeforeTheEngineKnows`; step S8 | Proven. Step S8 was done by hand, there is no input test |
 | 5 | Turned off: grey icon, then coloured again | `TrayIconTimeTests.Show_LayoutFieldOrSettingChanges_FollowsInTime`, `TrayIconLookTests`; step K11 | Proven |
-| 6 | A program with the mode "Manual only": grey icon, and coloured after the return | `CorrectionEngineTests.Obstacles_ChangesOfTheFocus_AreReportedOnce`, `TrayIconLookTests.From_OneObstacle_IsGreyAndTheTooltipNamesIt`; step S9 | Partly. Step S9 is open, there is no input test |
+| 6 | A program with the mode "Manual only": grey icon, and coloured after the return | `CorrectionEngineTests.Obstacles_ChangesOfTheFocus_AreReportedOnce`, `TrayIconLookTests.From_OneObstacle_IsGreyAndTheTooltipNamesIt`; step S9 | Proven. Step S9 was done by hand, there is no input test |
 | 7 | Fast typing loses and moves nothing | `ProgramTests.Type_FastIntoTheProgram_LosesAndReordersNothing`, `ReplacementTests.Type_FastDuringTheReplacement_LosesAndReordersNothing`; steps B3, K2 | Proven |
 | 8 | The program folder can be moved with its settings | `ProgramTests` run a copy of the build output in a new folder with its own settings, `ReleaseTests` the unpacked archives; `AutostartTests.CorrectPath_FolderWasMoved_WritesTheNewPath` | Partly. Not checked on another computer |
 | 9 | The quality targets and NFR-1 are measured | `DetectionQualityTests`, `ProgramTests.Type_ThousandsOfKeys_TheProgramReportsAFastHook`; numbers in [quality.md](quality.md) | Proven |
@@ -57,7 +57,7 @@ Section 12 of the PRD. "Proven" means: by the named proofs, with the limits abov
 | 14 | Two different sounds | `SoundEffectsTests.Play_EachReport_HasTheSoundOfItsKindOnlyIfTheTextChanged`; step K9 | Proven |
 | 15 | The self-contained package starts without .NET | `ReleaseTests` hide the installed .NET from the program | Partly. Not checked on a computer without .NET |
 | 16 | Telemetry is visible in the Aspire Dashboard; turned off, there is no connection | `ProgramTests.Run_WithTelemetry_SendsAllKindsOfItAndNothingThatWasTyped`, `ProgramTests.Run_WithoutTelemetry_HasNoConnectionAndNoPort`; the dashboard [once by hand](quality.md#telemetry-in-the-aspire-dashboard) | Proven, the dashboard with an emulated keyboard |
-| 17 | Enter in a program with the mark "This is a terminal" | `SwitcherProgramTests.Programs_MarkedAsTerminal_AppliesAtOnceAndAfterARestart`; steps D7, D9 | Partly. Step D7 was done in a built-in terminal. Step D9, with a program that the user marks, is open |
+| 17 | Enter in a program with the mark "This is a terminal" | `SwitcherProgramTests.Programs_MarkedAsTerminal_AppliesAtOnceAndAfterARestart`; steps D7, D9 | Partly. Step D7 was done in a built-in terminal. Step D9, with another terminal that the user marks, was not possible |
 | 18 | `IEnumerable` stays, `ПРивет` is corrected | `ProgramTests.Type_WordsWithRules_FollowTheRules` with English words, `ShippedDataTests`; step O2 | Proven |
 | 19 | A second start opens the settings | `SecondStartTests.Start_ProgramRuns_BringsItsSettingsToTheFrontAndEnds`; step S4 | Proven |
 
