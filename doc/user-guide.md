@@ -62,6 +62,9 @@ The application does not look for new versions itself.
    your own sound files there, keep them too.
 4. Unpack the new archive, so that `KeyboardSwitcher.exe` is in the same place as before, and start it.
 
+A script can end the application with `taskkill /IM KeyboardSwitcher.exe`, without `/F`. This does the same as "Exit". If
+the settings window is open, the command closes only this window, so run it again.
+
 Your settings stay, also if you change between the two kinds of archive. If the folder stays the same, autostart works
 as before.
 
